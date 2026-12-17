@@ -91,7 +91,7 @@ def render(deck_dir, collect_errors=False):
     meta = spec["meta"]
     errors = []
     cover = deck.resolve(layouts.render(spec["cover"]["layout"], spec["cover"]["props"], deck))
-    html = [f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{meta["title"]}</title>',
+    html = [f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23073763%22/%3E%3Crect x=%2224%22 y=%2211%22 width=%2230%22 height=%2222%22 rx=%223.5%22 fill=%22%233F9C82%22/%3E%3Crect x=%2211%22 y=%2220%22 width=%2226%22 height=%2234%22 rx=%223.5%22 fill=%22%23fff%22/%3E%3Cpath d=%22M17 29h14M17 36h14M17 43h9%22 stroke=%22%23073763%22 stroke-width=%223%22 stroke-linecap=%22round%22/%3E%3C/svg%3E"><title>{meta["title"]}</title>',
             '<meta name="viewport" content="width=device-width,initial-scale=1">',
             _share_tags(meta, len(spec["slides"]) + 1),
             f'<link rel="preconnect" href="https://fonts.googleapis.com"><link href="{theme["fonts_href"]}" rel="stylesheet">',

@@ -210,7 +210,7 @@ def render_html(spec, folder, errors=None):
     data = json.dumps({"spec": spec, "starters": STARTERS, "editable": EDITABLE, "lists": sorted(LISTS), "footer": theme["chrome"]["footer"]}, ensure_ascii=False).replace("</", "<\\/")
     q = lambda t: html.escape(re.sub(r"<[^>]+>", "", str(t)), quote=True)
     return "\n".join([
-        f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{q(meta["title"])}</title>',
+        f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23073763%22/%3E%3Crect x=%2224%22 y=%2211%22 width=%2230%22 height=%2222%22 rx=%223.5%22 fill=%22%233F9C82%22/%3E%3Crect x=%2211%22 y=%2220%22 width=%2226%22 height=%2234%22 rx=%223.5%22 fill=%22%23fff%22/%3E%3Cpath d=%22M17 29h14M17 36h14M17 43h9%22 stroke=%22%23073763%22 stroke-width=%223%22 stroke-linecap=%22round%22/%3E%3C/svg%3E"><title>{q(meta["title"])}</title>',
         '<meta name="viewport" content="width=device-width,initial-scale=1">',
         _share_tags({"title": meta["title"], "description": meta.get("description") or meta.get("subtitle") or "A document"}, 0).replace("0 slides", "document"),
         f'<link rel="preconnect" href="https://fonts.googleapis.com"><link href="{theme["fonts_href"]}" rel="stylesheet">',

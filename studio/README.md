@@ -226,6 +226,10 @@ The library shows your work as **icons** (tiles with a thumbnail) or as a **list
 
 Under **People** (admins) the **Connected agents** list shows every agent with access: those that signed in with a browser and those given a pasted token, with when each was last used and a Disconnect or Revoke button.
 
+### Logo and favicon
+
+The studio mark (a page and a slide) is `studio/engine/logo.svg` and is the favicon of the library, every deck and every doc.
+
 ### Templates: view, edit, comment
 
 In the library's **Templates** view, **View** opens a template: its name, description, the instructions an agent follows, its starter files, comments and history. Editors can change the name, description and instructions (built-in templates too: the first edit copies the built-in into the workspace and keeps the original as the first version; **Reset to the original** puts it back). Commenters can leave comments on the instructions, the details or a starter file. An agent reads them with `get_open_comments(template=…)`, changes the template with `update_template`, and closes each with `resolve_comment(template=…)`.
