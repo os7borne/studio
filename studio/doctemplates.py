@@ -14,6 +14,9 @@ import json
 import os
 import re
 import shutil
+import time
+
+from . import history as Hist
 
 NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 BUILTIN = {
@@ -35,18 +38,41 @@ def check_name(name):
     return name
 
 
+def _tdir(root, name):
+    return os.path.join(_dir(root), name)
+
+
+def _open_comments(folder):
+    try:
+        return sum(1 for c in json.load(open(os.path.join(folder, "comments.json"), encoding="utf-8")) if c.get("status") != "done")
+    except (OSError, ValueError):
+        return 0
+
+
 def list_templates(root):
-    out = [{"name": n, "kind": t["kind"], "label": t["label"], "description": t["description"], "builtin": True} for n, t in BUILTIN.items()]
+    """Built-ins first (an edited built-in shows its own label and description), then the templates added to this workspace."""
+    out = []
+    for n, t in BUILTIN.items():
+        d = _tdir(root, n)
+        row = {"name": n, "kind": t["kind"], "label": t["label"], "description": t["description"], "builtin": True, "edited": False, "open_comments": 0}
+        if os.path.isfile(os.path.join(d, "template.json")):
+            try:
+                m = json.load(open(os.path.join(d, "template.json"), encoding="utf-8"))
+                row.update(label=m.get("label", row["label"]), description=m.get("description", row["description"]), edited=True, open_comments=_open_comments(d))
+            except (OSError, ValueError):
+                pass
+        out.append(row)
     d = _dir(root)
     if os.path.isdir(d):
         for n in sorted(os.listdir(d)):
+            if n in BUILTIN:
+                continue
             try:
                 m = json.load(open(os.path.join(d, n, "template.json"), encoding="utf-8"))
             except (OSError, ValueError):
                 continue
-            if n in BUILTIN:
-                continue
-            out.append({"name": n, "kind": m.get("kind", "document"), "label": m.get("label", n), "description": m.get("description", ""), "builtin": False})
+            out.append({"name": n, "kind": m.get("kind", "document"), "label": m.get("label", n), "description": m.get("description", ""), "builtin": False,
+                        "edited": False, "open_comments": _open_comments(os.path.join(d, n))})
     return out
 
 
@@ -54,7 +80,8 @@ def get_template(root, name):
     check_name(name)
     if name in BUILTIN and not os.path.isdir(os.path.join(_dir(root), name)):
         t = BUILTIN[name]
-        return {"name": name, "kind": t["kind"], "label": t["label"], "description": t["description"], "instructions": t["instructions"], "starter": []}
+        return {"name": name, "kind": t["kind"], "label": t["label"], "description": t["description"], "instructions": t["instructions"], "starter": [], "starter_text": {},
+                "builtin": True, "edited": False, "open_comments": 0}
     d = os.path.join(_dir(root), name)
     try:
         m = json.load(open(os.path.join(d, "template.json"), encoding="utf-8"))
@@ -69,7 +96,15 @@ def get_template(root, name):
     for base, _, fs in os.walk(sd):
         for f in fs:
             files.append(os.path.relpath(os.path.join(base, f), sd))
-    return {"name": name, "kind": m.get("kind", "document"), "label": m.get("label", name), "description": m.get("description", ""), "instructions": ins, "starter": sorted(files)}
+    text = {}
+    for f in sorted(files):
+        try:
+            data = open(os.path.join(sd, f), encoding="utf-8").read()
+            text[f] = data if len(data) <= 20000 else data[:20000] + "\n... (cut: file is longer)"
+        except (OSError, UnicodeDecodeError):
+            text[f] = "(not a text file)"
+    return {"name": name, "kind": m.get("kind", "document"), "label": m.get("label", name), "description": m.get("description", ""), "instructions": ins, "starter": sorted(files),
+            "starter_text": text, "builtin": name in BUILTIN, "edited": name in BUILTIN, "open_comments": _open_comments(d)}
 
 
 def _trash(root, src, label):
@@ -102,7 +137,7 @@ def delete_item(root, name):
     return _trash(root, d, "item-" + name)
 
 
-def add_template(root, name, kind, label, description, instructions, starter_files=None):
+def add_template(root, name, kind, label, description, instructions, starter_files=None, actor="agent", via="agent"):
     """starter_files: {relative path: text}. Never overwrites an existing template."""
     check_name(name)
     check_name(kind)
@@ -122,6 +157,7 @@ def add_template(root, name, kind, label, description, instructions, starter_fil
             raise ValueError(f"starter file path '{rel}' leaves the template folder")
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         open(dst, "w", encoding="utf-8").write(text)
+    Hist.record(d, actor, via, "created", "Created the template")
     return d
 
 
@@ -158,3 +194,126 @@ def create(root, items_root, template, name, title=None):
             if not os.path.exists(sj):
                 json.dump(meta, open(sj, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     return folder, t
+
+
+# ---------------------------------------------------------------- editing, comments, history (built-ins included)
+def materialize(root, name):
+    """The first time a built-in is changed it gets its own folder in the workspace, which then wins over the built-in.
+    The original is kept as the first version, so it can always be restored (or the template reset)."""
+    check_name(name)
+    d = _tdir(root, name)
+    if os.path.isfile(os.path.join(d, "template.json")):
+        return d
+    if name not in BUILTIN:
+        raise ValueError(f"no template named '{name}'")
+    t = BUILTIN[name]
+    os.makedirs(os.path.join(d, "starter"), exist_ok=True)
+    json.dump({"name": name, "kind": t["kind"], "label": t["label"], "description": t["description"]}, open(os.path.join(d, "template.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    open(os.path.join(d, "instructions.md"), "w", encoding="utf-8").write(t["instructions"])
+    Hist.record(d, "built-in", "system", "baseline", "The built-in version, before any change")
+    return d
+
+
+def update_template(root, name, label=None, description=None, instructions=None, starter_files=None, remove_files=None, actor="agent", via="agent", record=True):
+    """Change a template's details, instructions or starter files. A built-in is copied into the workspace first. Returns the template."""
+    d = materialize(root, name)
+    p = os.path.join(d, "template.json")
+    m = json.load(open(p, encoding="utf-8"))
+    changed = []
+    for key, val in (("label", label), ("description", description)):
+        if val is not None and val != m.get(key):
+            m[key] = str(val)[:300 if key == "label" else 2000]
+            changed.append(key)
+    if changed:
+        json.dump(m, open(p, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    if instructions is not None:
+        ip = os.path.join(d, "instructions.md")
+        old = open(ip, encoding="utf-8").read() if os.path.exists(ip) else ""
+        if instructions != old:
+            open(ip, "w", encoding="utf-8").write(instructions)
+            changed.append("instructions")
+    base = os.path.join(d, "starter")
+    for rel, text in (starter_files or {}).items():
+        dst = os.path.normpath(os.path.join(base, rel))
+        if not dst.startswith(base + os.sep):
+            raise ValueError(f"starter file path '{rel}' leaves the template folder")
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        open(dst, "w", encoding="utf-8").write(text)
+        changed.append("starter/" + rel)
+    for rel in (remove_files or []):
+        dst = os.path.normpath(os.path.join(base, rel))
+        if not dst.startswith(base + os.sep) or not os.path.isfile(dst):
+            raise ValueError(f"no starter file '{rel}'")
+        os.remove(dst)
+        changed.append("removed starter/" + rel)
+    if changed and record:
+        Hist.record(d, actor, via, "edit", "Changed " + ", ".join(changed))
+    return get_template(root, name)
+
+
+def reset_template(root, name):
+    """Put an edited built-in back to the original (the edited copy goes to .trash)."""
+    check_name(name)
+    if name not in BUILTIN:
+        raise ValueError(f"'{name}' is not a built-in template; use delete_template to remove it")
+    d = _tdir(root, name)
+    if not os.path.isdir(d):
+        raise ValueError(f"'{name}' has not been changed")
+    return _trash(root, d, "template-" + name)
+
+
+COMMENT_TYPES = ("Edit text", "Add something", "Delete something", "Restructure", "Other")
+
+
+def _cpath(root, name):
+    return os.path.join(_tdir(root, name), "comments.json")
+
+
+def comments(root, name):
+    try:
+        return json.load(open(_cpath(root, name), encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+
+
+def _save_comments(root, name, rows):
+    p = _cpath(root, name)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    tmp = p + ".tmp"
+    json.dump(rows, open(tmp, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    os.replace(tmp, p)
+
+
+def add_comment(root, name, text, ctype="Other", target=None, actor="someone", via="person"):
+    """A comment on a template: on its details, its instructions or one starter file. Agents read it with get_open_comments(template=...)."""
+    check_name(name)
+    if name not in BUILTIN and not os.path.isdir(_tdir(root, name)):
+        raise ValueError(f"no template named '{name}'")
+    text = (text or "").strip()
+    if not text:
+        raise ValueError("write the comment first")
+    t = target if isinstance(target, dict) else {}
+    kind = t.get("kind") if t.get("kind") in ("details", "instructions", "file") else "instructions"
+    row = {"id": "t" + os.urandom(4).hex(), "type": ctype if ctype in COMMENT_TYPES else "Other", "text": text[:2000], "status": "open",
+           "target": {"kind": kind, **({"file": str(t.get("file", ""))[:200]} if kind == "file" else {})}, "author": actor, "via": via, "ts": time.time()}
+    if name in BUILTIN and not os.path.isfile(os.path.join(_tdir(root, name), "template.json")):
+        materialize(root, name)  # comments live in the template's folder
+    rows = comments(root, name) + [row]
+    _save_comments(root, name, rows)
+    return row
+
+
+def set_comment(root, name, cid, status=None, reply=None, delete=False):
+    rows = comments(root, name)
+    for c in rows:
+        if c.get("id") == cid:
+            if delete:
+                rows.remove(c)
+            else:
+                if status in ("open", "done"):
+                    c["status"] = status
+                if reply is not None:
+                    c["reply"], c["replyAt"] = str(reply)[:1000], time.strftime("%-d %b")
+            _save_comments(root, name, rows)
+            return c
+    raise ValueError(f"no comment with id '{cid}'")

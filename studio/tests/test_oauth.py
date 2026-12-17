@@ -243,6 +243,35 @@ try:
     log = open(ws + "/.studio/audit.log").read()
     ok("device approvals are audited", "oauth-device-approve" in log and "oauth-device-deny" in log and "device code" in log)
 
+    # the template page's API, with roles
+    assert run("user", "add", "cm@example.com", "--role", "commenter", "--workspace", ws).returncode == 0
+    assert run("user", "add", "vw2@example.com", "--role", "viewer", "--workspace", ws).returncode == 0
+    jp = lambda d: json.dumps(d).encode()
+    s, b, _ = req("/api/template/memo", headers=P("vw2@example.com"))
+    tj = json.loads(b)
+    ok("a viewer can read a template but not change or comment", s == 200 and tj["template"]["instructions"] and tj["can"] == {"edit": False, "comment": False}
+       and req("/api/template/memo", "POST", jp({"update": {"instructions": "x"}}), {**P("vw2@example.com"), **J_})[0] == 403
+       and req("/api/template/memo", "POST", jp({"comment": {"text": "hi"}}), {**P("vw2@example.com"), **J_})[0] == 403)
+    ok("a commenter can comment but not edit", json.loads(req("/api/template/memo", headers=P("cm@example.com"))[1])["can"] == {"edit": False, "comment": True}
+       and req("/api/template/memo", "POST", jp({"update": {"instructions": "x"}}), {**P("cm@example.com"), **J_})[0] == 403)
+    s, b, _ = req("/api/template/memo", "POST", jp({"comment": {"text": "Add a risks section", "type": "Add something", "target": {"kind": "instructions"}}}), {**P("cm@example.com"), **J_})
+    cj = json.loads(b)
+    ok("the comment is saved with its author and target", s == 200 and cj["comments"][0]["author"] == "cm@example.com" and cj["comments"][0]["target"]["kind"] == "instructions")
+    s, b, _ = req("/api/template/memo", "POST", jp({"update": {"label": "Board memo", "instructions": "Ask for the reader. One page."}}), {**P("ed@example.com"), **J_})
+    uj = json.loads(b)
+    ok("an editor can edit a built-in template", s == 200 and uj["template"]["label"] == "Board memo" and uj["history"][0]["action"] == "edit" and uj["history"][0]["actor"] == "ed@example.com")
+    ok("the library lists the edited template with its open comment", next(t for t in json.loads(req("/api/library", headers=P("ed@example.com"))[1])["templates"] if t["name"] == "memo")["open_comments"] == 1)
+    s, b, _ = req("/api/template/memo", "POST", jp({"comment_status": {"id": cj["comments"][0]["id"], "status": "done"}}), {**P("cm@example.com"), **J_})
+    ok("a commenter can mark a comment done", s == 200 and json.loads(b)["comments"][0]["status"] == "done")
+    base_id = next(e["id"] for e in uj["history"] if e["action"] == "baseline")
+    ok("a commenter cannot restore", req("/api/template/memo", "POST", jp({"restore": base_id}), {**P("cm@example.com"), **J_})[0] == 403)
+    s, b, _ = req("/api/template/memo", "POST", jp({"restore": base_id}), {**P("ed@example.com"), **J_})
+    ok("an editor can restore the original", s == 200 and json.loads(b)["template"]["label"] != "Board memo")
+    ok("an editor can reset the built-in", req("/api/template/memo", "POST", jp({"reset": True}), {**P("ed@example.com"), **J_})[0] == 200)
+    ok("an unknown template is a 404", req("/api/template/nope", headers=P("ed@example.com"))[0] == 404)
+    log = open(ws + "/.studio/audit.log").read()
+    ok("template changes are audited", "template-update" in log and "template-comment" in log and "template-restore" in log)
+
     # the old way still works
     tok = run("token", "add", "legacy", "--scope", "write", "--workspace", ws).stdout.split()
     TW = next(x for x in tok if x.startswith("stu_"))

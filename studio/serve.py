@@ -46,6 +46,12 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             self._deny(403, "your role does not allow that")
             return False
 
+        def _level(self):
+            """The signed-in person's role level on the whole studio (viewer 1, commenter 2, editor 3, admin 4). Local use is full access."""
+            if not guard:
+                return 4
+            return self._who().level(None)
+
         def _json(self, obj, code=200):
             body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
             self.send_response(code)
@@ -192,6 +198,17 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 if not self._allow(None, 4, "users"):
                     return
                 return self._json({"users": guard.users.listing() if guard else [], "roles": ["viewer", "commenter", "editor", "admin"]})
+            if library and path.startswith("/api/template/"):
+                from . import doctemplates as T
+                name = path.rsplit("/", 1)[-1]
+                try:
+                    t = T.get_template(os.path.dirname(os.path.abspath(root)), name)
+                except ValueError:
+                    return self._deny(404, "no such template")
+                ws0 = os.path.dirname(os.path.abspath(root))
+                td = os.path.join(ws0, "templates", name)
+                return self._json({"template": t, "comments": T.comments(ws0, name), "history": Hist.listing(td, 40) if os.path.isdir(td) else [],
+                                   "can": {"edit": self._level() >= 3, "comment": self._level() >= 2}})
             if library and path == "/api/connections":
                 if not self._allow(None, 4, "connections"):
                     return
@@ -217,7 +234,7 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                     data["items"] = [i for i in data["items"] if me.level(i["id"]) >= 1]
                 data["me"] = self._me()
                 from . import doctemplates as T
-                data["templates"] = [{k: t[k] for k in ("name", "kind", "label", "description", "builtin")} for t in T.list_templates(os.path.dirname(os.path.abspath(root)))]
+                data["templates"] = [{k: t[k] for k in ("name", "kind", "label", "description", "builtin", "edited", "open_comments")} for t in T.list_templates(os.path.dirname(os.path.abspath(root)))]
                 data["templates"] += [{"name": r["id"], "kind": "gallery", "label": r["title"], "description": r.get("description") or r.get("summary", ""), "builtin": False,
                                        "reference": True, "open": r.get("open")} for r in data.get("references", [])]
                 body, ctype = json.dumps(data).encode("utf-8"), "application/json"
@@ -281,6 +298,8 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             parts = self.path.split("?")[0].strip("/").split("/")
             if library and parts == ["api", "connections"]:
                 return self._connections_post()
+            if library and len(parts) == 3 and parts[:2] == ["api", "template"]:
+                return self._template_post(parts[2])
             if library and parts == ["api", "users"]:
                 return self._users_post()
             if library and parts == ["api", "new"]:
@@ -360,6 +379,51 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 if code != 200:
                     guard._fail(ip)
             self._cors_json(out, code)
+
+        def _template_post(self, name):
+            """One request, one action: update (editor), comment / comment_status (commenter), comment_delete / restore / reset (editor)."""
+            from . import doctemplates as T
+            ws0 = os.path.dirname(os.path.abspath(root))
+            try:
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            except ValueError:
+                return self._deny(400, "bad request")
+            who = self._who()
+            actor, via = (who.email or who.actor, "person" if who.kind == "person" else "agent")
+            need = 2 if ("comment" in body or "comment_status" in body) else 3
+            if not self._allow(None, need, "template " + name):
+                return
+            try:
+                if "update" in body:
+                    u = body["update"] or {}
+                    T.update_template(ws0, name, u.get("label"), u.get("description"), u.get("instructions"), actor=actor, via=via)
+                    what = "update"
+                elif "comment" in body:
+                    c = body["comment"] or {}
+                    T.add_comment(ws0, name, c.get("text"), c.get("type", "Other"), c.get("target"), actor=actor, via=via)
+                    what = "comment"
+                elif "comment_status" in body:
+                    c = body["comment_status"] or {}
+                    T.set_comment(ws0, name, c.get("id"), status=c.get("status"))
+                    what = "comment-status"
+                elif "comment_delete" in body:
+                    T.set_comment(ws0, name, body["comment_delete"], delete=True)
+                    what = "comment-delete"
+                elif "restore" in body:
+                    Hist.restore(os.path.join(ws0, "templates", name), body["restore"], actor, via)
+                    what = "restore"
+                elif body.get("reset"):
+                    T.reset_template(ws0, name)
+                    what = "reset"
+                else:
+                    return self._deny(400, "nothing to do")
+            except (ValueError, FileExistsError) as e:
+                return self._deny(400, str(e))
+            if guard:
+                guard.audit(who, "template-" + what, name)
+            td = os.path.join(ws0, "templates", name)
+            self._json({"template": T.get_template(ws0, name), "comments": T.comments(ws0, name), "history": Hist.listing(td, 40) if os.path.isdir(td) else [],
+                        "can": {"edit": self._level() >= 3, "comment": self._level() >= 2}})
 
         def _connections_post(self):
             """An admin disconnects an agent that signed in."""

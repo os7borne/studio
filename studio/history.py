@@ -12,6 +12,7 @@ Restoring first saves the current state as its own entry, so a restore can itsel
 import gzip
 import json
 import os
+import shutil
 import threading
 import time
 
@@ -47,12 +48,25 @@ def _write_log(folder, items):
     os.replace(tmp, _log_path(folder))
 
 
+def _names(folder):
+    """What a version keeps: for a deck or doc its json files; for a template its details, instructions and starter files."""
+    if os.path.isfile(os.path.join(folder, "template.json")):
+        out = ["template.json", "instructions.md"]
+        sd = os.path.join(folder, "starter")
+        for base, _, fs in os.walk(sd):
+            for f in fs:
+                out.append(os.path.relpath(os.path.join(base, f), folder))
+        return out
+    return list(SNAP_FILES)
+
+
 def _snapshot(folder, eid):
     d = os.path.join(_dir(folder), eid)
     os.makedirs(d, exist_ok=True)
-    for name in SNAP_FILES:
+    for name in _names(folder):
         p = os.path.join(folder, name)
         if os.path.isfile(p):
+            os.makedirs(os.path.dirname(os.path.join(d, name)), exist_ok=True)
             with open(p, "rb") as f, gzip.open(os.path.join(d, name + ".gz"), "wb") as g:
                 g.write(f.read())
 
@@ -63,9 +77,7 @@ def _prune(folder, items):
     for e in have[:-KEEP_SNAPSHOTS]:
         d = os.path.join(_dir(folder), e["id"])
         if os.path.isdir(d):
-            for n in os.listdir(d):
-                os.remove(os.path.join(d, n))
-            os.rmdir(d)
+            shutil.rmtree(d, ignore_errors=True)
         e["snap"] = False
 
 
@@ -97,7 +109,7 @@ def record(folder, actor, via, action, detail="", snap=True, merge=False):
 def ensure_baseline(folder):
     """Give a deck that predates tracking a first version to go back to. Who made it is not known, so it says so."""
     with _LOCK:
-        if not entries(folder) and any(os.path.isfile(os.path.join(folder, m)) for m in MAIN):
+        if not entries(folder) and any(os.path.isfile(os.path.join(folder, m)) for m in MAIN + ("template.json",)):
             record(folder, "unknown", "system", "baseline", "The deck as it was when history started")
 
 
@@ -137,21 +149,32 @@ def restore(folder, eid, actor, via="person"):
             raise ValueError("that version is no longer stored")
         d = os.path.join(_dir(folder), eid)
         loaded = {}
-        for name in SNAP_FILES:
-            p = os.path.join(d, name + ".gz")
-            if os.path.isfile(p):
-                with gzip.open(p, "rb") as g:
-                    loaded[name] = g.read()
-        main = next((m for m in MAIN if m in loaded), None)
+        for base, _, fs in os.walk(d):
+            for fn in fs:
+                if fn.endswith(".gz"):
+                    with gzip.open(os.path.join(base, fn), "rb") as g:
+                        loaded[os.path.relpath(os.path.join(base, fn), d)[:-3]] = g.read()
+        main = next((m for m in MAIN + ("template.json",) if m in loaded), None)
         if not main:
-            raise ValueError("that version has no deck.json or doc.json")
+            raise ValueError("that version has no deck.json, doc.json or template.json")
+        is_tpl = main == "template.json"
         json.loads(loaded[main])
         record(folder, actor, via, "before-restore", f"Saved before going back to {time.strftime('%d %b %H:%M', time.gmtime(e['ts']))} UTC")
         for name, data in loaded.items():
+            os.makedirs(os.path.dirname(os.path.join(folder, name)), exist_ok=True)
             tmp = os.path.join(folder, name + ".tmp")
             with open(tmp, "wb") as f:
                 f.write(data)
             os.replace(tmp, os.path.join(folder, name))
+        if is_tpl:  # starter files that did not exist in that version go away
+            for name in _names(folder):
+                if name not in loaded and name.startswith("starter"):
+                    try:
+                        os.remove(os.path.join(folder, name))
+                    except OSError:
+                        pass
+            record(folder, actor, via, "restore", f"Went back to the version from {time.strftime('%d %b %H:%M', time.gmtime(e['ts']))} UTC by {e['actor']}")
+            return {"ok": True}
         try:
             n, _ = _rebuild(folder)
         except Exception:  # put back what was there, so a bad version cannot leave the deck unbuildable

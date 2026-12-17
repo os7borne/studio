@@ -226,6 +226,10 @@ The library shows your work as **icons** (tiles with a thumbnail) or as a **list
 
 Under **People** (admins) the **Connected agents** list shows every agent with access: those that signed in with a browser and those given a pasted token, with when each was last used and a Disconnect or Revoke button.
 
+### Templates: view, edit, comment
+
+In the library's **Templates** view, **View** opens a template: its name, description, the instructions an agent follows, its starter files, comments and history. Editors can change the name, description and instructions (built-in templates too: the first edit copies the built-in into the workspace and keeps the original as the first version; **Reset to the original** puts it back). Commenters can leave comments on the instructions, the details or a starter file. An agent reads them with `get_open_comments(template=…)`, changes the template with `update_template`, and closes each with `resolve_comment(template=…)`.
+
 ### One bottom bar for every document type
 
 Decks, docs and any future kind use the same dark pill at the bottom of the page. It is built by one shared file, `engine/pill.js` (`StudioPill.build`, `StudioPill.setLabel`, one icon set), and styled by the `.edtb` rules in `engine/style.css`. A new kind of document should call `StudioPill.build` and add its own buttons, not draw a bar of its own.

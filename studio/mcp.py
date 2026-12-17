@@ -7,12 +7,13 @@ The server speaks plain JSON-RPC 2.0 and needs no packages. Over HTTP a bearer t
 only on 127.0.0.1 and no token is set. The token comes from --token or the STUDIO_MCP_TOKEN environment variable.
 
 Tools: list_decks, get_open_comments, read_deck, read_slide, update_slide, add_slide, move_slide, delete_slide, build_deck,
-check_deck, resolve_comment, add_source, create_deck, list_templates, get_template, add_template, delete_template, create_from_template,
+check_deck, resolve_comment, add_source, create_deck, list_templates, update_template, reset_template, get_template, add_template, delete_template, create_from_template,
 delete_item, list_layouts, list_blocks; for A4 docs: list_docs, read_doc, create_doc, set_doc_meta, add_block, update_block, move_block,
 delete_block, build_doc, check_doc.
 Prompts: new-deck, work-comments, and one new-<name> per template. Resources: studio://guide, studio://catalog, studio://template/<name>.
 """
 import hmac
+import threading
 import http.server
 import json
 import os
@@ -34,12 +35,12 @@ INSTRUCTIONS = (
     "run check_deck and fix every error before telling the user a deck is done; "
     "a doc is built from blocks: create_doc (templates doc-blank, memo, research-note, report), read_doc, then add_block / update_block / move_block / delete_block, and check_doc until no TODO is left; "
     "you act as the person who signed you in, with their role: if a change is refused you are read-only, say so and do not look for another way; "
-    "to redo a template delete it first with delete_template (add_template never overwrites), and delete things only when the user asks: delete_template and delete_item move them to .trash; "
+    "to change a template (built-ins too) use update_template, and read its open comments with get_open_comments(template=name) and close each with resolve_comment(template=name) after making the change; delete things only when the user asks: delete_template and delete_item move them to .trash; "
     "change one slide with update_slide, never rebuild a whole deck for a small change; never put credentials in any file."
 )
 
 
-WRITE_TOOLS = {"update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
+WRITE_TOOLS = {"update_template", "reset_template", "update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
                "create_doc", "set_doc_meta", "add_block", "update_block", "move_block", "delete_block", "build_doc", "delete_template", "delete_item"}
 
 
@@ -64,6 +65,7 @@ class Server:
         self.decks = os.path.join(self.ws, "decks")
         self.token = token
         self.tools = {}
+        self._tl = threading.local()  # who is calling, for tools that record their own history
         self._register()
 
     # ------------------------------------------------------------ helpers
@@ -133,8 +135,16 @@ class Server:
             return out
 
         @self.tool("get_open_comments", "The review comments on a deck or a doc (pass its name as deck) that are not done yet. Each has id, slideId (decks) or blockId (docs), type, text (what the user wants) and target (what they clicked, with the text and any selection). Treat them as a to-do list.",
-                   {"deck": STR}, ["deck"])
-        def get_open_comments(deck):
+                   {"deck": STR, "template": {"type": "string", "description": "A template's name, instead of deck. A template comment has target.kind: details, instructions or file (target.file)"}}, [])
+        def get_open_comments(deck=None, template=None):
+            if template:
+                try:
+                    T.get_template(s.ws, template)
+                except ValueError as e:
+                    raise ToolError(str(e))
+                return [c for c in T.comments(s.ws, template) if c.get("status") != "done"]
+            if not deck:
+                raise ToolError("pass deck (a deck or doc name) or template")
             d = s.item_dir(deck)
             return [c for c in s._load(os.path.join(d, "comments.json"), []) if c.get("status") != "done"]
 
@@ -192,8 +202,16 @@ class Server:
             return s._findings(s.deck_dir(deck), "static" if static_only else "auto")
 
         @self.tool("resolve_comment", "Mark a review comment done and record a one-line reply saying what changed. Works for decks and docs. Do this only after making the change and running check_deck (or check_doc). Comments are never deleted.",
-                   {"deck": STR, "comment_id": STR, "reply": STR}, ["deck", "comment_id", "reply"])
-        def resolve_comment(deck, comment_id, reply):
+                   {"deck": STR, "template": STR, "comment_id": STR, "reply": STR}, ["comment_id", "reply"])
+        def resolve_comment(comment_id, reply, deck=None, template=None):
+            if template:
+                try:
+                    T.set_comment(s.ws, template, comment_id, status="done", reply=reply)
+                except ValueError as e:
+                    raise ToolError(str(e))
+                return {"ok": True}
+            if not deck:
+                raise ToolError("pass deck (a deck or doc name) or template")
             d = s.item_dir(deck)
             p = os.path.join(d, "comments.json")
             cm = s._load(p, [])
@@ -326,10 +344,31 @@ class Server:
                    ["name", "kind", "instructions"])
         def add_template(name, kind, instructions, label="", description="", starter_files=None):
             try:
-                T.add_template(s.ws, name, kind, label, description, instructions, starter_files)
+                who = getattr(s._tl, "ident", None)
+                T.add_template(s.ws, name, kind, label, description, instructions, starter_files, *(((who.actor, who.kind)) if who is not None else ("agent (local)", "agent")))
             except (ValueError, FileExistsError) as e:
                 raise ToolError(str(e))
             return {"ok": True, "prompt": f"new-{name}"}
+
+        @self.tool("update_template", "Change a template: its label, description, instructions (what an agent must ask and follow when filling it in) and starter files. Works on built-in templates too: the first change copies the built-in into the workspace and the original is kept as the first version. Only what you pass changes. starter_files maps a relative path to its full text (adds or replaces); remove_files lists starter files to delete. Every change is recorded in the template's history.",
+                   {"name": STR, "label": STR, "description": STR, "instructions": STR, "starter_files": {"type": "object", "additionalProperties": STR},
+                    "remove_files": {"type": "array", "items": STR}}, ["name"])
+        def update_template(name, label=None, description=None, instructions=None, starter_files=None, remove_files=None):
+            who = getattr(s._tl, "ident", None)
+            actor, via = (who.actor, who.kind) if who is not None else ("agent (local)", "agent")
+            try:
+                t = T.update_template(s.ws, name, label, description, instructions, starter_files, remove_files, actor=actor, via=via)
+            except (ValueError, FileExistsError) as e:
+                raise ToolError(str(e))
+            return {"ok": True, "template": {k: t[k] for k in ("name", "kind", "label", "description", "starter")}}
+
+        @self.tool("reset_template", "Put an edited built-in template back to the original. The edited copy is moved to the workspace .trash folder. Only when the user asks.",
+                   {"name": STR}, ["name"])
+        def reset_template(name):
+            try:
+                return {"ok": True, "moved_to": T.reset_template(s.ws, name)}
+            except ValueError as e:
+                raise ToolError(str(e))
 
         @self.tool("delete_template", "Delete a custom template (for example to redo it, since add_template will not overwrite). Built-in templates cannot be deleted. Items already made from it stay. It is moved to the workspace .trash folder, not erased.",
                    {"name": STR}, ["name"])
@@ -474,6 +513,7 @@ class Server:
                         d0 = os.path.join(self.decks, nm0)
                         if os.path.isfile(os.path.join(d0, "deck.json")) or os.path.isfile(os.path.join(d0, "doc.json")):
                             Hy.ensure_baseline(d0)  # so the state before the first change can be restored
+                    self._tl.ident = ident
                     out = t["fn"](**targs)
                     if hist:
                         self._log(tname, hist, targs, out, ident)
