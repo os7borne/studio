@@ -141,6 +141,11 @@ def main(argv):
     if cmd == "guide":
         print(open(os.path.join(os.path.dirname(__file__), "AGENTS.md"), encoding="utf-8").read())
         return 0
+    if cmd == "build" and os.path.isfile(os.path.join(argv[1], "sheet.json")):
+        from . import sheet as SH
+        n, path = SH.build(argv[1])
+        print(f"{n} cells -> {path}")
+        return 0
     if cmd == "build" and os.path.isfile(os.path.join(argv[1], "doc.json")):
         from . import docs as DC
         n, path = DC.build(argv[1])
