@@ -140,6 +140,17 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 return self._cors_json(oa.protected_resource()) or True
             if path in ("/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/mcp", "/.well-known/openid-configuration"):
                 return self._cors_json(oa.server_metadata()) or True
+            if path == "/oauth/device":
+                if not self._gate():
+                    return True
+                me = self._who()
+                if not me.email:
+                    self._page(403, oa._page("Sign in as a person", "Agents cannot approve connections. Open this link in your browser."))
+                    return True
+                from urllib.parse import parse_qsl, urlsplit
+                code, page = oa.device_page(dict(parse_qsl(urlsplit(self.path).query)).get("user_code", ""), me.email)
+                self._page(code, page)
+                return True
             if path == "/oauth/authorize":
                 if not self._gate():
                     return True
@@ -155,7 +166,7 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
 
         def do_GET(self):
             path = self.path.split("?")[0]
-            if guard and guard.oauth and (path.startswith("/.well-known/") or path == "/oauth/authorize") and self._oauth_get(path):
+            if guard and guard.oauth and (path.startswith("/.well-known/") or path in ("/oauth/authorize", "/oauth/device")) and self._oauth_get(path):
                 return
             if path == "/health":
                 body = b'{"ok":true}'
@@ -261,7 +272,7 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             """POST apply-ops: change the slide structure in deck.json, rebuild, answer with the new slide order."""
             if mcp_server is not None and self.path.split("?")[0] == "/mcp":
                 return self._mcp()
-            if guard and guard.oauth and self.path.split("?")[0] in ("/oauth/register", "/oauth/token", "/oauth/authorize"):
+            if guard and guard.oauth and self.path.split("?")[0] in ("/oauth/register", "/oauth/token", "/oauth/authorize", "/oauth/device", "/oauth/device_authorization"):
                 return self._oauth_post(self.path.split("?")[0])
             if not self._gate(write=True):
                 return
@@ -325,11 +336,23 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                     self.send_header("Content-Length", "0")
                     return self.end_headers()
                 return self._page(400, out)
+            if path == "/oauth/device":  # the Approve / Deny click on the code page
+                if not self._gate(write=True):
+                    return
+                me = self._who()
+                if not me.email:
+                    return self._deny(403, "only a signed-in person can approve")
+                form = self._form()
+                code, page = oa.device_decide(form, me.email)
+                guard.audit(me, "oauth-device-" + ("approve" if form.get("decision") == "approve" else "deny"), "", code == 200)
+                return self._page(code, page)
             if guard._throttled(ip):
                 return self._cors_json({"error": "slow_down"}, 429)
             form = self._form()
             if path == "/oauth/register":
                 code, out = oa.register(form, ip)
+            elif path == "/oauth/device_authorization":
+                code, out = oa.device_start(form, ip)
             else:
                 code, out = oa.token(form)
                 if code != 200:

@@ -181,6 +181,7 @@ If studio is connected over MCP to a shared server, other people use it too.
 - Every change you make is recorded in the deck's history as an agent change, with your token's name (or, if you signed in, your client's name and the person you act for), and can be restored by an editor. So make changes that are small enough to understand, and say in the reply what you changed.
 - Do not delete slides, sections or decks unless asked. Do not replace a whole deck when one slide needs changing (`update_slide`, not a rebuild).
 - A read-only token cannot change anything. If a change is refused, say so; do not look for another way.
+- If you have no browser, sign in with the device flow: read `/.well-known/oauth-authorization-server`, register, request a device code, show the person the code and link, and poll the token endpoint until they approve. Refresh your token before it expires.
 - Never put credentials (tokens, Client IDs or Secrets) in a deck, a source note, a comment reply or any file.
 
 ## Docs (A4 documents)

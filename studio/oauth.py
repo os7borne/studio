@@ -31,6 +31,9 @@ TOKEN_PREFIX, REFRESH_PREFIX = "stuo_", "stur_"
 BAD_SCHEMES = {"javascript", "data", "file", "vbscript", "about", "blob", "ftp"}
 LOOPBACK = {"localhost", "127.0.0.1", "[::1]", "::1"}
 MAX_CLIENTS = 200
+DEVICE_TTL, DEVICE_INTERVAL, MAX_DEVICES = 600, 5, 200
+DEVICE_GRANT = "urn:ietf:params:oauth:grant-type:device_code"
+CODE_ALPHABET = "BCDFGHJKLMNPQRSTVWXZ"  # no vowels or look-alikes, so a code cannot spell a word or be misread
 
 
 def _h(s):
@@ -66,6 +69,7 @@ class OAuth:
         self.path = os.path.join(guard.dir, "oauth.json")
         self._lock = threading.RLock()
         self._codes, self._reqs, self._reg_hits = {}, {}, {}
+        self._devices, self._dev_hits, self._dev_miss = {}, {}, {}
 
     # ------------------------------------------------------------ storage
     def _load(self):
@@ -100,7 +104,7 @@ class OAuth:
     def server_metadata(self):
         return {"issuer": self.base, "authorization_endpoint": self.base + "/oauth/authorize", "token_endpoint": self.base + "/oauth/token",
                 "registration_endpoint": self.base + "/oauth/register", "response_types_supported": ["code"],
-                "grant_types_supported": ["authorization_code", "refresh_token"], "code_challenge_methods_supported": ["S256"],
+                "grant_types_supported": ["authorization_code", "refresh_token", DEVICE_GRANT], "device_authorization_endpoint": self.base + "/oauth/device_authorization", "code_challenge_methods_supported": ["S256"],
                 "token_endpoint_auth_methods_supported": ["none"], "scopes_supported": ["studio"], "authorization_response_iss_parameter_supported": True}
 
     def www_authenticate(self):
@@ -199,6 +203,8 @@ class OAuth:
         with self._lock:
             d = self._load()
             self._prune(d)
+            if gt == DEVICE_GRANT:
+                return self._device_poll(d, form)
             if gt == "authorization_code":
                 c = self._codes.pop(_h(form.get("code", "")), None)
                 v = form.get("code_verifier", "")
@@ -233,6 +239,111 @@ class OAuth:
                 self._save(d)
                 return 200, out
         return 400, {"error": "unsupported_grant_type"}
+
+    # ------------------------------------------------------------ device flow (RFC 8628): a code and a link, for agents with no browser
+    def device_start(self, form, ip):
+        """The agent asks for a code. Returns (status, JSON)."""
+        now = time.time()
+        with self._lock:
+            hits = [t for t in self._dev_hits.get(ip, []) if now - t < 3600]
+            if len(hits) >= 20:
+                return 429, {"error": "slow_down"}
+            self._dev_hits[ip] = hits + [now]
+            self._devices = {k: v for k, v in self._devices.items() if v["exp"] > now}
+            d = self._load()
+            c = d["clients"].get(form.get("client_id", ""))
+            if not c:
+                return 400, {"error": "invalid_client", "error_description": "register first at /oauth/register"}
+            if len(self._devices) >= MAX_DEVICES:
+                return 503, {"error": "temporarily_unavailable"}
+            user_code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
+            device_code = secrets.token_urlsafe(32)
+            self._devices[_h(device_code)] = {"client": form["client_id"], "user_code": user_code, "exp": now + DEVICE_TTL, "interval": DEVICE_INTERVAL,
+                                              "last_poll": 0, "status": "pending", "email": None}
+        shown = user_code[:4] + "-" + user_code[4:]
+        link = self.base + "/oauth/device"
+        return 200, {"device_code": device_code, "user_code": shown, "verification_uri": link, "verification_uri_complete": link + "?user_code=" + shown,
+                     "expires_in": DEVICE_TTL, "interval": DEVICE_INTERVAL}
+
+    @staticmethod
+    def _norm(code):
+        return re.sub(r"[^A-Z]", "", (code or "").upper())
+
+    def _find_device(self, code):
+        code, now = self._norm(code), time.time()
+        for k, v in self._devices.items():
+            if v["exp"] > now and v["status"] == "pending" and hmac.compare_digest(v["user_code"], code):
+                return k, v
+        return None, None
+
+    def device_page(self, user_code, email):
+        """The page at the link. With no code: ask for it. With a code: say who is asking and wait for Approve."""
+        if not user_code:
+            return 200, self._page("Connect an agent", '<p>Type the code your agent is showing.</p><form method="get" action="/oauth/device">'
+                                   '<input name="user_code" autofocus autocomplete="off" placeholder="ABCD-EFGH" style="height:44px;font:600 20px monospace;letter-spacing:.1em;text-transform:uppercase;padding:0 12px;border:1px solid #C5CED9;border-radius:8px;width:12em"> '
+                                   '<button class="go">Continue</button></form>')
+        with self._lock:
+            now = time.time()
+            miss = [t for t in self._dev_miss.get(email, []) if now - t < 300]
+            if len(miss) >= 8:
+                return 429, self._page("Too many tries", "Wait a few minutes, then enter the code again.")
+            k, v = self._find_device(user_code)
+            if not v:
+                self._dev_miss[email] = miss + [now]
+                return 400, self._page("Code not found", 'That code is wrong or has expired. Ask your agent for a new one, then <a href="/oauth/device">enter it again</a>.')
+            d = self._load()
+        c, u = d["clients"].get(v["client"]), self.g.users.get(email)
+        if not c or not u:
+            return 403, self._page("No access", f"{html.escape(email)} has not been given access to this studio.")
+        shown = v["user_code"][:4] + "-" + v["user_code"][4:]
+        writes = u["role"] in ("editor", "admin")
+        body = (f'<p><b>{html.escape(c["name"])}</b> is asking to connect to studio as you. Check the code matches the one your agent is showing:</p>'
+                f'<p style="font:700 28px monospace;letter-spacing:.12em;margin:8px 0 14px">{shown}</p>'
+                f'<ul><li>It will act as <b>{html.escape(email)}</b>, with your role: <b>{html.escape(u["role"])}</b>.</li>'
+                f'<li>{"It can read, comment and change decks and docs you can." if writes else "It can read and, where your role allows, comment."} Every change is recorded in History as an agent.</li>'
+                f'<li>Only approve if you just started this from your own agent. If you did not, press Deny.</li></ul>'
+                f'<form method="post" action="/oauth/device"><input type="hidden" name="user_code" value="{shown}">'
+                f'<button name="decision" value="approve" class="go">Approve</button> <button name="decision" value="deny">Deny</button></form>')
+        return 200, self._page("Connect an agent to studio", body)
+
+    def device_decide(self, form, email):
+        with self._lock:
+            k, v = self._find_device(form.get("user_code", ""))
+            if not v or not self.g.users.get(email):
+                return 400, self._page("Code not found", "That code is wrong or has expired. Ask your agent for a new one.")
+            if form.get("decision") == "approve":
+                v["status"], v["email"] = "approved", email
+                return 200, self._page("Connected", "You can close this tab. Your agent will pick up the connection in a few seconds. Disconnect it any time from People.")
+            v["status"] = "denied"
+            return 200, self._page("Denied", "Nothing was connected. You can close this tab.")
+
+    def _device_poll(self, d, form):
+        k = _h(form.get("device_code", ""))
+        v = self._devices.get(k)
+        now = time.time()
+        if not v or v["client"] != form.get("client_id"):
+            return 400, {"error": "invalid_grant"}
+        if v["exp"] < now:
+            self._devices.pop(k, None)
+            return 400, {"error": "expired_token"}
+        if now - v["last_poll"] < v["interval"]:
+            v["last_poll"] = now
+            v["interval"] += 5  # asked too fast: slow the client down, as the spec says
+            return 400, {"error": "slow_down", "interval": v["interval"]}
+        v["last_poll"] = now
+        if v["status"] == "pending":
+            return 400, {"error": "authorization_pending"}
+        self._devices.pop(k, None)
+        if v["status"] == "denied":
+            return 400, {"error": "access_denied"}
+        if v["client"] not in d["clients"] or not self.g.users.get(v["email"]):
+            return 400, {"error": "invalid_grant"}
+        gid = "g_" + secrets.token_urlsafe(9)
+        d["grants"][gid] = {"client": v["client"], "client_name": d["clients"][v["client"]]["name"], "email": v["email"], "created": now, "last_used": None}
+        out = self._issue(d, gid)
+        self._save(d)
+        self.g.audit(_Who(d["grants"][gid]["client_name"] + " for " + v["email"]), "oauth-connect", gid, True, "device code")
+        return 200, out
 
     @staticmethod
     def _reused(d, h):
