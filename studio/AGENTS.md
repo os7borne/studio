@@ -174,6 +174,12 @@ Then call `add_template` with: `name` (lower case, `-` or `_`), `kind`, `label`,
 - `starter_files` maps a path to its text. For a deck template, give a `deck.json`. For another kind, give whatever the item starts from, and an `index.html` if the library should open it.
 Then make one test item with `create_from_template`, show the user what it produced, and fix the template if it is wrong. The prompt `new-template` walks through this. Without MCP, the same thing is a folder `templates/<name>/` holding `template.json`, `instructions.md` and `starter/`.
 
+### Templates that already exist, and templates made from an item
+
+- **From something the user already made:** when they point at a deck or doc and say "make a template from this", call `template_from_item(item, name, label, description, instructions)`. It copies the structure, wording, styling and assets as the starter and leaves comments, sources and history behind; the original is not changed. Ask for the name and what should be kept or replaced when someone uses it, and put that in `instructions`. Decks and docs only, not sheets.
+- **Changing a template** (built-ins included): `update_template(name, label, description, instructions, starter_files, remove_files)`. The first change to a built-in copies it into the workspace and keeps the original as the first version. `reset_template` puts a built-in back, only when asked.
+- **Template comments are instructions too:** `get_open_comments(template=name)` lists them (each says whether it is about the details, the instructions or one starter file). Make the change with `update_template`, then close each with `resolve_comment(template=name, comment_id, reply)`.
+
 ## On a hosted studio
 
 If studio is connected over MCP to a shared server, other people use it too.
