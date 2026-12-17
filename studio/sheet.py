@@ -378,6 +378,24 @@ def scaffold(name, title, items_root, layout="sheet-blank", theme="default"):
     return folder
 
 
+def create_from_spec(name, spec, items_root):
+    """A new sheet folder from a ready spec (an import). Never overwrites."""
+    folder = os.path.join(items_root, name)
+    if os.path.exists(folder):
+        raise FileExistsError(f"{name} already exists; pick another name")
+    os.makedirs(os.path.join(folder, "assets"))
+    try:
+        save(folder, spec)
+        with open(os.path.join(folder, "comments.json"), "w") as f:
+            f.write("[]")
+        build(folder)
+    except Exception:
+        import shutil
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
+    return folder
+
+
 def _blank(title):
     s = new_spec(title)
     set_cells(s, "Sheet1", {"A1": {"v": "Item", "s": {"b": True}}, "B1": {"v": "Amount", "s": {"b": True, "al": "right"}}})
