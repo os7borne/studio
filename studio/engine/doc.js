@@ -4,7 +4,7 @@ const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).queryS
 const PW=1240,PH=1754,PADT=110,PADB=110,GAP=18,FOOT=50,AVAIL=PH-PADT-PADB-FOOT;
 const base=location.pathname.replace(/[^\/]*$/,''),api=base+'apply-ops';
 const lib=(location.pathname.match(/^\/([^\/]+)\/[^\/]*$/)||[])[1];
-let EDIT=false,CAN=true,CANC=true,COMMENTING=false,COMMENTS=[],cmPop=null,cmHot=null;
+let CUR=1,EDIT=false,CAN=true,CANC=true,COMMENTING=false,COMMENTS=[],cmPop=null,cmHot=null;
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600);}
 const blockOf=id=>spec.blocks.find(b=>b.id===id);
@@ -57,7 +57,7 @@ function paginate(){
  all.forEach((s,i)=>{const f=document.createElement('div');f.className='foot';f.innerHTML='<span>'+(D.footer||'')+'</span><span>Page '+(i+1)+' of '+all.length+'</span>';s.appendChild(f);});
  fit();
  if(typeof renderPins==='function'&&COMMENTS.length)renderPins();
- const n=$('#bar .pgs');if(n)n.textContent=all.length+(all.length===1?' page':' pages');
+ CUR=Math.min(CUR,all.length);updPg();
  const tall=BLKS.filter(b=>b.dataset.tall).length;if(tall&&EDIT)toast(tall+' block(s) are taller than a page and will be cut off');
 }
 function fit(){document.documentElement.style.setProperty('--z',Math.min(1,(innerWidth-32)/PW).toFixed(4));}
@@ -66,11 +66,18 @@ addEventListener('resize',fit);
 // ---- the bar
 const bar=$('#bar');
 const plain=s=>String(s).replace(/<[^>]+>/g,'');
-StudioPill.build(bar,{back:lib&&!/[?&]embed/.test(location.search),items:['<span class="pgs"></span><span id="edst"></span>',
+StudioPill.build(bar,{back:lib&&!/[?&]embed/.test(location.search),items:[{id:'pgp',icon:'pv',label:'',title:'Previous page (Left arrow)'},'<span class="pgs"></span>',{id:'pgn',icon:'nx',label:'',title:'Next page (Right arrow)'},'<span id="edst"></span>',
  {id:'addst',label:'Add at start',icon:'ad',hidden:1,title:'Add a block at the start'},{id:'ed',label:'Edit',icon:'ed',title:'Edit text, move and delete blocks (E)'},
  {id:'cm',label:'Comment',icon:'cm',title:'Comment on a block (C)'},{id:'pr',label:'Print / PDF',icon:'pr',title:'Print or save as PDF'}]});
 $('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 $('#pr').onclick=()=>print();
+// page flipper, as on a deck: previous / next, "2 / 5", and it follows the scroll
+const pageCount=()=>$$('.sheet',$('#pages')).length;
+function updPg(){const t=pageCount();$('#bar .pgs').textContent=CUR+' / '+t;$('#pgp').disabled=CUR<=1;$('#pgn').disabled=CUR>=t;}
+function goPage(n){const s=$$('.sheet',$('#pages'))[Math.max(1,Math.min(pageCount(),n))-1];if(s)s.scrollIntoView({behavior:'smooth',block:'start'});}
+function trackPage(){const mid=innerHeight*.4;let best=1,bd=1e9;$$('.sheet',$('#pages')).forEach((s,i)=>{const r=s.getBoundingClientRect(),d=(r.top<=mid&&r.bottom>=mid)?0:Math.min(Math.abs(r.top-mid),Math.abs(r.bottom-mid));if(d<bd){bd=d;best=i+1;}});if(best!==CUR){CUR=best;updPg();}}
+$('#pgp').onclick=()=>goPage(CUR-1);$('#pgn').onclick=()=>goPage(CUR+1);
+addEventListener('scroll',trackPage,{passive:true});
 $('#ed').onclick=()=>setEdit(!EDIT);
 $('#cm').onclick=()=>setCommenting(!COMMENTING);
 $('#addst').onclick=e=>menu(e.currentTarget,null);
@@ -192,6 +199,8 @@ document.addEventListener('keydown',e=>{ // keys, as on a deck: E or M edit, C c
  const k=e.key.toLowerCase();
  if((k==='e'||k==='m')&&CAN){setEdit(!EDIT);e.preventDefault();}
  else if(k==='c'&&CANC&&!cmPop){setCommenting(!COMMENTING);e.preventDefault();}
+ else if(e.key==='ArrowRight'&&!cmPop){goPage(CUR+1);e.preventDefault();}
+ else if(e.key==='ArrowLeft'&&!cmPop){goPage(CUR-1);e.preventDefault();}
  else if(e.key==='Escape'&&EDIT&&!document.querySelector('.menu'))setEdit(false);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&COMMENTING&&!cmPop)setCommenting(false);else if(e.key==='Escape'&&cmPop)cmClose();});

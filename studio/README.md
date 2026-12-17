@@ -216,7 +216,7 @@ Step by step, with Docker and systemd files: `deploy/DEPLOY.md`. Test it with `p
 
 ### Docs: view and edit
 
-A doc opens in view mode: a clean page, with Edit, Comment and Print / PDF in the bar. Press **Edit** (or `E` / `M`) to edit: the bar then shows Add at start, a status line and Done, and each block gets its controls. `C` comments, `Esc` leaves a mode. A viewer sees no Edit; a commenter sees Comment only.
+A doc opens in view mode: a clean page, with Edit, Comment and Print / PDF in the bar. Press **Edit** (or `E` / `M`) to edit: the bar then shows Add at start, a status line and Done, and each block gets its controls. `C` comments, `Esc` leaves a mode. The bar has a page flipper (`‹ 2 / 5 ›`, or the Left and Right arrow keys) that follows the scroll. A viewer sees no Edit; a commenter sees Comment only.
 
 ### One bottom bar for every document type
 

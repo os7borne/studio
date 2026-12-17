@@ -49,6 +49,9 @@ body.editing [contenteditable]:empty:before{content:attr(data-ph);color:#9aa7ba}
 body.commenting .blk{cursor:crosshair}
 .cmhot{cursor:pointer}
 body.doc #bar.edtb{display:flex}
+#bar #pgp,#bar #pgn{padding:0 11px}
+#bar button[disabled]{opacity:.3;pointer-events:none}
+.sheet{scroll-margin-top:14px}
 #bar .pgs{font-weight:400;font-size:14px;padding:0 6px 0 4px}
 #bar #ed,#bar #cm,#bar #pr{border-color:#3a404b}
 #bar .badge{margin-left:2px}
