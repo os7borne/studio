@@ -287,6 +287,15 @@ try:
     nj = json.loads(b)
     ok("an editor can create a sheet from the New dialog", s == 200 and nj["open"] == "team-tracker/sheet.html" and os.path.isfile(ws + "/decks/team-tracker/sheet.json"))
     ok("a viewer cannot", req("/api/new", "POST", jp({"template": "sheet-blank", "title": "Nope"}), {**P("vw2@example.com"), **J_})[0] == 403)
+    sop = lambda who, ops: req("/budget/sheet-ops", "POST", jp({"ops": ops}), {**P(who), **J_})
+    ok("a viewer reads the sheet's data and exports xlsx but cannot edit", req("/budget/sheet-view.json", headers=P("vw2@example.com"))[0] == 200 and req("/budget/export.xlsx", headers=P("vw2@example.com"))[0] == 200
+       and sop("vw2@example.com", [{"op": "cells", "tab": "Sheet1", "cells": {"A1": "x"}}])[0] == 403)
+    s, b, _ = sop("ed@example.com", [{"op": "cells", "tab": "Sheet1", "cells": {"A20": 5, "A21": "=A20*2"}}])
+    jj = json.loads(b)
+    ok("an editor edits cells and gets the recalculated values back", s == 200 and jj["changes"]["Sheet1"]["A21"]["t"] == "10")
+    hj = json.loads(req("/api/history/budget", headers=P("ed@example.com"))[1])
+    ok("the edit is in the sheet's history under the editor", "ed@example.com" in json.dumps(hj) and "Edited cells" in json.dumps(hj))
+    ok("a bad formula is refused with a message and nothing changes", (lambda r: r[0] == 400 and "error" in json.loads(r[1]))(sop("ed@example.com", [{"op": "cells", "tab": "Sheet1", "cells": {"A22": "=SUM("}}])))
 
     # the old way still works
     tok = run("token", "add", "legacy", "--scope", "write", "--workspace", ws).stdout.split()

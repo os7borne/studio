@@ -214,9 +214,9 @@ spec = sheet.load(folder)
 sheet.set_cells(spec, "Sheet1", {"A2": "Rent", "B2": 1200, "A3": "Food", "B3": 400, "A4": "Total", "B4": "=SUM(B2:B3)"})
 sheet.save(folder, spec)
 html_out = open(os.path.join(folder, "sheet.html"), encoding="utf-8").read() if sheet.build(folder) else ""
-check("build recalculates and writes a readable page", "1600" in html_out and "Household budget" in html_out and "<table>" in html_out)
+check("build recalculates and writes a readable page", "1600" in html_out and "Household budget" in html_out and "SHEETDATA" in html_out)
 check("saving stores computed values for later export", json.load(open(os.path.join(folder, "sheet.json")))["tabs"][0]["cells"]["B4"]["c"] == 1600)
-check("the page escapes text", "<script>" not in (lambda s: (sheet.set_cells(s, "Sheet1", {"A9": "<script>x</script>"}), sheet.render_html(s))[1])(sheet.load(folder)))
+check("the page escapes text", "<script>x</script>" not in (lambda s: (sheet.set_cells(s, "Sheet1", {"A9": "<script>x</script>"}), sheet.render_html(s))[1])(sheet.load(folder)))
 check("describe and check work on a folder", sheet.describe(folder)["stats"]["formulas"] == 1 and sheet.check(folder)["errors"] == [])
 
 history.record(folder, "tester", "person", "created", "Created the sheet")
@@ -257,5 +257,29 @@ t0 = time.time()
 bk = F.Book([{"name": "S", "cells": big}])
 last = [bk.value("S", f"B{r}") for r in range(1, 1001)][-1]
 check("a thousand formulas over hundreds of cells calculate quickly", last == 90300 and time.time() - t0 < 3)
+
+
+# ---- the browser's edits
+d4 = os.path.join(items, "ops")
+sheet.scaffold("ops", "Ops", items)
+r = sheet.apply_ops(d4, [{"op": "cells", "tab": "Sheet1", "cells": {"A1": 2, "A2": "=A1*3", "B1": {"v": "hi", "s": {"b": True}}}}])
+check("apply_ops returns changed cells with shown values", r["changes"]["Sheet1"]["A2"]["t"] == "6" and r["changes"]["Sheet1"]["B1"]["s"] == {"b": True})
+r = sheet.apply_ops(d4, [{"op": "cells", "tab": "Sheet1", "cells": {"A1": 10}}])
+check("only the cells whose shown value changed are returned", set(r["changes"]["Sheet1"]) == {"A1", "A2"})
+check("a bad op saves nothing", fails(sheet.apply_ops, d4, [{"op": "cells", "tab": "Sheet1", "cells": {"C1": 5}}, {"op": "nope"}]) and "C1" not in sheet.load(d4)["tabs"][0]["cells"])
+check("an empty or oversized op list is refused", fails(sheet.apply_ops, d4, []) and fails(sheet.apply_ops, d4, [{"op": "cols", "tab": "Sheet1", "widths": {"A": 90}}] * 51))
+sheet.apply_ops(d4, [{"op": "add_tab", "name": "Data"}])
+sheet.apply_ops(d4, [{"op": "cells", "tab": "Data", "cells": {"A1": 7}}, {"op": "cells", "tab": "Sheet1", "cells": {"A3": "=Data!A1+1", "A4": "='Data'!A1*2", "A5": '="Data!A1"'}}])
+r = sheet.apply_ops(d4, [{"op": "rename_tab", "name": "Data", "to": "Big numbers"}])
+sp = sheet.load(d4)
+fs = {k: v["f"] for k, v in sp["tabs"][0]["cells"].items() if "f" in v}
+check("renaming a tab rewrites formulas that use it, not text that mentions it", fs["A3"] == "'Big numbers'!A1+1" and fs["A4"] == "'Big numbers'!A1*2" and fs["A5"] == '"Data!A1"')
+check("and the values still calculate", [t for t in r["views"] if t["name"] == "Sheet1"][0]["cells"]["A3"]["t"] == "8")
+check("renaming to an existing or invalid name is refused", fails(sheet.apply_ops, d4, [{"op": "rename_tab", "name": "Big numbers", "to": "sheet1"}]) and fails(sheet.apply_ops, d4, [{"op": "rename_tab", "name": "Big numbers", "to": "a/b"}]))
+sheet.apply_ops(d4, [{"op": "cols", "tab": "Sheet1", "widths": {"A": 150}}, {"op": "freeze", "tab": "Sheet1", "rows": 1, "cols": 1}])
+t0_ = sheet.load(d4)["tabs"][0]
+check("widths and freeze apply", t0_["cols"]["A"]["w"] == 150 and t0_["freeze"] == {"rows": 1, "cols": 1})
+check("removing a tab sends back every view", len(sheet.apply_ops(d4, [{"op": "remove_tab", "name": "Big numbers"}])["views"]) == 1)
+check("the saved page has the grid and is rebuilt", "SHEETDATA" in open(os.path.join(d4, "sheet.html"), encoding="utf-8").read())
 
 print(f"all passed ({ok})")

@@ -451,7 +451,7 @@ def describe(folder):
     out = spec["meta"].get("output", "sheet.html")
     p, h = os.path.join(folder, "sheet.json"), os.path.join(folder, out)
     here = os.path.dirname(__file__)
-    if not os.path.exists(h) or os.path.getmtime(h) < os.path.getmtime(p) or os.path.getmtime(h) < os.path.getmtime(os.path.join(here, "sheet.py")):
+    if not os.path.exists(h) or os.path.getmtime(h) < os.path.getmtime(p) or any(os.path.getmtime(h) < os.path.getmtime(os.path.join(here, f)) for f in ("sheet.py", "engine/sheet.js", "engine/sheet.css", "engine/pill.js")):
         build(folder)
         spec = load(folder)
     d = describe_spec(spec)
@@ -498,6 +498,148 @@ def _preview(spec):
     return rows
 
 
+# ------------------------------------------------------------------ the browser's view of a sheet
+def cell_view(b, tab, ref, cell):
+    """One cell as the page needs it: t shown text, v typed value (plain cells), f formula, m format, s style, n number, e error."""
+    v = b.value(tab["name"], ref)
+    out = {"t": F.fmt_value(v, cell.get("fmt"))}
+    if "f" in cell:
+        out["f"] = cell["f"]
+    elif "v" in cell:
+        out["v"] = cell["v"]
+    if cell.get("fmt"):
+        out["m"] = cell["fmt"]
+    if cell.get("s"):
+        out["s"] = cell["s"]
+    if isinstance(v, F.Err):
+        out["e"] = 1
+    elif F.is_num(v):
+        out["n"] = 1
+    return out
+
+
+def tab_meta(t):
+    rows, cols = used_range(t)
+    return {"id": t["id"], "name": t["name"], "cols": {k: v["w"] for k, v in t["cols"].items()}, "freeze": t["freeze"], "rows": rows, "ncols": cols}
+
+
+def tab_view(b, t):
+    m = tab_meta(t)
+    m["cells"] = {ref: cell_view(b, t, ref, cell) for ref, cell in t["cells"].items()}
+    return m
+
+
+def view(spec):
+    """Everything the page shows, with every formula calculated."""
+    ensure(spec)
+    b = book(spec)
+    return {"title": spec["meta"].get("title", ""), "tabs": [tab_view(b, t) for t in spec["tabs"]]}
+
+
+def _snapshot(spec):
+    b = book(spec)
+    return {t["name"]: {ref: cell_view(b, t, ref, cell) for ref, cell in t["cells"].items()} for t in spec["tabs"]}
+
+
+def rename_tab(spec, name, new):
+    """Rename a tab and rewrite every formula that refers to it."""
+    ensure(spec)
+    t = _tab(spec, name)
+    if not NAME_OK.match(new or ""):
+        raise SheetError("a tab name is 1 to 31 characters without [ ] : * ? / \\ or an apostrophe")
+    if any(x is not t and x["name"].lower() == new.lower() for x in spec["tabs"]):
+        raise SheetError(f"there is already a tab called '{new}'")
+    old = t["name"]
+    quoted = new if re.match(r"^[A-Za-z_][A-Za-z0-9_.]*$", new) else "'" + new + "'"
+
+    def one(m):
+        raw = m.group(1)
+        nm = raw[1:-1].replace("''", "'") if raw.startswith("'") else raw
+        return quoted + "!" if nm.lower() == old.lower() else m.group(0)
+    for tab in spec["tabs"]:
+        for cell in tab["cells"].values():
+            if "f" in cell:
+                parts = re.split(r'("(?:[^"]|"")*")', cell["f"])
+                for i in range(0, len(parts), 2):
+                    parts[i] = re.sub(r"(?<![A-Za-z0-9_.'])('(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_.]*)!", one, parts[i])
+                cell["f"] = "".join(parts)
+    t["name"] = new
+
+
+MAX_OPS = 50
+
+
+def apply_ops(folder, ops):
+    """The browser's edits: a list of {op, ...}. Returns what changed so the page can update without reloading.
+      cells {tab, cells}   format {tab, range, fmt, style, clear_style}   cols {tab, widths}   freeze {tab, rows, cols}
+      add_tab {name, after}   remove_tab {name}   rename_tab {name, to}
+    Nothing is saved unless every op is valid."""
+    if not isinstance(ops, list) or not ops:
+        raise SheetError("ops is a list of operations")
+    if len(ops) > MAX_OPS:
+        raise SheetError(f"at most {MAX_OPS} operations at a time")
+    with LOCK:
+        spec = load(folder)
+        before = _snapshot(spec)
+        full = False
+        touched = {}
+        for o in ops:
+            if not isinstance(o, dict):
+                raise SheetError("each operation is an object")
+            kind = o.get("op")
+            if kind == "cells":
+                n = o.get("cells")
+                if isinstance(n, dict) and len(n) > 5000:
+                    raise SheetError("at most 5000 cells at a time")
+                set_cells(spec, o.get("tab"), n)
+                touched.setdefault(_tab(spec, o["tab"])["name"], set()).update(str(k).upper().replace("$", "") for k in n)
+            elif kind == "format":
+                format_range(spec, o.get("tab"), o.get("range"), o.get("fmt"), o.get("style"), bool(o.get("clear_style")))
+                a, _, z = str(o["range"]).upper().replace("$", "").partition(":")
+                p1, p2 = F.parse_ref(a), F.parse_ref(z or a)
+                tn = _tab(spec, o["tab"])["name"]
+                for r in range(min(p1[0], p2[0]), max(p1[0], p2[0]) + 1):
+                    for c in range(min(p1[1], p2[1]), max(p1[1], p2[1]) + 1):
+                        touched.setdefault(tn, set()).add(F.ref_name(r, c))
+            elif kind == "cols":
+                set_cols(spec, o.get("tab"), o.get("widths"))
+            elif kind == "freeze":
+                set_freeze(spec, o.get("tab"), o.get("rows", 0), o.get("cols", 0))
+            elif kind == "add_tab":
+                add_tab(spec, o.get("name"), o.get("after"))
+            elif kind == "remove_tab":
+                remove_tab(spec, o.get("name"))
+                full = True
+            elif kind == "rename_tab":
+                rename_tab(spec, o.get("name"), o.get("to"))
+                full = True
+            else:
+                raise SheetError(f"unknown operation '{kind}'")
+        commit(folder, spec)
+        out = {"tabs": [tab_meta(t) for t in spec["tabs"]]}
+        if full:
+            out["views"] = view(spec)["tabs"]
+            return out
+        after = _snapshot(spec)
+        changes = {}
+        for tn, cells in after.items():
+            old = before.get(tn)
+            if old is None:
+                changes[tn] = cells  # a new tab
+                continue
+            ch = {}
+            for ref, cv in cells.items():
+                if old.get(ref) != cv:
+                    ch[ref] = cv
+            for ref in old:
+                if ref not in cells:
+                    ch[ref] = None
+            if ch:
+                changes[tn] = ch
+        out["changes"] = changes
+        return out
+
+
 def describe_summary(folder):
     spec = load(folder)
     d = describe_spec(spec)
@@ -535,37 +677,23 @@ def commit(folder, spec):
 
 
 def render_html(spec):
-    """A simple, correct read view. The interactive grid comes later; this keeps every sheet viewable."""
-    b = recalc(spec)
-    q = html.escape
-    parts = []
-    for t in spec["tabs"]:
-        rows, cols = used_range(t)
-        rows, cols = max(rows, 1), max(cols, 1)
-        head = "<tr><th></th>" + "".join(f"<th>{F.col_letters(c)}</th>" for c in range(1, cols + 1)) + "</tr>"
-        body = []
-        for r in range(1, rows + 1):
-            tds = [f"<th>{r}</th>"]
-            for c in range(1, cols + 1):
-                cell = t["cells"].get(F.ref_name(r, c)) or {}
-                v = b.value(t["name"], F.ref_name(r, c))
-                st = cell.get("s", {})
-                css = []
-                if st.get("b"):
-                    css.append("font-weight:700")
-                if st.get("i"):
-                    css.append("font-style:italic")
-                if st.get("bg"):
-                    css.append("background:" + st["bg"])
-                if st.get("color"):
-                    css.append("color:" + st["color"])
-                al = st.get("al") or ("right" if F.is_num(v) else "left")
-                css.append("text-align:" + al)
-                tds.append(f'<td style="{";".join(css)}">{q(F.fmt_value(v, cell.get("fmt")))}</td>')
-            body.append("<tr>" + "".join(tds) + "</tr>")
-        parts.append(f'<section><h2>{q(t["name"])}</h2><div class="g"><table>{head}{"".join(body)}</table></div></section>')
-    title = q(spec["meta"].get("title", "Sheet"))
-    return ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>' + title + '</title><style>'
-            'body{font:14px/1.4 system-ui,sans-serif;margin:24px;color:#0F2038}h1{font-size:22px}h2{font-size:16px;margin:24px 0 8px}'
-            '.g{overflow:auto}table{border-collapse:collapse}td,th{border:1px solid #DCE2EA;padding:4px 10px;white-space:nowrap}'
-            'th{background:#F5F7FA;color:#5B6B80;font-weight:600;font-size:12px}</style></head><body><h1>' + title + '</h1>' + "".join(parts) + '</body></html>')
+    """The sheet page: a grid that can be viewed, and edited by people with the editor role. Data is embedded so it opens instantly."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    rd = lambda f: open(os.path.join(here, "engine", f), encoding="utf-8").read()
+    css = rd("style.css").replace("/*{{THEME_ROOT}}*/", "") + rd("sheet.css")
+    js = rd("pill.js") + rd("sheet.js")
+    data = json.dumps(view(spec), ensure_ascii=False).replace("</", "<\\/")
+    title = html.escape(str(spec["meta"].get("title", "Sheet")), quote=True)
+    icon = ""
+    try:
+        import base64
+        icon = '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,' + base64.b64encode(open(os.path.join(here, "engine", "logo.svg"), "rb").read()).decode() + '">'
+    except OSError:
+        pass
+    return ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+            f'{icon}<title>{title}</title><style>{css}</style></head><body class="sheetpage mode-present">'
+            '<div class="shhd"><h1></h1><span class="st"></span></div>'
+            '<div class="fbar"><input id="nb" readonly><i>fx</i><input id="fx" autocomplete="off" spellcheck="false"></div>'
+            '<div id="gr" tabindex="0"><div id="gw"></div><input id="ed" autocomplete="off" spellcheck="false"></div>'
+            '<div class="tabs"></div><div id="toast"></div>'
+            f'<script>const SHEETDATA={data};{js}</script></body></html>')

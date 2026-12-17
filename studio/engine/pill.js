@@ -27,7 +27,8 @@ window.StudioPill=(function(){
   fs:I('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'),
   x:I('M6 6l12 12M18 6L6 18'),
   ey:I('M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z'),
-  up:I('M6 15l6-6 6 6')
+  up:I('M6 15l6-6 6 6'),
+  dl:I('M12 4v11M7 11l5 5 5-5M5 20h14')
  };
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  function item(x){

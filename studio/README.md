@@ -226,6 +226,16 @@ A sheet is a spreadsheet kept as `sheet.json`: several tabs, formulas (about 45 
 
 Agents create and edit sheets with `create_sheet`, `set_range`, `set_cells`, `format_cells`, `set_columns`, `add_tab`, `check_sheet` and friends. **Excel and CSV:** `import_xlsx` and `import_csv` make a sheet from a file and report what could not be carried over (charts, images, macros, merged cells, conditional formatting, functions studio lacks); `export_xlsx` writes a real `.xlsx` with formulas and formats, and `export_csv` returns a tab as text. The read view is a styled table today; editing in the browser comes next.
 
+**In the browser.** Opening a sheet shows the grid with a formula bar, a tab strip and the bottom bar. In view mode you can select cells, copy, step through tabs, print and download `.xlsx`. Press **M** (or Edit) for edit mode, if you have the editor role:
+
+- Type to replace a cell, **Enter** or double-click to edit, **Tab/Enter** to move, **Esc** to cancel; `=` starts a formula. Arrows move, Shift extends the selection, **Delete** clears.
+- Copy and paste, to and from Excel or Google Sheets (values paste as typed; pasting inside studio keeps formulas and formatting). Cut works too. **⌘Z / ⌘⇧Z** undo and redo.
+- **B**, **I**, fill and text colour, alignment and number format (the bottom bar act on the selection). Drag a column border to resize it.
+- The **+** tab adds a tab; double-click a tab to rename it (formulas that use it are rewritten); × deletes it.
+- **C** or Comment, then click a cell to pin a comment to it. Agents read these with `get_open_comments`, like any other comment.
+
+Every edit is saved at once and shows in History with who made it. Viewers and commenters get the same grid read-only (commenters can comment). Not in this version: inserting or deleting rows and columns, merged cells and charts.
+
 ### The library: icon view and list view
 
 The library shows your work as **icons** (tiles with a thumbnail) or as a **list** (a compact table with type, when it changed, who changed it last, and links to Sources and History). The toggle at the right of the search bar remembers your choice. Click a thumbnail or title to open an item.

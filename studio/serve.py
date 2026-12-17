@@ -189,6 +189,28 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 return self._deny(404, "not found")
             if library and guard and segs and segs[0] != "api" and segs[0] not in ("studio.html", "index.html") and not self._allow(segs[0], 1, "view"):
                 return
+            sv = (segs[1] if library and len(segs) == 2 else segs[0] if not library and len(segs) == 1 else None)
+            if sv in ("sheet-view.json", "export.xlsx") and not (library and segs[0] == "api"):
+                from . import sheet as SH, xlsx as XL
+                folder = os.path.join(root, segs[0]) if library else root
+                if not SH.is_sheet(folder):
+                    return self._deny(404, "not a sheet")
+                try:
+                    if sv == "sheet-view.json":
+                        body, ctype = json.dumps(SH.view(SH.load(folder)), ensure_ascii=False).encode("utf-8"), "application/json"
+                    else:
+                        body, ctype = XL.export_bytes(SH.load(folder)), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                except (ValueError, OSError) as e:
+                    return self._deny(500, str(e))
+                self.send_response(200)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                if sv == "export.xlsx":
+                    self.send_header("Content-Disposition", 'attachment; filename="%s.xlsx"' % (segs[0] if library else os.path.basename(os.path.abspath(root))))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if library and path == "/api/me":
                 q = self.path.split("?", 1)[1] if "?" in self.path else ""
                 from urllib.parse import parse_qs
@@ -306,6 +328,8 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 return self._new()
             if library and len(parts) == 2 and parts[1] == "restore" and not parts[0].startswith("."):
                 return self._restore(parts[0])
+            if (library and len(parts) == 2 and parts[1] == "sheet-ops" and not parts[0].startswith(".")) or (not library and parts == ["sheet-ops"]):
+                return self._sheet_ops(os.path.join(root, parts[0]) if library else root, parts[0] if library else None)
             if library:
                 folder = os.path.join(root, parts[0]) if len(parts) == 2 and parts[1] == "apply-ops" and not parts[0].startswith(".") else None
             else:
@@ -381,6 +405,29 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 if code != 200:
                     guard._fail(ip)
             self._cors_json(out, code)
+
+        def _sheet_ops(self, folder, name):
+            """The sheet page's edits: cells, formats, widths, tabs. Needs the editor role for this sheet."""
+            from . import sheet as SH
+            if not SH.is_sheet(folder):
+                return self._deny(404, "not a sheet")
+            if library and not self._allow(name, 3, "edit the sheet"):
+                return
+            try:
+                ops = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))["ops"]
+                with _LOCK:
+                    Hist.ensure_baseline(folder)
+                    out = SH.apply_ops(folder, ops)
+                    who = self._who()
+                    kinds = {str(o.get("op")) for o in ops if isinstance(o, dict)}
+                    plain = kinds <= {"cells", "format"}
+                    Hist.record(folder, who.actor, who.kind, "edit", "Edited cells" if plain else "Changed tabs or layout", merge=plain)
+                code = 200
+            except (SH.SheetError, ValueError, KeyError, TypeError) as e:
+                out, code = {"error": str(e).strip("'") or type(e).__name__}, 400
+            if guard:
+                guard.audit(self.ident, "sheet-edit", name or "", code == 200, "" if code == 200 else out.get("error", ""))
+            self._json(out, code)
 
         def _template_post(self, name):
             """One request, one action: update (editor), comment / comment_status (commenter), comment_delete / restore / reset (editor)."""
