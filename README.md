@@ -15,6 +15,7 @@ Install studio and get me started.
 3. Install studio (pipx install, or pip install --user) and confirm `studio --help` runs.
 4. Make a workspace folder (ask me where) and run `studio init` in it.
 5. Read AGENTS.md in the workspace. Then ask me, as a multiple-choice question: do I want to start by creating a template, or by creating a document? If a document: a deck, a memo, a research note, or something else? Then ask for the brief and build it by AGENTS.md. Never invent facts; ask me for anything you are missing.
+6. Last, ask me if I also want to connect you to a hosted studio over MCP. If yes, ask for its address, Cloudflare Client ID and Secret, and studio token, add them with the `claude mcp add` command in "Connect an agent over MCP" (or your own agent's equivalent), and keep them out of any file that gets committed.
 ```
 Replace `https://github.com/os7borne/studio` with the studio repository address. Without an agent: `pipx install .` from a clone, then `studio init`.
 
@@ -134,15 +135,29 @@ Every slide type is typed: cover, summary, section-index, closing-ask, case-stud
 
 `studio mcp` is an MCP server, so an agent can read comments, change slides, run checks and create items without having the files.
 
-```
-studio mcp                                  # stdio: an agent on the same machine
-STUDIO_MCP_TOKEN=... studio mcp --http --host 0.0.0.0 --port 8790 --workspace /srv/studio
-                                            # HTTP at /mcp; a bearer token is required off localhost
-```
+### Connect an agent over MCP
 
-Connect an agent, for example Claude Code: `claude mcp add --transport http studio https://your-host/mcp --header "Authorization: Bearer <token>"`
-(local: `claude mcp add studio -- studio mcp --workspace /path/to/workspace`). Other agents take the same URL and header in their MCP settings.
-Put the HTTP server behind TLS (a Cloudflare Tunnel or a reverse proxy); the token travels in a header.
+**On your own computer** (the agent and studio on the same machine, no server):
+```
+claude mcp add studio -- studio mcp --workspace /path/to/your/workspace
+```
+Codex, opencode, Hermes and others: add a stdio MCP server with command `studio` and arguments `mcp --workspace /path/to/your/workspace`.
+
+**To a hosted studio** (for example `https://studio.example.com`). Whoever runs the server (the admin) hands you two credentials:
+1. A **Cloudflare service token**: a Client ID and a Client Secret, made in Zero Trust under Access, Service credentials. It gets the agent past the login that people pass with an emailed PIN.
+2. A **studio token** (starts with `stu_`), made on the server with `studio token add <agent-name> --scope write` (or `read`). It decides what the agent may do: `write` acts as an editor on every deck, `read` can only look.
+
+Both are needed, so a leak of one alone gets nothing. Then, in Claude Code:
+```
+claude mcp add --transport http studio https://studio.example.com/mcp \
+  --header "CF-Access-Client-Id: <client id>" \
+  --header "CF-Access-Client-Secret: <client secret>" \
+  --header "Authorization: Bearer <studio token>"
+```
+Other agents take the same URL and the same three headers in their MCP settings (a remote or streamable-HTTP server). If an agent cannot send headers, use SSH instead: `claude mcp add studio -- ssh you@server studio mcp --workspace /srv/studio`.
+
+Check it worked by asking the agent to "list my decks". Keep the credentials in the agent's own settings, never in a repository. The admin can cut one agent off with `studio token revoke <agent-name>`.
+(`studio mcp --http` is a simpler HTTP server for a trusted network only. For the internet use `studio host`, below.)
 
 Tools: `list_decks`, `get_open_comments`, `read_deck`, `read_slide`, `update_slide`, `add_slide`, `move_slide`, `delete_slide`, `build_deck`,
 `check_deck`, `resolve_comment`, `add_source`, `create_deck`, `list_templates`, `get_template`, `add_template`, `create_from_template`, `list_layouts`, `list_blocks`.
