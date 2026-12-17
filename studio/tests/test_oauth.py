@@ -272,6 +272,22 @@ try:
     log = open(ws + "/.studio/audit.log").read()
     ok("template changes are audited", "template-update" in log and "template-comment" in log and "template-restore" in log)
 
+    # sheets in the hosted library, with roles
+    from studio import sheet as _SH
+    _SH.scaffold("budget", "Budget", ws + "/decks")
+    s, b, _ = req("/api/library", headers=P("vw2@example.com"))
+    lib = json.loads(b)
+    sh_item = next((i for i in lib["items"] if i["id"] == "budget"), None)
+    ok("the hosted library lists a sheet for a viewer", s == 200 and sh_item and sh_item["kind"] == "sheet" and sh_item["open"] == "budget/sheet.html")
+    ok("a viewer can open the sheet page and read its comments file", req("/budget/sheet.html", headers=P("vw2@example.com"))[0] == 200 and req("/budget/comments.json", headers=P("vw2@example.com"))[0] == 200)
+    s, b, _ = req("/api/history/budget", headers=P("vw2@example.com"))
+    ok("a sheet's history is readable, but a viewer cannot restore", s == 200 and json.loads(b)["can_restore"] is False and req("/budget/restore", "POST", jp({"id": "x"}), {**P("vw2@example.com"), **J_})[0] == 403)
+    ok("slide and block operations refuse a sheet", json.loads(req("/budget/apply-ops", "POST", jp({"ops": []}), {**P("ed@example.com"), **J_})[1]).get("error", "").startswith("a sheet is changed with set_cells"))
+    s, b, _ = req("/api/new", "POST", jp({"template": "sheet-blank", "title": "Team tracker"}), {**P("ed@example.com"), **J_})
+    nj = json.loads(b)
+    ok("an editor can create a sheet from the New dialog", s == 200 and nj["open"] == "team-tracker/sheet.html" and os.path.isfile(ws + "/decks/team-tracker/sheet.json"))
+    ok("a viewer cannot", req("/api/new", "POST", jp({"template": "sheet-blank", "title": "Nope"}), {**P("vw2@example.com"), **J_})[0] == 403)
+
     # the old way still works
     tok = run("token", "add", "legacy", "--scope", "write", "--workspace", ws).stdout.split()
     TW = next(x for x in tok if x.startswith("stu_"))

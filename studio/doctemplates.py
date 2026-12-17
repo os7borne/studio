@@ -23,6 +23,10 @@ BUILTIN = {
     "deck-blank": {"kind": "deck", "label": "Blank deck", "description": "Cover, contents and one placeholder slide per section.",
                    "instructions": "Follow the studio guide (resource studio://guide). Ask for the audience, the decision the deck should drive, the sections, the facts and files you may use. Show an outline of one-sentence claims for approval before building. Record every file, link and answer in sources with add_source."},
 }
+SHEET_INSTRUCTIONS = ("Follow the studio guide (resource studio://guide), section 'Sheets'. Ask what the sheet is for, who reads it, which columns or "
+                      "sections it needs, and where the numbers come from. Put labels in column A and units in the header, write totals as formulas (never typed "
+                      "numbers), format money and percents with fmt, freeze the header row, then run check_sheet and fix every error before you hand it over.")
+BUILTIN["sheet-blank"] = {"kind": "sheet", "label": "Blank sheet", "description": "A spreadsheet with one tab, a bold header row and two columns.", "instructions": SHEET_INSTRUCTIONS}
 from . import docs as _docs  # noqa: E402  (the built-in doc templates live next to the doc code)
 for _n, (_label, _desc) in _docs.TEMPLATES.items():
     BUILTIN[_n] = {"kind": "doc", "label": _label, "description": _desc, "instructions": _docs.DOC_INSTRUCTIONS}
@@ -132,7 +136,7 @@ def delete_item(root, name):
     """Remove one item (a deck, doc or other document) from the library."""
     check_name(name)
     d = os.path.join(root, "decks", name)
-    if not os.path.isdir(d) or not any(os.path.isfile(os.path.join(d, f)) for f in ("deck.json", "doc.json", "studio.json")):
+    if not os.path.isdir(d) or not any(os.path.isfile(os.path.join(d, f)) for f in ("deck.json", "doc.json", "sheet.json", "studio.json")):
         raise ValueError(f"no item named '{name}'")
     return _trash(root, d, "item-" + name)
 
@@ -170,9 +174,9 @@ def template_from_item(root, items_root, item, name, label="", description="", i
     check_name(name)
     check_name(item)
     src = os.path.join(items_root, item)
-    kind = "deck" if os.path.isfile(os.path.join(src, "deck.json")) else "doc" if os.path.isfile(os.path.join(src, "doc.json")) else None
+    kind = "deck" if os.path.isfile(os.path.join(src, "deck.json")) else "doc" if os.path.isfile(os.path.join(src, "doc.json")) else "sheet" if os.path.isfile(os.path.join(src, "sheet.json")) else None
     if not kind:
-        raise ValueError(f"'{item}' is not a deck or a doc (sheets and other kinds cannot be turned into templates yet)")
+        raise ValueError(f"'{item}' is not a deck or a doc (only decks, docs and sheets can be turned into templates)")
     d = _tdir(root, name)
     if os.path.exists(d) or name in BUILTIN:
         raise FileExistsError(f"a template named '{name}' already exists")
@@ -180,7 +184,7 @@ def template_from_item(root, items_root, item, name, label="", description="", i
     os.makedirs(d)
     try:
         def ignore(folder, names):
-            out = [n for n in names if n in SKIP_COPY or n.endswith(".html") and folder == src]
+            out = [n for n in names if n in SKIP_COPY or n.endswith((".html", ".xlsx")) and folder == src]
             return out
         shutil.copytree(src, dst, ignore=ignore)
         json.dump({"name": name, "kind": kind, "label": label or name.replace("-", " ").title(), "description": description or f"Made from {item}"}, open(os.path.join(d, "template.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
@@ -205,12 +209,15 @@ def create(root, items_root, template, name, title=None):
         folder = os.path.join(items_root, name)
     elif t["kind"] == "doc" and not t["starter"]:
         folder = _docs.scaffold(name, title, items_root, template if template in _docs.LAYOUTS else "doc-blank")
+    elif t["kind"] == "sheet" and not t["starter"]:
+        from . import sheet as _sheet
+        folder = _sheet.scaffold(name, title, items_root, template if template in _sheet.LAYOUTS else "sheet-blank")
     else:
         os.makedirs(folder)
         sd = os.path.join(_dir(root), template, "starter")
         if os.path.isdir(sd):
             shutil.copytree(sd, folder, dirs_exist_ok=True)
-        for jf in ("doc.json", "deck.json"):
+        for jf in ("doc.json", "deck.json", "sheet.json"):
             jp = os.path.join(folder, jf)
             if title and os.path.exists(jp):
                 try:
@@ -219,7 +226,12 @@ def create(root, items_root, template, name, title=None):
                     json.dump(spec, open(jp, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
                 except (OSError, ValueError):
                     pass
-        if t["kind"] == "doc" and os.path.exists(os.path.join(folder, "doc.json")):
+        if t["kind"] == "sheet" and os.path.exists(os.path.join(folder, "sheet.json")):
+            from . import sheet as _sheet
+            if not os.path.exists(os.path.join(folder, "comments.json")):
+                open(os.path.join(folder, "comments.json"), "w").write("[]")
+            _sheet.build(folder)
+        elif t["kind"] == "doc" and os.path.exists(os.path.join(folder, "doc.json")):
             _docs.build(folder)
         elif t["kind"] == "deck" and os.path.exists(os.path.join(folder, "deck.json")):
             from . import build as B

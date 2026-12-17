@@ -201,6 +201,20 @@ A doc is `doc.json` (`meta` + a flat list of `blocks`, each with an `id`) in its
 - Finish with `check_doc` (or `studio check <folder>`): fix every error, replace every TODO, and tell the user what is still open.
 - People edit docs in the browser (Edit: type in place, move, duplicate, delete, add, or edit a block's settings) and every change lands in History, which can restore it. Reviewers comment on a block (the Comment button): `get_open_comments` returns them with a `blockId`; act on each, run `check_doc`, then `resolve_comment` with a one-line reply. Sheets are not supported yet.
 
+## Sheets (spreadsheets)
+
+A sheet is `sheets/<name>/sheet.json`: tabs, and cells addressed like `B3`. A cell holds a value (number, text, true/false) or a formula; formulas are text starting with `=` when you set them (`"=SUM(B2:B9)"`). Studio recalculates everything on every change, so you never compute a number yourself.
+
+- Start: `create_sheet`. Ask first: what it is for, who reads it, which columns it needs, where the numbers come from. Never invent numbers.
+- Fill: `set_range(sheet, tab, "A1", [[...], [...]])` writes a whole table; `set_cells` changes individual cells or sets a format and style with `{"v": 1200, "fmt": "$#,##0", "s": {"b": true}}`. `format_cells` formats a range; `set_columns` sets widths and frozen header rows. `read_sheet` shows computed values and formulas.
+- Totals, subtotals, averages and ratios are always formulas, never typed numbers. Put units in the header. Format money, percents and dates with `fmt`. Freeze the header row.
+- Number formats: `General`, `0`, `0.00`, `#,##0`, `#,##0.00`, `$#,##0.00`, `0%`, `0.0%`, `yyyy-mm-dd`, `dd mmm yyyy`. Dates are numbers: `=DATE(2026,12,18)` with a date format.
+- Functions: SUM AVERAGE MIN MAX COUNT COUNTA PRODUCT IF IFERROR IFNA AND OR NOT ROUND ROUNDUP ROUNDDOWN ABS INT MOD SQRT POWER SUMIF COUNTIF AVERAGEIF VLOOKUP INDEX MATCH CONCAT LEFT RIGHT MID LEN UPPER LOWER TRIM TEXT VALUE ISBLANK ISNUMBER ISTEXT ISERROR ISNA TODAY DATE YEAR MONTH DAY. Another tab: `Costs!B2` or `'My Tab'!A1:B3`. Limits: 5,000 rows, columns A to AZ, 20 tabs.
+- Run `check_sheet` and fix every error (`#DIV/0!`, `#REF!`, `#NAME?`, `#CIRC!`, unknown functions) before you say it is done. Warnings about numbers stored as text mean a value was written as a string: write it as a number.
+- Excel and CSV: `import_xlsx` / `import_csv` make a new sheet (send the file's bytes as `data_base64` on a hosted studio). Tell the user the import report: it lists what could not be carried over (charts, images, macros, merged cells, conditional formatting, functions studio does not have). `export_xlsx` writes `<name>.xlsx` into the sheet's folder for download; `export_csv` returns one tab as text.
+- Comments on a sheet work like on decks and docs: `get_open_comments(deck=<sheet name>)`, change the cells, then `resolve_comment` with a one-line reply.
+- A sheet can be a template: `template_from_item` copies its structure and formatting; people then make new sheets from it.
+
 ## Do not
 
 - Do not edit `deck.html`. It is rebuilt from `deck.json` every time.

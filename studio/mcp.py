@@ -7,7 +7,7 @@ The server speaks plain JSON-RPC 2.0 and needs no packages. Over HTTP a bearer t
 only on 127.0.0.1 and no token is set. The token comes from --token or the STUDIO_MCP_TOKEN environment variable.
 
 Tools: list_decks, get_open_comments, read_deck, read_slide, update_slide, add_slide, move_slide, delete_slide, build_deck,
-check_deck, resolve_comment, add_source, create_deck, list_templates, template_from_item, update_template, reset_template, get_template, add_template, delete_template, create_from_template,
+check_deck, resolve_comment, add_source, create_deck, list_templates, list_sheets, create_sheet, read_sheet, set_cells, set_range, format_cells, set_columns, add_tab, remove_tab, check_sheet, build_sheet, import_xlsx, import_csv, export_xlsx, export_csv, template_from_item, update_template, reset_template, get_template, add_template, delete_template, create_from_template,
 delete_item, list_layouts, list_blocks; for A4 docs: list_docs, read_doc, create_doc, set_doc_meta, add_block, update_block, move_block,
 delete_block, build_doc, check_doc.
 Prompts: new-deck, work-comments, and one new-<name> per template. Resources: studio://guide, studio://catalog, studio://template/<name>.
@@ -20,19 +20,20 @@ import os
 import re
 import sys
 
-from . import __version__, build as B, blocks as K, check as C, doctemplates as T, history as Hy, layouts, structure as S
+from . import __version__, build as B, blocks as K, check as C, doctemplates as T, formulas as F, history as Hy, layouts, sheet as SH, structure as S, xlsx as XL
 
 PROTOCOL = "2025-03-26"
 NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 INSTRUCTIONS = (
-    "studio makes editable decks, A4 docs (flowing pages, for memos, reports and notes) and other documents that people review and comment on, with every change recorded. Read the resource studio://guide before doing anything: it holds the rules. "
+    "studio makes editable decks, A4 docs (flowing pages, for memos, reports and notes), sheets (spreadsheets with formulas, importable from and exportable to Excel) and other documents that people review and comment on, with every change recorded. Read the resource studio://guide before doing anything: it holds the rules. "
     "To start, ask the user whether they want to create a template or a document (a deck, memo, research note, or something else); list_templates shows what exists, and the prompts new-deck, new-template and new-<name> guide each. "
     "The rules that matter most: never invent facts (every number, name, date and quote must come from the user's brief, files or answers; ask when something is missing); "
     "do not enlarge text to fill space; never overwrite edits or comments (use resolve_comment to close one, only after acting on it); "
     "record every file, link and answer the user gives you with add_source, so the Context panel lists everything it was built from; "
     "run check_deck and fix every error before telling the user a deck is done; "
+    "a sheet (spreadsheet) is cells: create_sheet, then set_range / set_cells (a string starting with = is a formula; totals are always formulas), format_cells, set_columns, check_sheet until clean; import_xlsx / import_csv bring files in (send bytes as data_base64) and export_xlsx writes one out; "
     "a doc is built from blocks: create_doc (templates doc-blank, memo, research-note, report), read_doc, then add_block / update_block / move_block / delete_block, and check_doc until no TODO is left; "
     "you act as the person who signed you in, with their role: if a change is refused you are read-only, say so and do not look for another way; "
     "to turn an existing deck or doc into a template use template_from_item, to change a template (built-ins too) use update_template, and read its open comments with get_open_comments(template=name) and close each with resolve_comment(template=name) after making the change; delete things only when the user asks: delete_template and delete_item move them to .trash; "
@@ -40,12 +41,16 @@ INSTRUCTIONS = (
 )
 
 
-WRITE_TOOLS = {"template_from_item", "update_template", "reset_template", "update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
+WRITE_TOOLS = {"create_sheet", "set_cells", "set_range", "format_cells", "set_columns", "add_tab", "remove_tab", "build_sheet", "import_xlsx", "import_csv", "export_xlsx", "template_from_item", "update_template", "reset_template", "update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
                "create_doc", "set_doc_meta", "add_block", "update_block", "move_block", "delete_block", "build_doc", "delete_template", "delete_item"}
 
 
 # tool -> (action, what to write in the history). snap: keep a restorable copy of the deck.
-HISTORY = {"update_slide": ("edit", "Rewrote slide {slide_id}", True), "add_slide": ("slides", "Added a slide after {after}", True),
+HISTORY = {"create_sheet": ("created", "Created the sheet", True), "set_cells": ("edit", "Changed cells in {tab}", True), "set_range": ("edit", "Wrote a block of cells at {tab}!{start}", True),
+           "format_cells": ("edit", "Formatted {range} in {tab}", True), "set_columns": ("edit", "Changed column widths or frozen rows in {tab}", True),
+           "add_tab": ("edit", "Added the tab {name}", True), "remove_tab": ("edit", "Removed the tab {name}", True),
+           "import_xlsx": ("created", "Imported a spreadsheet", True), "import_csv": ("created", "Imported a CSV file", True),
+           "update_slide": ("edit", "Rewrote slide {slide_id}", True), "add_slide": ("slides", "Added a slide after {after}", True),
            "move_slide": ("slides", "Moved slide {slide_id}", True), "delete_slide": ("slides", "Deleted slide {slide_id}", True),
            "add_source": ("sources", "Added source: {name}", True), "resolve_comment": ("comment", "Resolved comment {comment_id}", False),
            "create_deck": ("created", "Created the deck", True),
@@ -77,9 +82,17 @@ class Server:
             raise ToolError(f"no doc named '{name}'. list_docs shows the docs.")
         return d
 
+    def sheet_dir(self, name):
+        if not isinstance(name, str) or not NAME.match(name):
+            raise ToolError("a sheet name is lower case letters, digits, - or _")
+        d = os.path.join(self.decks, name)
+        if not os.path.isfile(os.path.join(d, "sheet.json")):
+            raise ToolError(f"no sheet named '{name}'. list_sheets shows the sheets.")
+        return d
+
     def item_dir(self, name):
-        """A deck or a doc folder: both keep comments.json."""
-        if isinstance(name, str) and NAME.match(name) and os.path.isfile(os.path.join(self.decks, name, "doc.json")):
+        """A deck, doc or sheet folder: all keep comments.json."""
+        if isinstance(name, str) and NAME.match(name) and any(os.path.isfile(os.path.join(self.decks, name, f)) for f in ("doc.json", "sheet.json")):
             return os.path.join(self.decks, name)
         return self.deck_dir(name)
 
@@ -350,6 +363,212 @@ class Server:
                 raise ToolError(str(e))
             return {"ok": True, "prompt": f"new-{name}"}
 
+        # ------------------------------------------------------------ sheets
+        def sheet_call(fn, *a, **k):
+            try:
+                return fn(*a, **k)
+            except (SH.SheetError, XL.XlsxError, FileExistsError, ValueError) as e:
+                raise ToolError(str(e).strip(chr(39)))
+
+        @self.tool("list_sheets", "List every sheet (spreadsheet): name, title, tabs, cell and formula counts, errors and open comments.", {})
+        def list_sheets():
+            out = []
+            for n in sorted(os.listdir(s.decks)) if os.path.isdir(s.decks) else []:
+                d = os.path.join(s.decks, n)
+                if os.path.isfile(os.path.join(d, "sheet.json")):
+                    try:
+                        spec = SH.load(d)
+                        ds = SH.describe_spec(json.loads(json.dumps(spec)))
+                        cm = s._load(os.path.join(d, "comments.json"), [])
+                        out.append({"name": n, "title": ds["title"], "tabs": [t["name"] for t in ds["tabs"]], "cells": ds["cells"], "formulas": ds["formulas"],
+                                    "errors": ds["errors"], "open_comments": sum(1 for c in cm if c.get("status") != "done")})
+                    except (ValueError, OSError) as e:
+                        out.append({"name": n, "error": str(e)})
+            return out
+
+        @self.tool("create_sheet", "Create a sheet (spreadsheet) with one tab. template: sheet-blank. Ask the user what it is for, who reads it and what columns it needs before you fill it. Then use set_range / set_cells, format_cells and set_columns, and run check_sheet.",
+                   {"name": STR, "title": STR, "template": STR}, ["name", "title"])
+        def create_sheet(name, title, template="sheet-blank"):
+            if not NAME.match(name):
+                raise ToolError("a sheet name is lower case letters, digits, - or _")
+            folder = sheet_call(SH.scaffold, name, title, s.decks, template)
+            return {"ok": True, "sheet": os.path.basename(folder), "next": "set_range or set_cells to fill it, then check_sheet"}
+
+        @self.tool("read_sheet", "Read a sheet: its tabs, and the cells in a range of one tab (default the first tab and the top-left block). Each cell has value (computed), f (the formula, if any) and text (as shown, when a format changes it). Empty cells are left out. Read at most 2000 cells at a time.",
+                   {"sheet": STR, "tab": STR, "range": {"type": "string", "description": "such as A1:F40"}}, ["sheet"])
+        def read_sheet(sheet, tab=None, range=None):
+            d = s.sheet_dir(sheet)
+            spec = sheet_call(SH.load, d)
+            t = sheet_call(SH._tab, spec, tab or spec["tabs"][0]["name"])
+            rows, cols = SH.used_range(t)
+            rng = range or f"A1:{F.col_letters(min(max(cols, 1), 20))}{min(max(rows, 1), 40)}"
+            grid = sheet_call(SH.read_range, spec, t["name"], rng)
+            cells = []
+            for row in grid:
+                for c in row:
+                    cell = t["cells"].get(c["ref"]) or {}
+                    if c["value"] is None and not cell:
+                        continue
+                    item = {"ref": c["ref"], "value": c["value"]}
+                    if "f" in c:
+                        item["f"] = c["f"]
+                    if c["text"] != ("" if c["value"] is None else str(c["value"])) and c["text"] != "":
+                        item["text"] = c["text"]
+                    if cell.get("fmt"):
+                        item["fmt"] = cell["fmt"]
+                    if cell.get("s"):
+                        item["style"] = cell["s"]
+                    cells.append(item)
+            return {"title": spec["meta"].get("title"), "tabs": [{"name": x["name"], "rows": SH.used_range(x)[0], "cols": SH.used_range(x)[1], "freeze": x["freeze"],
+                                                                   "col_widths": {k: v["w"] for k, v in x["cols"].items()}} for x in spec["tabs"]],
+                    "tab": t["name"], "range": rng, "used_range": f"A1:{F.col_letters(max(cols, 1))}{max(rows, 1)}", "cells": cells,
+                    "note": "values are computed; formulas start with =. Use set_cells to change, check_sheet to find problems."}
+
+        @self.tool("set_cells", "Set cells in one tab. cells maps a cell (A1 ... AZ5000) to a value: a number, text, true/false, or a formula starting with = (for example \"=SUM(B2:B9)\"); null or \"\" clears the cell. To also set a format or style pass an object {v or f, fmt, s}: fmt is a number format such as \"#,##0.00\", \"$#,##0\", \"0.0%\" or \"yyyy-mm-dd\"; s is {b, i, al (left/center/right), bg, color} with colours like #FFF2CC. Write totals as formulas, never as typed numbers. Functions: SUM AVERAGE MIN MAX COUNT COUNTA PRODUCT IF IFERROR IFNA AND OR NOT ROUND ROUNDUP ROUNDDOWN ABS INT MOD SQRT POWER SUMIF COUNTIF AVERAGEIF VLOOKUP INDEX MATCH CONCAT LEFT RIGHT MID LEN UPPER LOWER TRIM TEXT VALUE ISBLANK ISNUMBER ISTEXT ISERROR ISNA TODAY DATE YEAR MONTH DAY. Refer to another tab as Tab!A1 or 'My Tab'!A1:B3. Dates are numbers: write DATE(2026,12,18) with fmt yyyy-mm-dd.",
+                   {"sheet": STR, "tab": STR, "cells": OBJ}, ["sheet", "tab", "cells"])
+        def set_cells(sheet, tab, cells):
+            d = s.sheet_dir(sheet)
+            if isinstance(cells, dict) and len(cells) > 5000:
+                raise ToolError("set at most 5000 cells at a time")
+            n = sheet_call(SH.edit, d, lambda spec: SH.set_cells(spec, tab, cells))
+            return {"ok": True, "changed": n, "note": "Saved and recalculated. Run check_sheet before finishing."}
+
+        @self.tool("set_range", "Write a table: rows is a list of lists starting at the cell start (for example start A1, rows [[\"Item\",\"Amount\"],[\"Rent\",1200],[\"Total\",\"=SUM(B2:B2)\"]]). Values follow the same rules as set_cells (a string starting with = is a formula). Faster than set_cells for a whole table.",
+                   {"sheet": STR, "tab": STR, "start": STR, "rows": {"type": "array", "items": {"type": "array", "items": {}}}}, ["sheet", "tab", "start", "rows"])
+        def set_range(sheet, tab, start, rows):
+            d = s.sheet_dir(sheet)
+            n = sheet_call(SH.edit, d, lambda spec: SH.set_range(spec, tab, start, rows))
+            return {"ok": True, "changed": n, "note": "Saved and recalculated. Run check_sheet before finishing."}
+
+        @self.tool("format_cells", "Apply a number format and/or a style to every cell in a range (A1:B9), keeping their values. fmt: General, 0, 0.00, #,##0, #,##0.00, $#,##0.00, 0%, 0.0%, yyyy-mm-dd, dd mmm yyyy (anything else with 0 # , . % and a currency symbol works). style: {b, i, al, bg, color}. clear_style removes existing styles first.",
+                   {"sheet": STR, "tab": STR, "range": STR, "fmt": STR, "style": OBJ, "clear_style": {"type": "boolean"}}, ["sheet", "tab", "range"])
+        def format_cells(sheet, tab, range, fmt=None, style=None, clear_style=False):
+            d = s.sheet_dir(sheet)
+            n = sheet_call(SH.edit, d, lambda spec: SH.format_range(spec, tab, range, fmt, style, clear_style))
+            return {"ok": True, "formatted": n}
+
+        @self.tool("set_columns", "Set column widths (pixels, 30 to 800) and the frozen header rows or columns of a tab. widths is {\"A\": 240, \"B\": 100}; freeze_rows 0 to 20; freeze_cols 0 to 10. Give only what you want to change.",
+                   {"sheet": STR, "tab": STR, "widths": OBJ, "freeze_rows": {"type": "integer"}, "freeze_cols": {"type": "integer"}}, ["sheet", "tab"])
+        def set_columns(sheet, tab, widths=None, freeze_rows=None, freeze_cols=None):
+            d = s.sheet_dir(sheet)
+
+            def go(spec):
+                if widths:
+                    SH.set_cols(spec, tab, widths)
+                if freeze_rows is not None or freeze_cols is not None:
+                    cur = SH._tab(spec, tab)["freeze"]
+                    SH.set_freeze(spec, tab, cur.get("rows", 0) if freeze_rows is None else freeze_rows, cur.get("cols", 0) if freeze_cols is None else freeze_cols)
+                if not widths and freeze_rows is None and freeze_cols is None:
+                    raise SH.SheetError("give widths, freeze_rows or freeze_cols")
+            sheet_call(SH.edit, d, go)
+            return {"ok": True}
+
+        @self.tool("add_tab", "Add a tab to a sheet (1 to 31 characters, none of [ ] : * ? / \\ '), optionally after another tab.", {"sheet": STR, "name": STR, "after": STR}, ["sheet", "name"])
+        def add_tab(sheet, name, after=None):
+            d = s.sheet_dir(sheet)
+            sheet_call(SH.edit, d, lambda spec: SH.add_tab(spec, name, after))
+            return {"ok": True}
+
+        @self.tool("remove_tab", "Remove a tab and its cells. confirm must equal the tab's name. Formulas that used it show #REF!. Only when the user asks; the earlier version stays in the sheet's history.",
+                   {"sheet": STR, "name": STR, "confirm": STR}, ["sheet", "name", "confirm"])
+        def remove_tab(sheet, name, confirm):
+            if confirm != name:
+                raise ToolError("confirm must equal the tab name")
+            d = s.sheet_dir(sheet)
+            sheet_call(SH.edit, d, lambda spec: SH.remove_tab(spec, name))
+            return {"ok": True}
+
+        @self.tool("check_sheet", "Find problems in a sheet: formulas that give errors (#DIV/0!, #REF!, #NAME?, #CIRC!), unknown functions, numbers stored as text, empty tabs. Fix every error before telling the user the sheet is done.", {"sheet": STR}, ["sheet"])
+        def check_sheet(sheet):
+            d = s.sheet_dir(sheet)
+            r = sheet_call(SH.check, d)
+            ds = sheet_call(SH.describe_summary, d)
+            return {"errors": r["errors"], "warnings": r["warnings"], "summary": {"tabs": ds["tabs"], "cells": ds["cells"], "formulas": ds["formulas"]},
+                    "clean": not r["errors"]}
+
+        @self.tool("build_sheet", "Recalculate a sheet and rebuild its page (sheet.html). Done automatically after every change; use it after editing sheet.json by hand.", {"sheet": STR}, ["sheet"])
+        def build_sheet(sheet):
+            d = s.sheet_dir(sheet)
+            n, _ = sheet_call(SH.build, d)
+            return {"ok": True, "cells": n}
+
+        def _data(data_base64, path, what):
+            if data_base64:
+                import base64
+                try:
+                    raw = base64.b64decode(data_base64, validate=False)
+                except (ValueError, TypeError):
+                    raise ToolError("data_base64 is not valid base64")
+                if len(raw) > XL.MAX_FILE:
+                    raise ToolError("that file is larger than 25 MB")
+                return raw
+            if path:
+                if s.guard is not None:
+                    raise ToolError(f"on a shared studio send the {what} as data_base64; a file path on the server is not available")
+                try:
+                    return open(os.path.expanduser(path), "rb").read()
+                except OSError as e:
+                    raise ToolError(f"could not read {path}: {e.strerror}")
+            raise ToolError(f"give data_base64 (the file's bytes, base64) or, when studio runs on the user's own computer, path")
+
+        @self.tool("import_xlsx", "Make a new sheet from an Excel file. Send the file as data_base64 (its bytes, base64-encoded), or on the user's own computer a path. The result lists what could not be carried over (charts, images, macros, merged cells, conditional formatting, unsupported functions). Tell the user that list. Never overwrites an existing sheet.",
+                   {"name": STR, "title": STR, "data_base64": STR, "path": STR}, ["name"])
+        def import_xlsx(name, title="", data_base64=None, path=None):
+            if not NAME.match(name):
+                raise ToolError("a sheet name is lower case letters, digits, - or _")
+            raw = _data(data_base64, path, ".xlsx file")
+            import tempfile
+            with tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False) as tmp:
+                tmp.write(raw)
+            try:
+                spec, report = sheet_call(XL.import_xlsx, tmp.name)
+            finally:
+                try:
+                    os.remove(tmp.name)
+                except OSError:
+                    pass
+            if title:
+                spec["meta"]["title"] = title
+            sheet_call(SH.create_from_spec, name, spec, s.decks)
+            return {"ok": True, "sheet": name, "report": report}
+
+        @self.tool("import_csv", "Make a new sheet from CSV. Send the text as csv, or data_base64, or on the user's own computer a path. Numbers, percents and ISO dates are typed; the header row is bold and frozen (header false turns that off). Never overwrites an existing sheet.",
+                   {"name": STR, "title": STR, "csv": STR, "data_base64": STR, "path": STR, "header": {"type": "boolean"}}, ["name"])
+        def import_csv(name, title="", csv=None, data_base64=None, path=None, header=True):
+            if not NAME.match(name):
+                raise ToolError("a sheet name is lower case letters, digits, - or _")
+            if csv:
+                text = csv if "\n" in csv else csv + "\n"
+            else:
+                raw = _data(data_base64, path, "CSV")
+                try:
+                    text = raw.decode("utf-8-sig")
+                except UnicodeDecodeError:
+                    text = raw.decode("latin-1")
+            spec, report = sheet_call(XL.import_csv, text, title or name.replace("-", " ").title(), header)
+            sheet_call(SH.create_from_spec, name, spec, s.decks)
+            return {"ok": True, "sheet": name, "report": report}
+
+        @self.tool("export_xlsx", "Write the sheet as an Excel file (formulas, formats, widths and frozen rows kept) next to it in the library, and return where. People download it from the library page. Set include_data to get the file's bytes (base64) in the answer, for files up to 3 MB.",
+                   {"sheet": STR, "include_data": {"type": "boolean"}}, ["sheet"])
+        def export_xlsx(sheet, include_data=False):
+            d = s.sheet_dir(sheet)
+            with SH.LOCK:
+                p = sheet_call(XL.export, d)
+            size = os.path.getsize(p)
+            out = {"ok": True, "file": f"{sheet}/{os.path.basename(p)}", "bytes": size}
+            if include_data:
+                if size > 3 * 1024 * 1024:
+                    raise ToolError("that file is over 3 MB: download it from the library instead")
+                import base64
+                out["data_base64"] = base64.b64encode(open(p, "rb").read()).decode()
+            return out
+
+        @self.tool("export_csv", "One tab of a sheet as CSV text, with the values as shown (formats applied).", {"sheet": STR, "tab": STR}, ["sheet"])
+        def export_csv(sheet, tab=None):
+            d = s.sheet_dir(sheet)
+            return {"csv": sheet_call(XL.export_csv, sheet_call(SH.load, d), tab)}
+
         @self.tool("template_from_item", "Make a template from an existing deck or doc the user points at: its structure, wording, styling and assets become the starter, and its comments, sources and history are left behind. The original is not changed. Give the template a name, a label and a description, and instructions saying what to ask for and what to keep or replace when someone uses it. Works for decks and docs only (not sheets).",
                    {"item": STR, "name": STR, "label": STR, "description": STR, "instructions": STR}, ["item", "name"])
         def template_from_item(item, name, label="", description="", instructions=""):
@@ -480,15 +699,15 @@ class Server:
         """Record an agent's change in the deck's history. Never lets a logging problem fail the change itself."""
         try:
             action, text, snap = hist
-            name = targs.get("deck") or targs.get("doc") or (out.get("doc") if isinstance(out, dict) else None) or (out.get("deck") if isinstance(out, dict) else None) or targs.get("name")
+            name = targs.get("deck") or targs.get("doc") or targs.get("sheet") or (out.get("sheet") if isinstance(out, dict) else None) or (out.get("doc") if isinstance(out, dict) else None) or (out.get("deck") if isinstance(out, dict) else None) or targs.get("name")
             folder = os.path.join(self.decks, name) if name else None
             if tname == "create_from_template" and isinstance(out, dict) and out.get("folder"):
                 folder = os.path.join(self.ws, out["folder"])
             if not folder or not os.path.isdir(folder):
                 return
             actor, via = (ident.actor, ident.kind) if ident is not None else ("agent (local)", "agent")
-            fmt = {k: targs.get(k, "") for k in ("slide_id", "block_id", "after", "name", "comment_id", "template")}
-            Hy.record(folder, actor, via, action, text.format(**fmt), snap=snap and (os.path.isfile(os.path.join(folder, "deck.json")) or os.path.isfile(os.path.join(folder, "doc.json"))))
+            fmt = {k: targs.get(k, "") for k in ("slide_id", "block_id", "after", "name", "comment_id", "template", "tab", "range", "start")}
+            Hy.record(folder, actor, via, action, text.format(**fmt), snap=snap and any(os.path.isfile(os.path.join(folder, f)) for f in ("deck.json", "doc.json", "sheet.json")))
         except Exception:  # noqa: BLE001
             pass
 
@@ -518,10 +737,10 @@ class Server:
                     return {"jsonrpc": "2.0", "id": mid, "result": {"content": [{"type": "text", "text": "This token is read-only. Ask for a write token to change anything."}], "isError": True}}
                 try:
                     hist = HISTORY.get(tname)
-                    nm0 = targs.get("deck") or targs.get("doc")
+                    nm0 = targs.get("deck") or targs.get("doc") or targs.get("sheet")
                     if hist and nm0 and NAME.match(str(nm0)):
                         d0 = os.path.join(self.decks, nm0)
-                        if os.path.isfile(os.path.join(d0, "deck.json")) or os.path.isfile(os.path.join(d0, "doc.json")):
+                        if any(os.path.isfile(os.path.join(d0, f)) for f in ("deck.json", "doc.json", "sheet.json")):
                             Hy.ensure_baseline(d0)  # so the state before the first change can be restored
                     self._tl.ident = ident
                     out = t["fn"](**targs)

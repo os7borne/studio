@@ -79,7 +79,7 @@ def _describe_deck(folder):
 
 
 def _is_item(folder):
-    return os.path.isfile(os.path.join(folder, "studio.json")) and not _is_deck(folder) and not _is_doc(folder)
+    return os.path.isfile(os.path.join(folder, "studio.json")) and not _is_deck(folder) and not _is_doc(folder) and not os.path.isfile(os.path.join(folder, "sheet.json"))
 
 
 def _describe_item(folder):
@@ -103,6 +103,16 @@ def _describe_doc(folder):
 
 register_kind("deck", "Deck", _is_deck, _describe_deck)
 register_kind("doc", "Doc", _is_doc, _describe_doc)
+def _is_sheet(folder):
+    return os.path.isfile(os.path.join(folder, "sheet.json"))
+
+
+def _describe_sheet(folder):
+    from . import sheet
+    return sheet.describe(folder)
+
+
+register_kind("sheet", "Sheet", _is_sheet, _describe_sheet)
 register_kind("item", "Document", _is_item, _describe_item)
 
 

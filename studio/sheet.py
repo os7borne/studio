@@ -14,11 +14,13 @@ import html
 import json
 import os
 import re
+import threading
 
 from . import formulas as F
 from .security import keep_owner
 
 MAX_TABS = 20
+LOCK = threading.RLock()  # every read-modify-write of a sheet (agents, the browser) goes through this
 STYLE_KEYS = ("b", "i", "al", "bg", "color")
 ALIGN = ("left", "center", "right")
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -407,7 +409,96 @@ def _blank(title):
 LAYOUTS = {"sheet-blank": _blank}
 
 
+def format_range(spec, tab, rng, fmt=None, style=None, clear_style=False):
+    """Apply a number format and/or style to every cell in a range (including empty ones), keeping their values."""
+    ensure(spec)
+    t = _tab(spec, tab)
+    a, _, z = str(rng).upper().replace("$", "").partition(":")
+    p1, p2 = F.parse_ref(a), F.parse_ref(z or a)
+    if not p1 or not p2:
+        raise SheetError(f"'{rng}' is not a range such as A1:C5")
+    (r1, c1), (r2, c2) = (min(p1[0], p2[0]), min(p1[1], p2[1])), (max(p1[0], p2[0]), max(p1[1], p2[1]))
+    if (r2 - r1 + 1) * (c2 - c1 + 1) > 5000:
+        raise SheetError("format at most 5000 cells at a time")
+    if fmt is None and style is None and not clear_style:
+        raise SheetError("give a format (fmt) and/or a style")
+    st = _clean_style(style) if style else None
+    n = 0
+    for r in range(r1, r2 + 1):
+        for c in range(c1, c2 + 1):
+            ref = F.ref_name(r, c)
+            cell = dict(t["cells"].get(ref) or {})
+            if fmt is not None:
+                if fmt:
+                    cell["fmt"] = str(fmt)[:60]
+                else:
+                    cell.pop("fmt", None)
+            if clear_style:
+                cell.pop("s", None)
+            if st:
+                cell["s"] = {**cell.get("s", {}), **st}
+            if cell:
+                t["cells"][ref] = cell
+                n += 1
+            else:
+                t["cells"].pop(ref, None)
+    return n
+
+
 def describe(folder):
+    """What the library shows for a sheet. Rebuilds the page when it is out of date."""
+    spec = load(folder)
+    out = spec["meta"].get("output", "sheet.html")
+    p, h = os.path.join(folder, "sheet.json"), os.path.join(folder, out)
+    here = os.path.dirname(__file__)
+    if not os.path.exists(h) or os.path.getmtime(h) < os.path.getmtime(p) or os.path.getmtime(h) < os.path.getmtime(os.path.join(here, "sheet.py")):
+        build(folder)
+        spec = load(folder)
+    d = describe_spec(spec)
+    chk = check_spec(spec)
+    try:
+        comments = json.load(open(os.path.join(folder, "comments.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        comments = []
+    try:
+        sources = json.load(open(os.path.join(folder, "sources.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        sources = None
+    search = []
+    b = book(spec)
+    for i, t in enumerate(spec["tabs"], start=1):
+        words = []
+        for ref, cell in t["cells"].items():
+            v = b.value(t["name"], ref)
+            if isinstance(v, str) and not v.startswith("#"):
+                words.append(v)
+        search.append({"anchor": i, "label": t["name"], "text": " ".join(words)[:20000]})
+    tabs = d["tabs"]
+    return {"title": d["title"] or os.path.basename(folder),
+            "summary": f"{len(tabs)} tab{'s' if len(tabs) != 1 else ''}, {d['cells']} cells" + (f", {d['formulas']} formulas" if d["formulas"] else ""),
+            "search": search, "color": "#2E6B5A", "open": out, "thumb": None, "sources": sources, "modified": os.path.getmtime(p),
+            "grid": _preview(spec),
+            "stats": {"tabs": len(tabs), "cells": d["cells"], "formulas": d["formulas"], "open_comments": sum(1 for c in comments if c.get("status") != "done"),
+                      "errors": len(chk["errors"]), "warnings": len(chk["warnings"])}}
+
+
+def _preview(spec):
+    """A small block of the first tab's top-left cells (as shown) for the library thumbnail: up to 7 rows x 5 columns."""
+    t = spec["tabs"][0]
+    b = book(spec)
+    rows = []
+    for r in range(1, 8):
+        row = []
+        for c in range(1, 6):
+            ref = F.ref_name(r, c)
+            cell = t["cells"].get(ref) or {}
+            v = b.value(t["name"], ref)
+            row.append({"t": F.fmt_value(v, cell.get("fmt"))[:14], "b": bool(cell.get("s", {}).get("b")), "n": F.is_num(v)})
+        rows.append(row)
+    return rows
+
+
+def describe_summary(folder):
     spec = load(folder)
     d = describe_spec(spec)
     d["output"] = spec["meta"].get("output", "sheet.html")
@@ -419,8 +510,22 @@ def check(folder):
 
 
 def build(folder):
-    """Recalculate, save, and write a plain read-only page (sheet.html). Returns (cells, output path)."""
-    spec = load(folder)
+    """Recalculate, save, and write the read-only page (sheet.html). Returns (cells, output path)."""
+    with LOCK:
+        return commit(folder, load(folder))
+
+
+def edit(folder, fn):
+    """Change a sheet safely: load it, let fn(spec) change it, save, recalculate and rebuild the page. Returns fn's result."""
+    with LOCK:
+        spec = load(folder)
+        result = fn(spec)
+        commit(folder, spec)
+        return result
+
+
+def commit(folder, spec):
+    """Save a spec, recalculate and write the page."""
     save(folder, spec)  # recalculates and stores "c"
     out = os.path.join(folder, spec["meta"].get("output", "sheet.html"))
     with open(out, "w", encoding="utf-8") as f:

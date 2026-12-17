@@ -217,7 +217,7 @@ html_out = open(os.path.join(folder, "sheet.html"), encoding="utf-8").read() if 
 check("build recalculates and writes a readable page", "1600" in html_out and "Household budget" in html_out and "<table>" in html_out)
 check("saving stores computed values for later export", json.load(open(os.path.join(folder, "sheet.json")))["tabs"][0]["cells"]["B4"]["c"] == 1600)
 check("the page escapes text", "<script>" not in (lambda s: (sheet.set_cells(s, "Sheet1", {"A9": "<script>x</script>"}), sheet.render_html(s))[1])(sheet.load(folder)))
-check("describe and check work on a folder", sheet.describe(folder)["formulas"] == 1 and sheet.check(folder)["errors"] == [])
+check("describe and check work on a folder", sheet.describe(folder)["stats"]["formulas"] == 1 and sheet.check(folder)["errors"] == [])
 
 history.record(folder, "tester", "person", "created", "Created the sheet")
 spec = sheet.load(folder)

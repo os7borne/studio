@@ -220,6 +220,12 @@ A doc works like a deck. It opens in **view mode**, with the same bottom bar as 
 
 Press **M** to switch to **edit mode**, which has the deck's edit bar: Studio, Add at start, Edit, Comment and **View** (back to view mode). Inside edit mode, **E** toggles text editing and **C** toggles commenting. Other keys match decks too: **F** full screen (for a doc: one page at a time, fitted to the screen on a dark background), the arrow keys turn pages, **Esc** leaves a mode. A viewer cannot enter edit mode; a commenter can comment but not edit.
 
+### Sheets
+
+A sheet is a spreadsheet kept as `sheet.json`: several tabs, formulas (about 45 functions, evaluated by studio's own safe engine), number formats, column widths and frozen rows. It appears in the library next to decks and docs, with history, restore, comments and templates.
+
+Agents create and edit sheets with `create_sheet`, `set_range`, `set_cells`, `format_cells`, `set_columns`, `add_tab`, `check_sheet` and friends. **Excel and CSV:** `import_xlsx` and `import_csv` make a sheet from a file and report what could not be carried over (charts, images, macros, merged cells, conditional formatting, functions studio lacks); `export_xlsx` writes a real `.xlsx` with formulas and formats, and `export_csv` returns a tab as text. The read view is a styled table today; editing in the browser comes next.
+
 ### The library: icon view and list view
 
 The library shows your work as **icons** (tiles with a thumbnail) or as a **list** (a compact table with type, when it changed, who changed it last, and links to Sources and History). The toggle at the right of the search bar remembers your choice. Click a thumbnail or title to open an item.

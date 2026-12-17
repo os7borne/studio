@@ -12,7 +12,7 @@ _LOCK = threading.Lock()
 
 
 def _is_item(folder):
-    return os.path.isfile(os.path.join(folder, "deck.json")) or os.path.isfile(os.path.join(folder, "doc.json"))
+    return any(os.path.isfile(os.path.join(folder, f)) for f in ("deck.json", "doc.json", "sheet.json"))
 
 
 def make_handler(root, overrides=None, quiet=False, library=False, guard=None, mcp_server=None):
@@ -315,6 +315,8 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 return
             if library and not self._allow(parts[0], 3, "change slides"):
                 return
+            if os.path.isfile(os.path.join(folder, "sheet.json")):
+                return self._json({"error": "a sheet is changed with set_cells, not with slide or block operations"}, 400)
             try:
                 ops = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))["ops"]
                 from . import structure, docs
@@ -460,7 +462,7 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                     folder, t = T.create(os.path.dirname(os.path.abspath(root)), root, str(b.get("template") or "deck-blank"), name, title)
                     who = self._who()
                     history.record(folder, who.actor, who.kind, "created", f"Created from template {b.get('template') or 'deck-blank'}")
-                openf = {"deck": "deck.html", "doc": "doc.html"}.get(t["kind"])
+                openf = {"deck": "deck.html", "doc": "doc.html", "sheet": "sheet.html"}.get(t["kind"])
                 out, code = {"ok": True, "id": name, "open": f"{name}/{openf}" if openf else None}, 200
             except (ValueError, FileExistsError, KeyError) as e:
                 out, code = {"error": str(e).strip("'") or type(e).__name__}, 400
