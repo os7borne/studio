@@ -386,7 +386,7 @@ class Server:
                         out.append({"name": n, "error": str(e)})
             return out
 
-        @self.tool("create_sheet", "Create a sheet (spreadsheet) with one tab. template: sheet-blank. Ask the user what it is for, who reads it and what columns it needs before you fill it. Then use set_range / set_cells, format_cells and set_columns, and run check_sheet.",
+        @self.tool("create_sheet", "Create a sheet (spreadsheet). template: sheet-blank (one tab), sheet-cap-table (shareholding pattern plus a new-round calculator), sheet-returns (bear/base/bull exit scenarios to MOIC and IRR, plus a sensitivity table), or any template from list_templates. In the venture templates the shaded cells are inputs and the rest are formulas: change inputs only. Ask the user what it is for, who reads it and what columns it needs before you fill it. Then use set_range / set_cells, format_cells and set_columns, and run check_sheet.",
                    {"name": STR, "title": STR, "template": STR}, ["name", "title"])
         def create_sheet(name, title, template="sheet-blank"):
             if not NAME.match(name):
