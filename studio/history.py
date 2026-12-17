@@ -16,8 +16,8 @@ import shutil
 import threading
 import time
 
-SNAP_FILES = ("deck.json", "doc.json", "edits.json", "sources.json")
-MAIN = ("deck.json", "doc.json")
+SNAP_FILES = ("deck.json", "doc.json", "sheet.json", "edits.json", "sources.json")
+MAIN = ("deck.json", "doc.json", "sheet.json")
 KEEP_SNAPSHOTS = 80
 MERGE_SECONDS = 600
 _LOCK = threading.RLock()
@@ -133,6 +133,9 @@ def listing(folder, limit=60):
 
 
 def _rebuild(folder):
+    if os.path.isfile(os.path.join(folder, "sheet.json")):
+        from . import sheet
+        return sheet.build(folder)
     if os.path.isfile(os.path.join(folder, "doc.json")):
         from . import docs
         return docs.build(folder)
