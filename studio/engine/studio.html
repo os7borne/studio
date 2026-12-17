@@ -29,7 +29,16 @@ h1{margin:0;font-family:var(--serif);font-weight:600;font-size:32px;line-height:
 .facts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:14px;color:var(--grey)}
 .facts code{font:12px ui-monospace,Menlo,monospace;background:#EEF2F6;padding:2px 8px;border-radius:6px}
 .pill{font-size:13px;font-weight:700;padding:3px 10px;border-radius:12px;background:#E6EEF9;color:var(--navy)}.pill.ok{background:#DFF1E4;color:#1B6B35}.pill.warn{background:#FFF2CC;color:#7A4F00}.pill.bad{background:#F4CCCC;color:#990000}
-.acts{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:132px}.acts .btn.pri{justify-content:center}.acts .sub{display:flex;justify-content:space-between;gap:4px}.ghost{flex:1;height:34px;border:0;border-radius:8px;background:transparent;color:var(--grey);font-weight:600;font-size:13px;font-family:inherit;cursor:pointer;white-space:nowrap}.ghost:hover,.ghost.on{background:#E6EEF9;color:var(--blue)}.dh .id{font-size:13px;margin-top:6px}.dh code{font:12px ui-monospace,Menlo,monospace;background:#EEF2F6;padding:2px 6px;border-radius:6px}
+.acts{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:132px}.acts .btn.pri{justify-content:center}.acts .sub{display:flex;justify-content:space-between;gap:4px}.me{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--grey)}.me b{color:var(--ink);font-weight:600}.av{width:30px;height:30px;border-radius:15px;background:#E6EEF9;color:var(--navy);font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center}.role{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:#EEF2F6;color:#3F4E63}
+.btn.new{border:0;background:var(--navy);color:#fff}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(10,15,25,.5);display:flex;align-items:center;justify-content:center;padding:16px}.modal[hidden]{display:none}
+.modal>div{background:#fff;border-radius:14px;padding:24px;width:min(620px,100%);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.modal .mh{display:flex;justify-content:space-between;align-items:center}.modal h2{margin:0;font-family:var(--serif);font-size:24px}.modal h3{margin:10px 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--grey)}
+.modal .x{width:40px;height:40px;border:1px solid #C5CED9;border-radius:8px;background:#fff;font-size:20px;cursor:pointer}
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tc{text-align:left;border:1px solid #C5CED9;border-radius:10px;background:#fff;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;font-family:inherit;color:var(--ink)}.tc b{font-size:15px}.tc span{font-size:13px;color:var(--grey);line-height:1.35}.tc.on{border:2px solid var(--blue);padding:9px 11px;background:#EEF5FC}
+.modal label{font-size:14px;font-weight:600;margin-top:8px}.modal input[type=text]{height:44px;border:1px solid #B5C0CE;border-radius:10px;padding:0 14px;font:inherit;font-size:16px}
+.er2{color:#990000;font-size:14px;min-height:18px}.modal .mf{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.modal .mf span{font-size:13px;color:var(--grey);max-width:300px;line-height:1.4}
+.ghost{flex:1;height:34px;border:0;border-radius:8px;background:transparent;color:var(--grey);font-weight:600;font-size:13px;font-family:inherit;cursor:pointer;white-space:nowrap}.ghost:hover,.ghost.on{background:#E6EEF9;color:var(--blue)}.dh .id{font-size:13px;margin-top:6px}.dh code{font:12px ui-monospace,Menlo,monospace;background:#EEF2F6;padding:2px 6px;border-radius:6px}
 .btn{height:44px;padding:0 18px;display:inline-flex;align-items:center;gap:8px;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none}
 .btn.pri{border:0;background:var(--navy);color:#fff;padding:0 22px}
 .btn.sec{border:1px solid var(--navy);background:#fff;color:var(--navy)}.btn.sec.on{border-color:var(--blue);background:#E6EEF9;color:var(--blue)}
@@ -65,11 +74,12 @@ select,aside input[type=email]{height:38px;border:1px solid #B5C0CE;border-radiu
 .add{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.err2{padding:10px 12px;border-radius:8px;background:#F4CCCC;color:#990000;font-size:14px}.ok2{padding:10px 12px;border-radius:8px;background:#DFF1E4;color:#1B6B35;font-size:14px}
 </style></head><body>
 <div class="top"><div class="brand"><b>studio</b><span>Library</span></div><div class="me" id="me"></div></div>
+<div id="newdlg" class="modal" hidden><div role="dialog" aria-label="Create something new"><div class="mh"><h2>Create something new</h2><button class="x" data-newclose aria-label="Close">&times;</button></div><div class="tl" id="tl"></div><label for="nt">Title</label><input id="nt" type="text" placeholder="What is it called?" autocomplete="off"><div class="er2" id="ner"></div><div class="mf"><span>Need a new kind of template? Ask your agent: &ldquo;create a new template&rdquo;.</span><button class="btn pri" id="ngo">Create</button></div></div></div>
 <div class="layout"><main>
 <div><h1>Everything you have made</h1><p class="lede">Open an item to keep working, or check its sources and history.</p></div>
 <div class="bar"><label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search the library</label><input id="q" type="search" placeholder="Search titles, slide text and sources" autofocus><div class="chips" id="chips"></div></div>
 <div class="list" id="list"></div>
-<div class="hint">New from the terminal: <code>python3 -m studio new name</code></div>
+<div class="hint">Start something new with <b>New</b>, or ask your agent: &ldquo;create a memo&rdquo;, &ldquo;start a deck&rdquo;.</div>
 </main><aside id="drawer" aria-label="Sources and context" hidden></aside></div>
 <script>
 const EMBED=/*{{LIBRARY_DATA}}*/null;let DATA=null,KIND='all',OPEN='',MODE='src',HIST={},USERS=null,MSG='';
@@ -110,8 +120,18 @@ const badge=v=>'<span class="badge '+esc(v)+'">'+esc(VIA[v]||v)+'</span>';
 const when=t=>new Date(t*1000).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 function histLines(i){const h=i.history;if(!h||!h.last||(i.kind!=='deck'&&i.kind!=='doc'))return'';
  return'<div class="facts hl"><span>Last change by <b>'+esc(h.last.actor)+'</b> '+badge(h.last.via)+' '+esc(ago(h.last.ts))+'</span></div>';}
-function meBar(){const m=DATA&&DATA.me;if(!m||m.via==='local'){$('#me').innerHTML='';return;}
- $('#me').innerHTML='<span>Signed in as <b>'+esc(m.email)+'</b> &middot; '+esc(m.role)+'</span>'+(m.manage?'<button class="btn sec" data-users>People</button>':'');}
+function meBar(){const m=DATA&&DATA.me;const nb=(!EMBED&&canNew())?'<button class="btn new" data-newopen><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New</button>':'';if(!m||m.via==='local'){$('#me').innerHTML=nb;return;}
+ const nm=String(m.email||'').split('@')[0],ini=nm.split(/[._-]/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('')||'?';
+ $('#me').innerHTML='<span class="av" aria-hidden="true">'+esc(ini)+'</span><b title="'+esc(m.email)+'">'+esc(nm)+'</b><span class="role">'+esc(m.role)+'</span>'+(m.manage?'<button class="btn sec" data-users>People</button>':'')+nb;}
+function canNew(){const m=DATA&&DATA.me;return !m||m.via==='local'||m.role==='editor'||m.role==='admin';}
+let TPL='';
+function newOpen(){const T=(DATA&&DATA.templates)||[];TPL=TPL||(T[0]&&T[0].name)||'deck-blank';
+ const grp=[['Decks',T.filter(t=>t.kind==='deck')],['Docs (A4)',T.filter(t=>t.kind==='doc')],['Other',T.filter(t=>t.kind!=='deck'&&t.kind!=='doc')]];
+ $('#tl').innerHTML=grp.filter(g=>g[1].length).map(g=>'<h3>'+g[0]+'</h3><div class="tg">'+g[1].map(t=>'<button class="tc'+(t.name===TPL?' on':'')+'" data-tpl="'+esc(t.name)+'"><b>'+esc(t.label)+'</b><span>'+esc(t.description)+'</span></button>').join('')+'</div>').join('');
+ $('#newdlg').hidden=false;$('#ner').textContent='';$('#nt').focus();}
+function newGo(){const title=$('#nt').value.trim();if(!title){$('#ner').textContent='Give it a title first.';$('#nt').focus();return;}
+ $('#ngo').disabled=true;fetch('api/new',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({template:TPL,title:title})}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{$('#ngo').disabled=false;
+  if(!ok){$('#ner').textContent=j.error||'Could not create it.';return;}$('#newdlg').hidden=true;$('#nt').value='';if(j.open)location.href=j.open;else location.reload();}).catch(e=>{$('#ngo').disabled=false;$('#ner').textContent='Could not create it: '+e.message;});}
 function histDrawer(d,it){const h=HIST[it.id];
  d.innerHTML='<div class="dh"><div><span class="e">History</span><h2>'+esc(it.title)+'</h2><p>'+(it.history&&it.history.created?'Created by <b>'+esc(it.history.created.actor)+'</b> '+badge(it.history.created.via)+' '+esc(when(it.history.created.ts))+'. ':'Creator not recorded. ')+'Every change, who made it and when. Pick a version to go back to it.</p><p class="id">Folder: <code>'+esc(it.id)+'</code></p></div><button data-close aria-label="Close history">&times;</button></div>'
  +(MSG?'<div class="'+(/^Went|^Back/.test(MSG)?'ok2':'err2')+'">'+esc(MSG)+'</div>':'')
@@ -138,7 +158,9 @@ function drawer(){const d=$('#drawer');if(MODE==='users'&&OPEN==='__users'){d.hi
  +'<div class="df">'+(n?'<button class="btn sec" data-copy>Copy as a list</button>':'')+'</div><span class="foot">The list is the whole record. Nothing outside it was used to make this.</span>';}
 function chips(){const c=k=>k==='all'?DATA.items.length:DATA.items.filter(i=>i.kind===k).length;
  $('#chips').innerHTML=[['all','All']].concat(TYPES).filter(([k])=>k==='all'||k===KIND||c(k)>0).map(([k,l])=>'<button class="chip'+(k===KIND?' on':'')+'" data-k="'+k+'">'+l+'<i>'+c(k)+'</i></button>').join('');}
-document.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){KIND=b.dataset.k;chips();render();return;}
+document.addEventListener('click',e=>{if(e.target.closest('[data-newopen]')){newOpen();return;}if(e.target.closest('[data-newclose]')||e.target.id==='newdlg'){$('#newdlg').hidden=true;return;}
+ const tc=e.target.closest('[data-tpl]');if(tc){TPL=tc.dataset.tpl;document.querySelectorAll('.tc').forEach(x=>x.classList.toggle('on',x===tc));return;}if(e.target.id==='ngo'){newGo();return;}
+ const b=e.target.closest('.chip');if(b){KIND=b.dataset.k;chips();render();return;}
  const s=e.target.closest('[data-src]');if(s){const same=OPEN===s.dataset.src&&MODE==='src';MODE='src';MSG='';OPEN=same?'':s.dataset.src;render();return;}
  const hb=e.target.closest('[data-hist]');if(hb){const same=OPEN===hb.dataset.hist&&MODE==='hist';MODE='hist';MSG='';OPEN=same?'':hb.dataset.hist;render();if(OPEN)loadHist(OPEN);return;}
  if(e.target.closest('[data-users]')){const same=OPEN==='__users';MODE='users';MSG='';OPEN=same?'':'__users';if(same){render();}else{USERS=null;render();loadUsers();}return;}

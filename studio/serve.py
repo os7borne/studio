@@ -133,6 +133,8 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                     me = self._who()
                     data["items"] = [i for i in data["items"] if me.level(i["id"]) >= 1]
                 data["me"] = self._me()
+                from . import doctemplates as T
+                data["templates"] = [{k: t[k] for k in ("name", "kind", "label", "description")} for t in T.list_templates(os.path.dirname(os.path.abspath(root)))]
                 body, ctype = json.dumps(data).encode("utf-8"), "application/json"
             if body is None:
                 return super().do_GET()
@@ -192,6 +194,8 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             parts = self.path.split("?")[0].strip("/").split("/")
             if library and parts == ["api", "users"]:
                 return self._users_post()
+            if library and parts == ["api", "new"]:
+                return self._new()
             if library and len(parts) == 2 and parts[1] == "restore" and not parts[0].startswith("."):
                 return self._restore(parts[0])
             if library:
@@ -226,6 +230,33 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+
+        def _new(self):
+            """Create a deck, doc or other item from a template. Needs the editor role."""
+            if not self._allow(None, 3, "create"):
+                return
+            try:
+                from . import doctemplates as T, history
+                import re as _re
+                b = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                title = str(b.get("title") or "").strip()
+                if not title:
+                    raise ValueError("give it a title")
+                base = _re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40] or "new"
+                name, n = base, 2
+                while os.path.exists(os.path.join(root, name)):
+                    name, n = f"{base}-{n}", n + 1
+                with _LOCK:
+                    folder, t = T.create(os.path.dirname(os.path.abspath(root)), root, str(b.get("template") or "deck-blank"), name, title)
+                    who = self._who()
+                    history.record(folder, who.actor, who.kind, "created", f"Created from template {b.get('template') or 'deck-blank'}")
+                openf = {"deck": "deck.html", "doc": "doc.html"}.get(t["kind"])
+                out, code = {"ok": True, "id": name, "open": f"{name}/{openf}" if openf else None}, 200
+            except (ValueError, FileExistsError, KeyError) as e:
+                out, code = {"error": str(e).strip("'") or type(e).__name__}, 400
+            if guard:
+                guard.audit(self.ident, "create", out.get("id", ""), code == 200, "" if code == 200 else out.get("error", ""))
+            self._json(out, code)
 
         def _users_post(self):
             if not self._allow(None, 4, "manage people"):
