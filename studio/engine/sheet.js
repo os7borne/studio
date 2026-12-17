@@ -158,21 +158,66 @@ function startEdit(text,caretEnd){
  ed.style.cssText='display:block;left:'+(b.left-g.left)+'px;top:'+(b.top-g.top)+'px;min-width:'+(b.width)+'px;height:'+b.height+'px';
  editing=true;ed.value=text==null?editText(refOf(sel.ar,sel.ac)):text;fx.value=ed.value;ed.focus();
  if(caretEnd!==false)ed.setSelectionRange(ed.value.length,ed.value.length);
+ acUpdate();
  return true;
 }
 function stopEdit(){editing=false;ed.style.display='none';gr.focus({preventScroll:true});}
 function commitEdit(){
- if(!editing)return;const ref=refOf(sel.ar,sel.ac),text=ed.value;editing=false;ed.style.display='none';
+ if(!editing)return;acHide();const ref=refOf(sel.ar,sel.ac),text=ed.value;editing=false;ed.style.display='none';
  if(text!==editText(ref)){
   const prev=rawOf(ref);setCells({[ref]:valueFor(ref,text)},{[ref]:prev});
  }
  syncBar();
 }
 function setCells(m,inv){const tab=T().name;return run([{op:'cells',tab,cells:m}],[{op:'cells',tab,cells:inv}]);}
-function cancelEdit(){editing=false;ed.style.display='none';syncBar();gr.focus({preventScroll:true});}
+function cancelEdit(){editing=false;acHide();ed.style.display='none';syncBar();gr.focus({preventScroll:true});}
 ed.addEventListener('input',()=>{fx.value=ed.value;});
 fx.addEventListener('focus',()=>{if(!editing&&CAN&&MODE==='edit'&&!COMMENTING){startEdit(null,true);fx.focus();}});
 fx.addEventListener('input',()=>{if(editing)ed.value=fx.value;});
+// ---- formula autocomplete: type = then a function name; Up/Down choose, Tab or Enter completes, Esc closes
+const FNS=S.fns||[],acEl=document.createElement('div');acEl.className='ac';document.body.appendChild(acEl);
+let acItems=[],acI=0,acTok='';
+function acHide(){acEl.style.display='none';acItems=[];}
+function acInput(){return document.activeElement===fx?fx:ed;}
+function enclosing(before){ // the function whose brackets we are inside, and which argument we are on
+ const st=[];let q=false;
+ for(let i=0;i<before.length;i++){const ch=before[i];if(ch==='"')q=!q;else if(!q){if(ch==='(')st.push({at:i,arg:0});else if(ch===')')st.pop();else if(ch===','&&st.length)st[st.length-1].arg++;}}
+ if(!st.length)return null;const t=st[st.length-1],m=/([A-Za-z][A-Za-z.]*)$/.exec(before.slice(0,t.at));return m?{name:m[1].toUpperCase(),arg:t.arg}:null;
+}
+function acUpdate(){
+ const inp=acInput();if(!editing||!inp.value||inp.value[0]!=='='){acHide();return;}
+ const before=inp.value.slice(0,inp.selectionStart),m=/(?:^=|[+\-*\/^&(,<>:\s])([A-Za-z][A-Za-z.]*)$/.exec(before);
+ let h='';acItems=[];acTok='';
+ if(m){acTok=m[1];const u=acTok.toUpperCase();acItems=FNS.filter(f=>f[0].startsWith(u)).slice(0,8);}
+ if(acItems.length){acI=Math.min(acI,acItems.length-1);
+  h=acItems.map((f,i)=>'<div class="'+(i===acI?'on':'')+'" data-i="'+i+'"><b><i>'+esc(f[0].slice(0,acTok.length))+'</i>'+esc(f[0].slice(acTok.length))+'<em>('+esc(f[1])+')</em></b><span>'+esc(f[2])+'</span></div>').join('')+'<div class="hint">Tab or Enter to insert</div>';}
+ else{const en=enclosing(before),f=en&&FNS.find(x=>x[0]===en.name);
+  if(!f){acHide();return;}
+  const args=f[1].split(/,\s*/).map((a,i)=>i===Math.min(en.arg,f[1].split(/,\s*/).length-1)?'<i style="color:#7fb0ff;font-style:normal">'+esc(a)+'</i>':esc(a));
+  h='<div style="cursor:default"><b>'+esc(f[0])+'('+args.join(', ')+')</b><span>'+esc(f[2])+'</span></div>';}
+ acEl.innerHTML=h;const r=inp.getBoundingClientRect();acEl.style.display='block';
+ acEl.style.left=Math.max(8,Math.min(r.left,innerWidth-acEl.offsetWidth-8))+'px';
+ const below=r.bottom+4;acEl.style.top=(below+acEl.offsetHeight>innerHeight-8?Math.max(8,r.top-acEl.offsetHeight-4):below)+'px';
+}
+function acAccept(i){
+ const f=acItems[i];if(!f)return;const inp=acInput(),pos=inp.selectionStart,v=inp.value;
+ const nv=v.slice(0,pos-acTok.length)+f[0]+'('+v.slice(pos);inp.value=nv;const np=pos-acTok.length+f[0].length+1;inp.setSelectionRange(np,np);
+ ed.value=fx.value=nv;acHide();acUpdate();
+}
+acEl.addEventListener('mousedown',e=>{e.preventDefault();const d=e.target.closest('[data-i]');if(d)acAccept(+d.dataset.i);});
+[ed,fx].forEach(el=>{
+ el.addEventListener('keydown',e=>{
+  if(acEl.style.display!=='block')return;
+  if(acItems.length){
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopImmediatePropagation();acI=(acI+(e.key==='ArrowDown'?1:acItems.length-1))%acItems.length;acUpdate();}
+   else if(e.key==='Tab'||e.key==='Enter'){e.preventDefault();e.stopImmediatePropagation();acAccept(acI);}
+   else if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();acHide();}
+  }else if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();acHide();}
+ });
+ el.addEventListener('input',()=>{acI=0;acUpdate();});
+ el.addEventListener('keyup',e=>{if(!['ArrowUp','ArrowDown','Enter','Tab','Escape'].includes(e.key))acUpdate();});
+ el.addEventListener('click',acUpdate);
+});
 [ed,fx].forEach(el=>{
  el.addEventListener('keydown',e=>{
   if(!editing)return;

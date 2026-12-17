@@ -228,7 +228,7 @@ Agents create and edit sheets with `create_sheet`, `set_range`, `set_cells`, `fo
 
 **In the browser.** Opening a sheet shows the grid with a formula bar, a tab strip and the bottom bar. In view mode you can select cells, copy, step through tabs, print and download `.xlsx`. Press **M** (or Edit) for edit mode, if you have the editor role:
 
-- Type to replace a cell, **Enter** or double-click to edit, **Tab/Enter** to move, **Esc** to cancel; `=` starts a formula. Arrows move, Shift extends the selection, **Delete** clears.
+- Type to replace a cell, **Enter** or double-click to edit, **Tab/Enter** to move, **Esc** to cancel; `=` starts a formula and suggests functions as you type (Up/Down to choose, Tab or Enter to insert, Esc to close; inside brackets it shows the arguments). Arrows move, Shift extends the selection, **Delete** clears.
 - Copy and paste, to and from Excel or Google Sheets (values paste as typed; pasting inside studio keeps formulas and formatting). Cut works too. **⌘Z / ⌘⇧Z** undo and redo.
 - **B**, **I**, fill and text colour, alignment and number format (the bottom bar act on the selection). Drag a column border to resize it.
 - The **+** tab adds a tab; double-click a tab to rename it (formulas that use it are rewritten); × deletes it.

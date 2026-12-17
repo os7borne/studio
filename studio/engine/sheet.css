@@ -55,3 +55,9 @@ body.sheetpage #toast{bottom:116px}
  #gr td.sel,#gr td.act{background:#fff!important;box-shadow:none}#gr td.cm:after{display:none}
  @page{size:landscape;margin:12mm}
 }
+.ac{position:fixed;z-index:20;background:#15171c;color:#fff;border-radius:14px;padding:5px;min-width:300px;max-width:420px;max-height:260px;overflow:auto;box-shadow:0 12px 34px rgba(0,0,0,.4);display:none;font:14px Calibri,Carlito,Arial,sans-serif;-webkit-user-select:none;user-select:none}
+.ac div{padding:6px 10px;border-radius:9px;cursor:pointer;display:flex;flex-direction:column;gap:1px}
+.ac div.on,.ac div:hover{background:rgba(255,255,255,.14)}
+.ac b{font-weight:700}.ac b i{font-style:normal;color:#7fb0ff}
+.ac span{color:#aab2c0;font-size:12px}.ac em{font-style:normal;color:#8b93a1;font-size:12px}
+.ac .hint{cursor:default;background:none;color:#8b93a1;font-size:12px;padding:5px 10px 2px}

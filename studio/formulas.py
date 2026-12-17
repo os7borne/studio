@@ -966,3 +966,33 @@ FUNCS = {
 }
 
 sys.setrecursionlimit(max(sys.getrecursionlimit(), 20000))
+
+
+# name -> (arguments, what it does): shown by the editor's formula autocomplete
+HINTS = {
+    "SUM": ("number1, [number2, ...]", "Adds numbers and ranges"), "AVERAGE": ("number1, [number2, ...]", "Mean of the numbers"),
+    "MIN": ("number1, [number2, ...]", "Smallest number"), "MAX": ("number1, [number2, ...]", "Largest number"),
+    "COUNT": ("value1, [value2, ...]", "How many cells hold numbers"), "COUNTA": ("value1, [value2, ...]", "How many cells are not empty"),
+    "PRODUCT": ("number1, [number2, ...]", "Multiplies numbers"), "IF": ("test, if_true, [if_false]", "One result if the test is true, another if not"),
+    "IFERROR": ("value, if_error", "A fallback when the value is an error"), "IFNA": ("value, if_na", "A fallback when the value is #N/A"),
+    "AND": ("test1, [test2, ...]", "True when every test is true"), "OR": ("test1, [test2, ...]", "True when any test is true"), "NOT": ("test", "Flips true and false"),
+    "ROUND": ("number, digits", "Rounds to a number of decimals"), "ROUNDUP": ("number, digits", "Rounds away from zero"), "ROUNDDOWN": ("number, digits", "Rounds towards zero"),
+    "ABS": ("number", "Removes the sign"), "INT": ("number", "Rounds down to a whole number"), "MOD": ("number, divisor", "The remainder after dividing"),
+    "SQRT": ("number", "Square root"), "POWER": ("number, power", "Raises to a power (same as ^)"),
+    "SUMIF": ("range, criteria, [sum_range]", "Adds the cells that meet a condition"), "COUNTIF": ("range, criteria", "Counts the cells that meet a condition"),
+    "AVERAGEIF": ("range, criteria, [average_range]", "Mean of the cells that meet a condition"),
+    "VLOOKUP": ("key, range, column, [approximate]", "Finds a key in the first column and returns another column"),
+    "INDEX": ("range, row, [column]", "The cell at a row and column of a range"), "MATCH": ("key, range, [type]", "The position of a key in a range"),
+    "CONCAT": ("text1, [text2, ...]", "Joins text"), "CONCATENATE": ("text1, [text2, ...]", "Joins text"),
+    "LEFT": ("text, [count]", "The first characters"), "RIGHT": ("text, [count]", "The last characters"), "MID": ("text, start, count", "Characters from the middle"),
+    "LEN": ("text", "How many characters"), "UPPER": ("text", "UPPER CASE"), "LOWER": ("text", "lower case"), "TRIM": ("text", "Removes extra spaces"),
+    "TEXT": ("value, format", "A value as text in a number format"), "VALUE": ("text", "Text to a number"),
+    "ISBLANK": ("value", "True for an empty cell"), "ISNUMBER": ("value", "True for a number"), "ISTEXT": ("value", "True for text"),
+    "ISERROR": ("value", "True for any error"), "ISNA": ("value", "True for #N/A"),
+    "TODAY": ("", "Today's date"), "DATE": ("year, month, day", "Builds a date"), "YEAR": ("date", "The year of a date"), "MONTH": ("date", "The month of a date"), "DAY": ("date", "The day of a date"),
+}
+
+
+def function_list():
+    """Every function the engine has, with its arguments and a one-line description, sorted by name."""
+    return [[n, HINTS.get(n, ("", ""))[0], HINTS.get(n, ("", ""))[1]] for n in sorted(set(FUNCS) | set(LAZY))]

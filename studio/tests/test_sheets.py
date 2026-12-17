@@ -296,4 +296,9 @@ check("the demo cap table adds up", cv["Cap table"]["G12"]["t"] == "100.0%" and 
 check("the demo round and returns flow through", cv["New round"]["B9"]["t"] == "20.0%" and cv["Returns"]["B19"]["t"].startswith("OK") and cv["Returns"]["C14"]["t"] == "3.85x"
       and not any(c.get("e") for cells in cv.values() for c in cells.values()))
 
+
+fl = F.function_list()
+check("the function list for autocomplete covers every function, each with arguments and a description", {x[0] for x in fl} == set(F.FUNCS) | set(F.LAZY) and all(x[2] for x in fl if x[0] != "TODAY") and len(fl) == len(set(x[0] for x in fl))
+      and sheet.view(sheet.new_spec())["fns"] == fl)
+
 print(f"all passed ({ok})")

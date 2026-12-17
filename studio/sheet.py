@@ -537,7 +537,7 @@ def view(spec):
     """Everything the page shows, with every formula calculated."""
     ensure(spec)
     b = book(spec)
-    return {"title": spec["meta"].get("title", ""), "tabs": [tab_view(b, t) for t in spec["tabs"]]}
+    return {"title": spec["meta"].get("title", ""), "tabs": [tab_view(b, t) for t in spec["tabs"]], "fns": F.function_list()}
 
 
 def _snapshot(spec):
