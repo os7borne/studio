@@ -65,6 +65,8 @@ Each token is printed once. `studio host` refuses to start until Access is confi
 
 ## 5. Connect an agent
 
+Any MCP-capable agent works (Claude Code, Codex, opencode, Hermes, Cursor, ...). The commands below use Claude Code as an example; other agents take the same address and, if they cannot sign in, the same three headers in their remote-server settings.
+
 **By signing in (recommended).** Set `STUDIO_PUBLIC_URL` and add the Cloudflare bypass in "Let agents sign in" at the end of this file. Then an agent needs only the address:
 ```
 claude mcp add --transport http studio https://studio.yourdomain.com/mcp
@@ -140,3 +142,7 @@ Set `STUDIO_PUBLIC_URL=https://your.host` and restart. Agents can then connect w
 Cloudflare Access must let the agent reach the token endpoints without a login. Add one Access application, policy action **Bypass**, Include **Everyone**, for these paths on your host: `/mcp`, `/oauth/token`, `/oauth/register`, `/oauth/device_authorization`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`. Do **not** bypass `/oauth/authorize` or `/oauth/device` (the code page): it must stay behind the person login, because the person who signs in there is who the agent acts as. These paths protect themselves: `/mcp` needs a studio token (`stuo_` from signing in, or the pasted `stu_`), registration is rate limited, and tokens are random, hashed at rest and short lived.
 
 One consequence: with `/mcp` open at the edge, a pasted `stu_` token no longer needs the Cloudflare service token as a second lock. If you want both locks for pasted tokens, do not bypass `/mcp` and use sign-in only for agents that can send the Cloudflare headers.
+
+## Running studio commands on the server
+
+Run `studio token ...` and `studio user ...` as the service account (`sudo -u studio studio token add NAME --scope write --workspace /srv/studio`). If you run them as root, studio hands the file back to the service account, but a file left owned by root makes the server reject every token. The server prints `cannot read .../tokens.json` to its log when that happens.

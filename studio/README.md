@@ -137,6 +137,17 @@ Every slide type is typed: cover, summary, section-index, closing-ask, case-stud
 
 ### Connect an agent over MCP
 
+studio works with any agent that supports MCP (Claude Code, Codex, opencode, Hermes, Cursor, your own). Nothing here is specific to one product. What an agent needs depends on what it can do:
+
+| The agent can... | Give it | What happens |
+|---|---|---|
+| open a browser (most desktop agents) | the address `https://<host>/mcp` | it signs you in by browser, you press Approve |
+| not open a browser, but implements OAuth device flow | the address `https://<host>/mcp` | it shows a code and link, you approve on any device |
+| only send fixed HTTP headers (Hermes and many bots) | the address and three headers: `CF-Access-Client-Id`, `CF-Access-Client-Secret`, `Authorization: Bearer stu_...` | no sign-in; the admin creates the credentials |
+| run on the same machine | the command `studio mcp --workspace <folder>` (stdio) | no sign-in at all |
+
+The Claude Code commands below are examples; other agents have an equivalent "add a remote / streamable-HTTP MCP server" setting that takes the same address and headers.
+
 **On your own computer** (the agent and studio on the same machine, no server):
 ```
 claude mcp add studio -- studio mcp --workspace /path/to/your/workspace

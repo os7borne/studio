@@ -40,6 +40,8 @@ class Directory:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump({"users": users}, f, indent=1)
         os.replace(tmp, self.path)
+        from .security import keep_owner
+        keep_owner(self.path)
 
     def get(self, email):
         email = (email or "").strip().lower()

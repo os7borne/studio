@@ -43,6 +43,17 @@ def verify_rs256(signing_input, signature, n, e):
     return hmac.compare_digest(m, expected)
 
 
+def keep_owner(path):
+    """When an admin runs `studio token add` or `studio user add` as root, the new file must still belong to whoever owns the .studio folder
+    (the service account), or the running server can no longer read it and every agent is locked out."""
+    try:
+        if os.geteuid() == 0:
+            st = os.stat(os.path.dirname(path))
+            os.chown(path, st.st_uid, st.st_gid)
+    except (OSError, AttributeError):
+        pass
+
+
 class Identity:
     """Who is asking. via: access (a signed-in person), token (an agent or script), local (this machine). role decides what they may do."""
 
@@ -91,7 +102,12 @@ class Guard:
     def tokens(self):
         try:
             return json.load(open(self._tokens_path(), encoding="utf-8"))
-        except (OSError, ValueError):
+        except FileNotFoundError:
+            return []
+        except (OSError, ValueError) as e:  # not "no tokens": the file is there but cannot be used, so say so
+            if time.time() - getattr(self, "_warned", 0) > 60:
+                self._warned = time.time()
+                print(f"studio: cannot read {self._tokens_path()}: {e}. Every agent token will be refused until this is fixed.", file=__import__("sys").stderr)
             return []
 
     def add_token(self, name, scope):
@@ -107,6 +123,7 @@ class Guard:
         with os.fdopen(fd, "w") as f:
             json.dump(rows, f, indent=1)
         os.replace(p + ".tmp", p)
+        keep_owner(p)
         return tok
 
     def revoke_token(self, name):
@@ -114,7 +131,8 @@ class Guard:
         keep = [t for t in rows if t["name"] != name]
         if len(keep) == len(rows):
             raise ValueError(f"no token named '{name}'")
-        json.dump(keep, open(self._tokens_path(), "w"), indent=1)
+        with open(self._tokens_path(), "w") as f:
+            json.dump(keep, f, indent=1)
 
     def _match_token(self, presented):
         h = hashlib.sha256(presented.encode()).hexdigest()
