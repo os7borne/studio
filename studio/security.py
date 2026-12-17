@@ -199,7 +199,9 @@ class Guard:
             if not tok:
                 self._fail(client_ip)
                 return None, (401, "a valid bearer token is required for MCP")
-            return Identity(f"{tok['name']}" + (f" ({who})" if who else ""), tok["scope"], "token"), None
+            ident = Identity(tok["name"], tok["scope"], "token")
+            ident.service = who  # the Cloudflare client behind it: for the audit log, not shown to people
+            return ident, None
         if cf and cf.get("email"):
             u = self.users.get(cf["email"])
             if not u:  # signed in through Cloudflare, but nobody gave them a role here
@@ -218,7 +220,7 @@ class Guard:
         try:
             os.makedirs(self.dir, mode=0o700, exist_ok=True)
             with open(os.path.join(self.dir, "audit.log"), "a", encoding="utf-8") as f:
-                f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "actor": ident.actor, "via": ident.via, "action": action,
+                f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "actor": ident.actor + (f" ({ident.service})" if getattr(ident, "service", "") else ""), "via": ident.via, "action": action,
                                     "target": target, "ok": ok, "detail": detail[:200]}, ensure_ascii=False) + "\n")
         except OSError:
             pass

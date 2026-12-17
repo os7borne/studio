@@ -11,7 +11,7 @@ html,body{height:100%;background:#1b2330;overflow:hidden;font-family:var(--font-
 .body{position:absolute;left:30px;right:30px;top:118px;bottom:66px;display:flex;flex-direction:column;gap:18px}
 .footer{pointer-events:none;position:absolute;left:0;right:0;bottom:22px;text-align:center;font-size:14px;color:var(--grey)}
 .pn{position:absolute;right:86px;bottom:22px;font-size:14px;color:var(--grey)}
-.note{font-size:18px;font-style:italic;color:var(--grey)}
+.note{font-size:14px;font-style:italic;color:var(--grey)}
 .key{font-weight:700;font-size:20px;color:var(--blue);line-height:1.2}
 .banner{background:var(--panel);border-radius:8px;padding:11px 20px;font-weight:700;font-size:20px;color:var(--grey-text);line-height:1.25}
 .banner.n{background:var(--grey-light)}
