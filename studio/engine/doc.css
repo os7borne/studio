@@ -1,5 +1,5 @@
 
-/* ---- docs: A4 pages (1240 x 1754 px = 794 x 1123 px at 96 dpi once printed at .6403) ---- */
+/* ---- docs: A4 pages (1240 x 1754 px = 794 x 1123 px at 96 dpi once printed at .6395, a hair under 1123 so a page never spills a blank one) ---- */
 html,body{height:auto;overflow:auto;background:#e9edf3}
 body.doc{font-family:var(--font-body);color:var(--ink)}
 #flow{position:absolute;left:-99999px;top:0;width:1060px;visibility:hidden}
@@ -62,7 +62,7 @@ body.reading .cpin,body.reading .ctl,body.reading #toast{display:none!important}
 @media print{
  html,body{background:#fff;overflow:visible}
  #bar,#toast,.ctl,.menu,.modal,.dpb,.cpin,.cmpop{display:none!important}
- #pages{zoom:.6403!important;padding:0;gap:0;display:block}
+ #pages{zoom:.6395!important;padding:0;gap:0;display:block}
  .sheet{box-shadow:none;break-after:page;page-break-after:always;margin:0}
  .sheet:last-child{break-after:auto;page-break-after:auto}
 }

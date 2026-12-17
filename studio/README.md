@@ -228,7 +228,7 @@ Under **People** (admins) the **Connected agents** list shows every agent with a
 
 ### Logo and favicon
 
-The studio mark (a page and a slide) is `studio/engine/logo.svg` and is the favicon of the library, every deck and every doc.
+The studio mark (an amber lower-case s on an ink tile) is `studio/engine/logo.svg` and is the favicon of the library, every deck and every doc.
 
 ### Templates: view, edit, comment
 
