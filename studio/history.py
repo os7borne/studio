@@ -1,0 +1,158 @@
+"""Who changed what, and a version to go back to.
+
+Each deck keeps <deck>/.history/log.jsonl (one JSON object per change) and, for changes to the deck itself, a compressed copy of
+deck.json, edits.json and sources.json taken right after the change. Comments are logged but not versioned (they are a conversation,
+not content). Text edits made in the browser are merged into one entry while the same person keeps editing (10 minutes).
+
+An entry: {id, ts, actor, via, action, detail, n, snap}
+  via   person | agent | system
+  snap  true when a copy of the deck exists for this entry, so it can be restored
+Restoring first saves the current state as its own entry, so a restore can itself be undone.
+"""
+import gzip
+import json
+import os
+import threading
+import time
+
+SNAP_FILES = ("deck.json", "edits.json", "sources.json")
+KEEP_SNAPSHOTS = 80
+MERGE_SECONDS = 600
+_LOCK = threading.RLock()
+
+
+def _dir(folder):
+    return os.path.join(folder, ".history")
+
+
+def _log_path(folder):
+    return os.path.join(_dir(folder), "log.jsonl")
+
+
+def entries(folder):
+    try:
+        with open(_log_path(folder), encoding="utf-8") as f:
+            return [json.loads(line) for line in f if line.strip()]
+    except OSError:
+        return []
+
+
+def _write_log(folder, items):
+    os.makedirs(_dir(folder), exist_ok=True)
+    tmp = _log_path(folder) + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        for e in items:
+            f.write(json.dumps(e, ensure_ascii=False) + "\n")
+    os.replace(tmp, _log_path(folder))
+
+
+def _snapshot(folder, eid):
+    d = os.path.join(_dir(folder), eid)
+    os.makedirs(d, exist_ok=True)
+    for name in SNAP_FILES:
+        p = os.path.join(folder, name)
+        if os.path.isfile(p):
+            with open(p, "rb") as f, gzip.open(os.path.join(d, name + ".gz"), "wb") as g:
+                g.write(f.read())
+
+
+def _prune(folder, items):
+    """Keep the newest KEEP_SNAPSHOTS copies; older entries stay in the log with snap=false."""
+    have = [e for e in items if e.get("snap")]
+    for e in have[:-KEEP_SNAPSHOTS]:
+        d = os.path.join(_dir(folder), e["id"])
+        if os.path.isdir(d):
+            for n in os.listdir(d):
+                os.remove(os.path.join(d, n))
+            os.rmdir(d)
+        e["snap"] = False
+
+
+def record(folder, actor, via, action, detail="", snap=True, merge=False):
+    """Log one change. snap=True keeps a copy of the deck as it is now. merge=True folds into the previous entry when it is the
+    same person and action within ten minutes (used for browser saves, which happen every few seconds)."""
+    with _LOCK:
+        items = entries(folder)
+        now = time.time()
+        last = items[-1] if items else None
+        if merge and last and last["actor"] == actor and last["action"] == action and now - last["ts"] < MERGE_SECONDS and bool(last.get("snap")) == snap:
+            last["ts"], last["n"] = now, last.get("n", 1) + 1
+            if detail:
+                last["detail"] = detail
+            if snap:
+                _snapshot(folder, last["id"])
+            _write_log(folder, items)
+            return last
+        eid = time.strftime("%Y%m%d-%H%M%S", time.gmtime(now)) + "-" + os.urandom(2).hex()
+        e = {"id": eid, "ts": now, "actor": actor, "via": via, "action": action, "detail": detail[:300], "n": 1, "snap": bool(snap)}
+        if snap:
+            _snapshot(folder, eid)
+        items.append(e)
+        _prune(folder, items)
+        _write_log(folder, items)
+        return e
+
+
+def ensure_baseline(folder):
+    """Give a deck that predates tracking a first version to go back to. Who made it is not known, so it says so."""
+    with _LOCK:
+        if not entries(folder) and os.path.isfile(os.path.join(folder, "deck.json")):
+            record(folder, "unknown", "system", "baseline", "The deck as it was when history started")
+
+
+def summary(folder):
+    """For the library: who created it, the latest change, how many versions."""
+    items = entries(folder)
+    created = next((e for e in items if e["action"] == "created"), None)
+    content = [e for e in items if e["action"] not in ("comment", "baseline")]
+    last = content[-1] if content else None
+    cm = next((e for e in reversed(items) if e["action"] == "comment"), None)
+    return {"created": _brief(created), "last": _brief(last), "last_comment": _brief(cm), "versions": sum(1 for e in items if e.get("snap"))}
+
+
+def _brief(e):
+    return {"actor": e["actor"], "via": e["via"], "ts": e["ts"], "action": e["action"], "detail": e.get("detail", "")} if e else None
+
+
+def listing(folder, limit=60):
+    items = entries(folder)
+    return list(reversed(items))[:limit]
+
+
+def restore(folder, eid, actor, via="person"):
+    """Put deck.json, edits.json and sources.json back to how they were after entry eid, and rebuild."""
+    from . import build as B
+    with _LOCK:
+        items = entries(folder)
+        e = next((x for x in items if x["id"] == eid), None)
+        if not e or not e.get("snap"):
+            raise ValueError("that version is no longer stored")
+        d = os.path.join(_dir(folder), eid)
+        loaded = {}
+        for name in SNAP_FILES:
+            p = os.path.join(d, name + ".gz")
+            if os.path.isfile(p):
+                with gzip.open(p, "rb") as g:
+                    loaded[name] = g.read()
+        if "deck.json" not in loaded:
+            raise ValueError("that version has no deck.json")
+        json.loads(loaded["deck.json"])
+        record(folder, actor, via, "before-restore", f"Saved before going back to {time.strftime('%d %b %H:%M', time.gmtime(e['ts']))} UTC")
+        for name, data in loaded.items():
+            tmp = os.path.join(folder, name + ".tmp")
+            with open(tmp, "wb") as f:
+                f.write(data)
+            os.replace(tmp, os.path.join(folder, name))
+        try:
+            n, _ = B.build(folder)
+        except Exception:  # put back what was there, so a bad version cannot leave the deck unbuildable
+            last = entries(folder)[-1]
+            restore_files = os.path.join(_dir(folder), last["id"])
+            for name in SNAP_FILES:
+                p = os.path.join(restore_files, name + ".gz")
+                if os.path.isfile(p):
+                    with gzip.open(p, "rb") as g, open(os.path.join(folder, name), "wb") as f:
+                        f.write(g.read())
+            raise
+        record(folder, actor, via, "restore", f"Went back to the version from {time.strftime('%d %b %H:%M', time.gmtime(e['ts']))} UTC by {e['actor']}")
+        return {"ok": True, "slides": n}

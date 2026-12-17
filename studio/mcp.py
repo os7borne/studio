@@ -1,0 +1,463 @@
+"""studio mcp: an MCP server so an agent (Claude Code, opencode, Codex, Hermes, ...) can work on decks over a connection.
+
+    studio mcp                         stdio, for an agent running on the same machine
+    studio mcp --http [--host H] [--port N] [--token T]    streamable HTTP at /mcp, for a deployed studio
+
+The server speaks plain JSON-RPC 2.0 and needs no packages. Over HTTP a bearer token is required unless the server listens
+only on 127.0.0.1 and no token is set. The token comes from --token or the STUDIO_MCP_TOKEN environment variable.
+
+Tools: list_decks, get_open_comments, read_deck, read_slide, update_slide, add_slide, move_slide, delete_slide, build_deck,
+check_deck, resolve_comment, add_source, create_deck, list_templates, get_template, add_template, create_from_template,
+list_layouts, list_blocks.
+Prompts: new-deck, work-comments, and one new-<name> per template. Resources: studio://guide, studio://catalog, studio://template/<name>.
+"""
+import hmac
+import http.server
+import json
+import os
+import re
+import sys
+
+from . import __version__, build as B, blocks as K, check as C, doctemplates as T, history as Hy, layouts, structure as S
+
+PROTOCOL = "2025-03-26"
+NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+INSTRUCTIONS = (
+    "studio builds editable decks from a deck.json. Read the resource studio://guide before building anything: it holds the rules. "
+    "The rules that matter most: never invent facts (every number, name, date and quote must come from the user's brief, files or answers; ask when something is missing); "
+    "do not enlarge text to fill space; never overwrite edits or comments (use resolve_comment to close one); "
+    "record every file, link and answer the user gives you with add_source, so the deck's Context panel lists everything it was built from; "
+    "run check_deck and fix every error before telling the user a deck is done."
+)
+
+
+WRITE_TOOLS = {"update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template"}
+
+
+# tool -> (action, what to write in the history). snap: keep a restorable copy of the deck.
+HISTORY = {"update_slide": ("edit", "Rewrote slide {slide_id}", True), "add_slide": ("slides", "Added a slide after {after}", True),
+           "move_slide": ("slides", "Moved slide {slide_id}", True), "delete_slide": ("slides", "Deleted slide {slide_id}", True),
+           "add_source": ("sources", "Added source: {name}", True), "resolve_comment": ("comment", "Resolved comment {comment_id}", False),
+           "create_deck": ("created", "Created the deck", True), "create_from_template": ("created", "Created from template {template}", True)}
+
+
+class ToolError(Exception):
+    pass
+
+
+class Server:
+    def __init__(self, workspace=".", token=None, guard=None):
+        self.guard = guard
+        self.ws = os.path.abspath(workspace)
+        self.decks = os.path.join(self.ws, "decks")
+        self.token = token
+        self.tools = {}
+        self._register()
+
+    # ------------------------------------------------------------ helpers
+    def deck_dir(self, name):
+        if not isinstance(name, str) or not NAME.match(name):
+            raise ToolError("a deck name is lower case letters, digits, - or _")
+        d = os.path.join(self.decks, name)
+        if not os.path.isfile(os.path.join(d, "deck.json")):
+            raise ToolError(f"no deck named '{name}'. list_decks shows the decks.")
+        return d
+
+    @staticmethod
+    def _load(path, default):
+        try:
+            return json.load(open(path, encoding="utf-8"))
+        except (OSError, ValueError):
+            return default
+
+    def _findings(self, d, mode="auto"):
+        findings, r, how = C.run(d, mode)
+        order = {"cover": 1, "*": 0}
+        if r:
+            order.update({p["id"]: p["page"] for p in r.slides})
+        findings.sort(key=lambda f: (order.get(f["slide"], 999), C.SEV[f["severity"]], f["rule"]))
+        counts = {s: sum(1 for f in findings if f["severity"] == s) for s in C.SEV}
+        return {"checks": how, "counts": counts, "findings": findings}
+
+    # ------------------------------------------------------------ tools
+    def tool(self, name, description, props, required=()):
+        def deco(fn):
+            self.tools[name] = {"fn": fn, "def": {"name": name, "description": description,
+                                                  "inputSchema": {"type": "object", "properties": props, "required": list(required), "additionalProperties": False}}}
+            return fn
+        return deco
+
+    def _register(self):
+        s = self
+        STR, OBJ = {"type": "string"}, {"type": "object"}
+
+        @self.tool("list_decks", "List every deck: name, title, slide count, open comments and the number of recorded sources.", {})
+        def list_decks():
+            out = []
+            for n in sorted(os.listdir(s.decks)) if os.path.isdir(s.decks) else []:
+                p = os.path.join(s.decks, n, "deck.json")
+                if not os.path.isfile(p):
+                    continue
+                spec = s._load(p, {})
+                cm = s._load(os.path.join(s.decks, n, "comments.json"), [])
+                src = s._load(os.path.join(s.decks, n, "sources.json"), None)
+                out.append({"name": n, "title": spec.get("meta", {}).get("title"), "slides": len(spec.get("slides", [])) + 1,
+                            "open_comments": sum(1 for c in cm if c.get("status") != "done"),
+                            "sources": sum(len(g["items"]) for g in (src or {}).get("groups", []))})
+            return out
+
+        @self.tool("get_open_comments", "The review comments on a deck that are not done yet. Each has id, slideId, type, text (what the user wants) and target (what they clicked). Treat them as a to-do list.",
+                   {"deck": STR}, ["deck"])
+        def get_open_comments(deck):
+            d = s.deck_dir(deck)
+            return [c for c in s._load(os.path.join(d, "comments.json"), []) if c.get("status") != "done"]
+
+        @self.tool("read_deck", "The whole deck.json (meta, cover, sections, slides).", {"deck": STR}, ["deck"])
+        def read_deck(deck):
+            return s._load(os.path.join(s.deck_dir(deck), "deck.json"), {})
+
+        @self.tool("read_slide", "One slide from deck.json by id.", {"deck": STR, "slide_id": STR}, ["deck", "slide_id"])
+        def read_slide(deck, slide_id):
+            spec = s._load(os.path.join(s.deck_dir(deck), "deck.json"), {})
+            if slide_id == "cover":
+                return spec["cover"]
+            for sl in spec["slides"]:
+                if sl["id"] == slide_id:
+                    return sl
+            raise ToolError(f"no slide with id '{slide_id}'")
+
+        def apply(d, ops):
+            try:
+                S.apply(d, ops)
+            except S.OpError as e:
+                raise ToolError(f"not changed: {e}")
+            r = s._findings(d, "static")
+            errs = [f for f in r["findings"] if f["severity"] == "error"]
+            return {"ok": True, "static_errors": errs, "note": "Saved and rebuilt. Run check_deck for the rendered checks before finishing." if not errs else "Saved, but these errors need fixing."}
+
+        @self.tool("update_slide", "Replace the content of one slide (title, layout, props). Its id and section stay. Validated by building the deck first; nothing is written if that fails.",
+                   {"deck": STR, "slide_id": STR, "slide": OBJ}, ["deck", "slide_id", "slide"])
+        def update_slide(deck, slide_id, slide):
+            return apply(s.deck_dir(deck), [{"op": "replace", "id": slide_id, "slide": slide}])
+
+        @self.tool("add_slide", "Add a finished slide (title, layout, props, optional id and label) right after another slide. It joins that slide's section.",
+                   {"deck": STR, "after": STR, "slide": OBJ}, ["deck", "after", "slide"])
+        def add_slide(deck, after, slide):
+            return apply(s.deck_dir(deck), [{"op": "add", "after": after, "slide": slide}])
+
+        @self.tool("move_slide", "Move a slide after or before another one.", {"deck": STR, "slide_id": STR, "after": STR, "before": STR}, ["deck", "slide_id"])
+        def move_slide(deck, slide_id, after=None, before=None):
+            if bool(after) == bool(before):
+                raise ToolError("give exactly one of after or before")
+            return apply(s.deck_dir(deck), [{"op": "move", "id": slide_id, **({"after": after} if after else {"before": before})}])
+
+        @self.tool("delete_slide", "Delete a slide. Its saved edits and comments stay in the files. Only do this when the user asked.", {"deck": STR, "slide_id": STR}, ["deck", "slide_id"])
+        def delete_slide(deck, slide_id):
+            return apply(s.deck_dir(deck), [{"op": "delete", "id": slide_id}])
+
+        @self.tool("build_deck", "Rebuild deck.html from deck.json. Saved edits and comments stay attached.", {"deck": STR}, ["deck"])
+        def build_deck(deck):
+            n, path = B.build(s.deck_dir(deck))
+            return {"slides": n, "output": os.path.relpath(path, s.ws)}
+
+        @self.tool("check_deck", "Run the deck checks (structure, links, assets, placeholders, sources, chart data; plus overflow and type scale when Chrome is available). A deck is finished when errors is 0 and every warning has been read.",
+                   {"deck": STR, "static_only": {"type": "boolean"}}, ["deck"])
+        def check_deck(deck, static_only=False):
+            return s._findings(s.deck_dir(deck), "static" if static_only else "auto")
+
+        @self.tool("resolve_comment", "Mark a review comment done and record a one-line reply saying what changed. Do this only after making the change and running check_deck. Comments are never deleted.",
+                   {"deck": STR, "comment_id": STR, "reply": STR}, ["deck", "comment_id", "reply"])
+        def resolve_comment(deck, comment_id, reply):
+            d = s.deck_dir(deck)
+            p = os.path.join(d, "comments.json")
+            cm = s._load(p, [])
+            for c in cm:
+                if c.get("id") == comment_id:
+                    c["status"], c["reply"] = "done", reply
+                    c["replyAt"] = __import__("time").strftime("%-d %b")
+                    json.dump(cm, open(p, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+                    return {"ok": True}
+            raise ToolError(f"no comment with id '{comment_id}'")
+
+        @self.tool("add_source", "Record something that went into this deck: a file, link, answer or note. It appears in the deck's Context panel and the library's Sources button. Record every source the user gives you, and add the slide ids it was used on when you know them.",
+                   {"deck": STR, "group": {"type": "string", "description": "Brief, Files, Links, Your answers, Rules and notes, or your own"},
+                    "name": STR, "tag": {"type": "string", "description": "PDF, LINK, LOG, MD, DOC, ..."}, "note": STR, "href": STR,
+                    "slides": {"type": "array", "items": STR}}, ["deck", "group", "name"])
+        def add_source(deck, group, name, tag="", note="", href="", slides=None):
+            d = s.deck_dir(deck)
+            p = os.path.join(d, "sources.json")
+            data = s._load(p, None) or {"title": "Everything this deck was built from", "groups": []}
+            item = {"tag": tag, "name": name}
+            for k, v in (("note", note), ("href", href), ("slides", slides)):
+                if v:
+                    item[k] = v
+            g = next((g for g in data["groups"] if g["name"] == group), None)
+            if g is None:
+                g = {"name": group, "items": []}
+                data["groups"].append(g)
+            if any(i["name"] == name for i in g["items"]):
+                raise ToolError(f"'{name}' is already listed under {group}")
+            g["items"].append(item)
+            json.dump(data, open(p, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+            B.build(d)
+            return {"ok": True, "sources": sum(len(x["items"]) for x in data["groups"])}
+
+        @self.tool("create_deck", "Create a starter deck (cover, contents, one placeholder slide per section). Ask the user for the sections first. Replace every TODO before finishing.",
+                   {"name": STR, "title": STR, "sections": {"type": "array", "items": STR}}, ["name", "title"])
+        def create_deck(name, title, sections=None):
+            from .scaffold import scaffold
+            if not NAME.match(name):
+                raise ToolError("a deck name is lower case letters, digits, - or _")
+            try:
+                folder = scaffold(name, title, sections, "default", s.decks)
+            except (FileExistsError, ValueError) as e:
+                raise ToolError(str(e))
+            return {"ok": True, "deck": os.path.basename(folder)}
+
+        @self.tool("list_templates", "Templates for new items: deck layouts and other kinds of document.", {})
+        def list_templates():
+            return T.list_templates(s.ws)
+
+        @self.tool("get_template", "A template's description, instructions and starter files.", {"name": STR}, ["name"])
+        def get_template(name):
+            try:
+                return T.get_template(s.ws, name)
+            except ValueError as e:
+                raise ToolError(str(e))
+
+        @self.tool("add_template", "Add a template for a new kind of document (memo, research note, brief, a deck layout). instructions say what an agent must ask and follow when filling it in. starter_files maps a relative path to its text. Appears as the prompt new-<name>.",
+                   {"name": STR, "kind": STR, "label": STR, "description": STR, "instructions": STR, "starter_files": {"type": "object", "additionalProperties": STR}},
+                   ["name", "kind", "instructions"])
+        def add_template(name, kind, instructions, label="", description="", starter_files=None):
+            try:
+                T.add_template(s.ws, name, kind, label, description, instructions, starter_files)
+            except (ValueError, FileExistsError) as e:
+                raise ToolError(str(e))
+            return {"ok": True, "prompt": f"new-{name}"}
+
+        @self.tool("create_from_template", "Make a new item from a template. A deck template builds a deck; another kind makes a folder the library lists, with its own sources.",
+                   {"template": STR, "name": STR, "title": STR}, ["template", "name"])
+        def create_from_template(template, name, title=None):
+            try:
+                folder, t = T.create(s.ws, s.decks, template, name, title)
+            except (ValueError, FileExistsError) as e:
+                raise ToolError(str(e))
+            return {"ok": True, "folder": os.path.relpath(folder, s.ws), "kind": t["kind"], "instructions": t["instructions"]}
+
+        @self.tool("list_layouts", "The slide layouts and their props.", {})
+        def list_layouts():
+            return {n: {"kind": l["kind"], "doc": l["doc"], "props": l["props"]} for n, l in sorted(layouts.LAYOUTS.items())}
+
+        @self.tool("list_blocks", "The blocks a slide is made of (banner, cards, table, chart, diagram, ...) and their props.", {})
+        def list_blocks():
+            return {n: {"group": b["group"], "doc": b["doc"], "props": b["props"]} for n, b in sorted(K.BLOCKS.items())}
+
+    # ------------------------------------------------------------ prompts and resources
+    def prompts(self):
+        ps = [{"name": "new-deck", "description": "Build a new deck from a brief: intake, outline for approval, build, check.",
+               "arguments": [{"name": "brief", "description": "What the deck is for, in the user's words", "required": False}]},
+              {"name": "work-comments", "description": "Work through a deck's open review comments.", "arguments": [{"name": "deck", "required": True}]}]
+        for t in T.list_templates(self.ws):
+            if not t["builtin"]:
+                ps.append({"name": f"new-{t['name']}", "description": f"{t['label']}: {t['description']}".strip(": "),
+                           "arguments": [{"name": "brief", "description": "What it is for, in the user's words", "required": False}]})
+        return ps
+
+    def get_prompt(self, name, args):
+        args = args or {}
+        if name == "new-deck":
+            text = ("Build a deck with studio. Read studio://guide first. Ask me for the audience, what the deck must make people decide or do, the sections, and the facts and files you may use. "
+                    "Do not write slides until I answer. Then show me an outline (section names and a one-sentence claim per slide) and wait for my yes. "
+                    "Build with create_deck and update_slide, record every source I give you with add_source, run check_deck and fix every error. Do not invent any fact.\n\n"
+                    + (f"My brief: {args['brief']}" if args.get("brief") else "I will give you the brief now."))
+        elif name == "work-comments":
+            text = (f"Work through the open comments on the deck '{args.get('deck', '')}'. Call get_open_comments. If a comment is unclear or needs a fact you do not have, ask me. "
+                    "For each one: make the change with update_slide (or the slide tools), run check_deck, then resolve_comment with a one-line reply. Keep my other edits as they are.")
+        elif name.startswith("new-"):
+            try:
+                t = T.get_template(self.ws, name[4:])
+            except ValueError:
+                raise ToolError(f"unknown prompt '{name}'")
+            text = (f"Make a new {t['label']} using the template '{t['name']}'. Ask me for what you need before writing. Never invent a fact. Record every source I give you with add_source.\n\n"
+                    f"Template instructions:\n{t['instructions']}\n\n" + (f"My brief: {args['brief']}" if args.get("brief") else "I will give you the brief now."))
+        else:
+            raise ToolError(f"unknown prompt '{name}'")
+        return {"messages": [{"role": "user", "content": {"type": "text", "text": text}}]}
+
+    def resources(self):
+        rs = [{"uri": "studio://guide", "name": "How to build a deck", "mimeType": "text/markdown"},
+              {"uri": "studio://catalog", "name": "Layouts and blocks", "mimeType": "application/json"}]
+        for t in T.list_templates(self.ws):
+            rs.append({"uri": f"studio://template/{t['name']}", "name": f"Template: {t['label']}", "mimeType": "text/markdown"})
+        return rs
+
+    def read_resource(self, uri):
+        if uri == "studio://guide":
+            body, mime = open(os.path.join(HERE, "AGENTS.md"), encoding="utf-8").read(), "text/markdown"
+        elif uri == "studio://catalog":
+            body, mime = json.dumps({"layouts": self.tools["list_layouts"]["fn"](), "blocks": self.tools["list_blocks"]["fn"]()}, ensure_ascii=False), "application/json"
+        elif uri.startswith("studio://template/"):
+            try:
+                t = T.get_template(self.ws, uri.rsplit("/", 1)[1])
+            except ValueError as e:
+                raise ToolError(str(e))
+            body, mime = f"# {t['label']} ({t['kind']})\n\n{t['description']}\n\n{t['instructions']}\n\nStarter files: {', '.join(t['starter']) or 'none'}\n", "text/markdown"
+        else:
+            raise ToolError(f"unknown resource '{uri}'")
+        return {"contents": [{"uri": uri, "mimeType": mime, "text": body}]}
+
+    def _log(self, tname, hist, targs, out, ident):
+        """Record an agent's change in the deck's history. Never lets a logging problem fail the change itself."""
+        try:
+            action, text, snap = hist
+            name = targs.get("deck") or (out.get("deck") if isinstance(out, dict) else None) or targs.get("name")
+            folder = os.path.join(self.decks, name) if name else None
+            if tname == "create_from_template" and isinstance(out, dict) and out.get("folder"):
+                folder = os.path.join(self.ws, out["folder"])
+            if not folder or not os.path.isdir(folder):
+                return
+            actor, via = (ident.actor, ident.kind) if ident is not None else ("agent (local)", "agent")
+            fmt = {k: targs.get(k, "") for k in ("slide_id", "after", "name", "comment_id", "template")}
+            Hy.record(folder, actor, via, action, text.format(**fmt), snap=snap and os.path.isfile(os.path.join(folder, "deck.json")))
+        except Exception:  # noqa: BLE001
+            pass
+
+    # ------------------------------------------------------------ JSON-RPC
+    def handle(self, msg, ident=None):
+        """One JSON-RPC message in, one response dict out (None for a notification). ident is who is asking (None = local, full access)."""
+        mid, method, params = msg.get("id"), msg.get("method"), msg.get("params") or {}
+        if mid is None and method:
+            return None
+        try:
+            if method == "initialize":
+                res = {"protocolVersion": PROTOCOL, "serverInfo": {"name": "studio", "version": __version__}, "instructions": INSTRUCTIONS,
+                       "capabilities": {"tools": {}, "prompts": {}, "resources": {}}}
+            elif method == "ping":
+                res = {}
+            elif method == "tools/list":
+                res = {"tools": [t["def"] for t in self.tools.values()]}
+            elif method == "tools/call":
+                t = self.tools.get(params.get("name"))
+                if not t:
+                    return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": f"unknown tool '{params.get('name')}'"}}
+                tname, targs = params.get("name"), params.get("arguments") or {}
+                target = str(targs.get("deck") or targs.get("name") or targs.get("template") or "")
+                if ident is not None and tname in WRITE_TOOLS and not ident.can_write:
+                    if self.guard:
+                        self.guard.audit(ident, "tool:" + tname, target, False, "read-only token")
+                    return {"jsonrpc": "2.0", "id": mid, "result": {"content": [{"type": "text", "text": "This token is read-only. Ask for a write token to change anything."}], "isError": True}}
+                try:
+                    hist = HISTORY.get(tname)
+                    if hist and targs.get("deck") and NAME.match(str(targs["deck"])):
+                        d0 = os.path.join(self.decks, targs["deck"])
+                        if os.path.isfile(os.path.join(d0, "deck.json")):
+                            Hy.ensure_baseline(d0)  # so the state before the first change can be restored
+                    out = t["fn"](**targs)
+                    if hist:
+                        self._log(tname, hist, targs, out, ident)
+                    if self.guard and ident is not None and tname in WRITE_TOOLS:
+                        self.guard.audit(ident, "tool:" + tname, target, True)
+                    res = {"content": [{"type": "text", "text": json.dumps(out, indent=1, ensure_ascii=False)}]}
+                except ToolError as e:
+                    if self.guard and ident is not None and tname in WRITE_TOOLS:
+                        self.guard.audit(ident, "tool:" + tname, target, False, str(e))
+                    res = {"content": [{"type": "text", "text": str(e)}], "isError": True}
+                except TypeError as e:
+                    res = {"content": [{"type": "text", "text": f"bad arguments: {e}"}], "isError": True}
+            elif method == "prompts/list":
+                res = {"prompts": self.prompts()}
+            elif method == "prompts/get":
+                res = self.get_prompt(params.get("name", ""), params.get("arguments"))
+            elif method == "resources/list":
+                res = {"resources": self.resources()}
+            elif method == "resources/read":
+                res = self.read_resource(params.get("uri", ""))
+            else:
+                return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": f"method not found: {method}"}}
+        except ToolError as e:
+            return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": str(e)}}
+        except Exception as e:  # noqa: BLE001
+            return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32603, "message": f"{type(e).__name__}: {e}"}}
+        return {"jsonrpc": "2.0", "id": mid, "result": res}
+
+
+def serve_stdio(server):
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            msg = json.loads(line)
+        except ValueError:
+            sys.stdout.write(json.dumps({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}) + "\n")
+            sys.stdout.flush()
+            continue
+        for m in (msg if isinstance(msg, list) else [msg]):
+            r = server.handle(m)
+            if r is not None:
+                sys.stdout.write(json.dumps(r, ensure_ascii=False) + "\n")
+                sys.stdout.flush()
+
+
+def make_http_handler(server):
+    class H(http.server.BaseHTTPRequestHandler):
+        def _send(self, code, body=b"", ctype="application/json"):
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _authed(self):
+            if not server.token:
+                return True
+            got = self.headers.get("Authorization", "")
+            return got.startswith("Bearer ") and hmac.compare_digest(got[7:].encode(), server.token.encode())
+
+        def do_POST(self):
+            if self.path.split("?")[0] != "/mcp":
+                return self._send(404, b'{"error":"not found"}')
+            if not self._authed():
+                return self._send(401, b'{"error":"missing or wrong bearer token"}')
+            n = int(self.headers.get("Content-Length", 0))
+            if n > 8_000_000:
+                return self._send(413, b'{"error":"too large"}')
+            try:
+                msg = json.loads(self.rfile.read(n))
+            except ValueError:
+                return self._send(400, b'{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"parse error"}}')
+            msgs = msg if isinstance(msg, list) else [msg]
+            out = [r for r in (server.handle(m) for m in msgs) if r is not None]
+            if not out:
+                return self._send(202)
+            self._send(200, json.dumps(out if isinstance(msg, list) else out[0], ensure_ascii=False).encode())
+
+        def do_GET(self):
+            if self.path.split("?")[0] == "/health":
+                return self._send(200, b'{"ok":true}')
+            self._send(405, b'{"error":"use POST /mcp"}')
+
+        def log_message(self, *a):
+            pass
+    return H
+
+
+def serve_http(server, host="127.0.0.1", port=8790):
+    if host not in ("127.0.0.1", "localhost", "::1") and not server.token:
+        raise SystemExit("refusing to listen on a public address without a token: set --token or STUDIO_MCP_TOKEN")
+    srv = http.server.ThreadingHTTPServer((host, port), make_http_handler(server))
+    print(f"studio mcp on http://{host}:{port}/mcp  (workspace {server.ws}; {'token required' if server.token else 'local only, no token'})", file=sys.stderr)
+    srv.serve_forever()
+
+
+def main(argv):
+    opt = lambda k, d=None: argv[argv.index(k) + 1] if k in argv and argv.index(k) + 1 < len(argv) else d
+    server = Server(opt("--workspace", "."), opt("--token") or os.environ.get("STUDIO_MCP_TOKEN"))
+    if "--http" in argv:
+        serve_http(server, opt("--host", "127.0.0.1"), int(opt("--port", "8790")))
+    else:
+        serve_stdio(server)
+    return 0

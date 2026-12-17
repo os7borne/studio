@@ -1,0 +1,904 @@
+{
+ "meta": {
+  "title": "studio gallery: every chart, diagram and table",
+  "theme": "default",
+  "home": "cover",
+  "output": "deck.html"
+ },
+ "cover": {
+  "layout": "cover",
+  "props": {
+   "title": "studio gallery",
+   "subtitle": "Every chart and diagram, with sample data",
+   "link_text": "Start &rarr;",
+   "link_to": "bar-and-column",
+   "background": {
+    "color": "#073763"
+   }
+  }
+ },
+ "sections": [
+  {
+   "tag": "CHARTS",
+   "name": "Charts"
+  },
+  {
+   "tag": "DIAGRAMS",
+   "name": "Diagrams"
+  }
+ ],
+ "slides": [
+  {
+   "id": "bar-and-column",
+   "label": "Bar and column",
+   "section": "CHARTS",
+   "title": "Bar and column charts compare values, with one bar highlighted",
+   "layout": "blocks",
+   "props": {
+    "blocks": [
+     {
+      "type": "split",
+      "style": "justify-content:space-around;align-items:center",
+      "children": [
+       {
+        "type": "chart",
+        "chart": "bar",
+        "source": "Sample data, not real figures.",
+        "categories": [
+         "2023",
+         "2024",
+         "2025"
+        ],
+        "series": [
+         {
+          "name": "Revenue",
+          "values": [
+           12,
+           38,
+           104
+          ]
+         }
+        ],
+        "highlight": [
+         2
+        ],
+        "prefix": "$",
+        "suffix": "M",
+        "callout": {
+         "from": 0,
+         "to": 2,
+         "text": "8.7x"
+        },
+        "width": 620,
+        "height": 360
+       },
+       {
+        "type": "chart",
+        "chart": "bar",
+        "source": "Sample data, not real figures.",
+        "categories": [
+         "Q1",
+         "Q2",
+         "Q3",
+         "Q4"
+        ],
+        "series": [
+         {
+          "name": "Product A",
+          "values": [
+           30,
+           42,
+           55,
+           61
+          ]
+         },
+         {
+          "name": "Product B",
+          "values": [
+           18,
+           25,
+           31,
+           47
+          ]
+         }
+        ],
+        "width": 620,
+        "height": 360
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "stacked-and-horizontal",
+   "label": "Stacked and horizontal",
+   "section": "CHARTS",
+   "title": "Stacked and horizontal bars show composition and ranking",
+   "layout": "blocks",
+   "props": {
+    "blocks": [
+     {
+      "type": "split",
+      "style": "justify-content:space-around;align-items:center",
+      "children": [
+       {
+        "type": "chart",
+        "chart": "bar",
+        "source": "Sample data, not real figures.",
+        "mode": "stack",
+        "categories": [
+         "Q1",
+         "Q2",
+         "Q3",
+         "Q4"
+        ],
+        "series": [
+         {
+          "name": "Inbound",
+          "values": [
+           40,
+           52,
+           60,
+           72
+          ]
+         },
+         {
+          "name": "Outbound",
+          "values": [
+           20,
+           26,
+           31,
+           35
+          ]
+         },
+         {
+          "name": "Referral",
+          "values": [
+           10,
+           14,
+           18,
+           22
+          ]
+         }
+        ],
+        "width": 620,
+        "height": 360
+       },
+       {
+        "type": "chart",
+        "chart": "hbar",
+        "source": "Sample data, not real figures.",
+        "categories": [
+         "Fintech",
+         "Consumer",
+         "Deep tech",
+         "B2B",
+         "Health"
+        ],
+        "series": [
+         {
+          "name": "Deals",
+          "values": [
+           42,
+           35,
+           28,
+           21,
+           12
+          ]
+         }
+        ],
+        "highlight": [
+         0
+        ],
+        "width": 620,
+        "height": 360
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "line-and-area",
+   "label": "Line and area",
+   "section": "CHARTS",
+   "title": "Line and area charts show a trend over time",
+   "layout": "blocks",
+   "props": {
+    "blocks": [
+     {
+      "type": "split",
+      "style": "justify-content:space-around;align-items:center",
+      "children": [
+       {
+        "type": "chart",
+        "chart": "line",
+        "source": "Sample data, not real figures.",
+        "categories": [
+         "Jan",
+         "Feb",
+         "Mar",
+         "Apr",
+         "May",
+         "Jun"
+        ],
+        "series": [
+         {
+          "name": "Signups",
+          "values": [
+           120,
+           180,
+           260,
+           340,
+           470,
+           640
+          ]
+         },
+         {
+          "name": "Active",
+          "values": [
+           80,
+           110,
+           170,
+           210,
+           300,
+           380
+          ]
+         }
+        ],
+        "width": 620,
+        "height": 360
+       },
+       {
+        "type": "chart",
+        "chart": "area",
+        "source": "Sample data, not real figures.",
+        "categories": [
+         "Jan",
+         "Feb",
+         "Mar",
+         "Apr",
+         "May",
+         "Jun"
+        ],
+        "series": [
+         {
+          "name": "Users",
+          "values": [
+           10,
+           14,
+           22,
+           31,
+           47,
+           66
+          ]
+         }
+        ],
+        "suffix": "K",
+        "width": 620,
+        "height": 360
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "pie-and-donut",
+   "label": "Pie and donut",
+   "section": "CHARTS",
+   "title": "Pie and donut charts show the shares of a whole",
+   "layout": "blocks",
+   "props": {
+    "blocks": [
+     {
+      "type": "split",
+      "style": "justify-content:space-around;align-items:center",
+      "children": [
+       {
+        "type": "chart",
+        "chart": "pie",
+        "source": "Sample data, not real figures.",
+        "slices": [
+         {
+          "label": "Retail",
+          "value": 46
+         },
+         {
+          "label": "Institutions",
+          "value": 31
+         },
+         {
+          "label": "Family offices",
+          "value": 23
+         }
+        ],
+        "suffix": "%",
+        "width": 620,
+        "height": 360
+       },
+       {
+        "type": "chart",
+        "chart": "donut",
+        "source": "Sample data, not real figures.",
+        "center": "$12M|raised",
+        "slices": [
+         {
+          "label": "Product",
+          "value": 40
+         },
+         {
+          "label": "Growth",
+          "value": 35
+         },
+         {
+          "label": "Team",
+          "value": 25
+         }
+        ],
+        "suffix": "%",
+        "width": 620,
+        "height": 360
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "waterfall-and-funnel",
+   "label": "Waterfall and funnel",
+   "section": "CHARTS",
+   "title": "A waterfall bridges two totals, and a funnel shows where volume drops",
+   "layout": "blocks",
+   "props": {
+    "blocks": [
+     {
+      "type": "split",
+      "style": "justify-content:space-around;align-items:center",
+      "children": [
+       {
+        "type": "chart",
+        "chart": "waterfall",
+        "source": "Sample data, not real figures.",
+        "steps": [
+         {
+          "label": "Start",
+          "value": 100,
+          "total": true
+         },
+         {
+          "label": "New",
+          "value": 40
+         },
+         {
+          "label": "Upsell",
+          "value": 25
+         },
+         {
+          "label": "Churn",
+          "value": -30
+         },
+         {
+          "label": "End",
+          "value": 135,
+          "total": true
+         }
+        ],
+        "width": 640,
+        "height": 360
+       },
+       {
+        "type": "chart",
+        "chart": "funnel",
+        "source": "Sample data, not real figures.",
+        "stages": [
+         {
+          "label": "Applications",
+          "value": 3200
+         },
+         {
+          "label": "Screened",
+          "value": 900
+         },
+         {
+          "label": "Diligence",
+          "value": 120
+         },
+         {
+          "label": "Invested",
+          "value": 12
+         }
+        ],
+        "width": 560,
+        "height": 360
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "scatter",
+   "label": "Scatter",
+   "section": "CHARTS",
+   "title": "A scatter chart compares two variables across items",
+   "layout": "blocks",
+   "props": {
+    "blocks": [
+     {
+      "type": "chart",
+      "chart": "scatter",
+      "source": "Sample data, not real figures.",
+      "x_label": "Growth, % a month",
+      "y_label": "Burn multiple",
+      "series": [
+       {
+        "name": "Companies",
+        "points": [
+         {
+          "x": 8,
+          "y": 1.2,
+          "label": "A"
+         },
+         {
+          "x": 14,
+          "y": 2.4,
+          "label": "B"
+         },
+         {
+          "x": 21,
+          "y": 1.6,
+          "label": "C"
+         },
+         {
+          "x": 27,
+          "y": 3.1,
+          "label": "D"
+         },
+         {
+          "x": 35,
+          "y": 2.2,
+          "label": "E"
+         }
+        ]
+       }
+      ],
+      "width": 900,
+      "height": 420
+     }
+    ]
+   }
+  },
+  {
+   "id": "process-and-timeline",
+   "label": "Process and timeline",
+   "section": "DIAGRAMS",
+   "title": "Process and timeline diagrams show steps and milestones",
+   "layout": "blocks",
+   "props": {
+    "blocks": [
+     {
+      "type": "diagram",
+      "diagram": "process",
+      "steps": [
+       {
+        "label": "Source",
+        "sub": "Inbound and outbound"
+       },
+       {
+        "label": "Screen",
+        "sub": "Scorecard"
+       },
+       {
+        "label": "Diligence",
+        "sub": "Lead investor plus references"
+       },
+       {
+        "label": "Invest"
+       }
+      ],
+      "highlight": [
+       3
+      ],
+      "width": 1380,
+      "height": 170
+     },
+     {
+      "type": "diagram",
+      "diagram": "timeline",
+      "events": [
+       {
+        "when": "Q1",
+        "label": "Launch",
+        "detail": "First deal"
+       },
+       {
+        "when": "Q2",
+        "label": "Community",
+        "detail": "First meetup"
+       },
+       {
+        "when": "Q3",
+        "label": "Report",
+        "detail": "First investor report"
+       },
+       {
+        "when": "Q4",
+        "label": "Scale",
+        "detail": "Global deals"
+       }
+      ],
+      "width": 1380,
+      "height": 280
+     }
+    ]
+   }
+  },
+  {
+   "id": "cycle-and-hub",
+   "label": "Cycle and hub",
+   "section": "DIAGRAMS",
+   "title": "A cycle shows a loop; a hub shows what everything connects to",
+   "layout": "blocks",
+   "props": {
+    "blocks": [
+     {
+      "type": "split",
+      "style": "justify-content:space-around;align-items:center",
+      "children": [
+       {
+        "type": "diagram",
+        "diagram": "cycle",
+        "nodes": [
+         {
+          "label": "Supply"
+         },
+         {
+          "label": "Speed"
+         },
+         {
+          "label": "Services"
+         },
+         {
+          "label": "Brand"
+         }
+        ],
+        "labels": true,
+        "center": "Flywheel",
+        "width": 560,
+        "height": 470
+       },
+       {
+        "type": "diagram",
+        "diagram": "hub",
+        "hub": "Platform",
+        "spokes": [
+         {
+          "label": "Investors"
+         },
+         {
+          "label": "Founders"
+         },
+         {
+          "label": "Funds"
+         },
+         {
+          "label": "Partners"
+         },
+         {
+          "label": "Media"
+         }
+        ],
+        "width": 640,
+        "height": 470
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "tree",
+   "label": "Tree",
+   "section": "DIAGRAMS",
+   "title": "A tree shows hierarchy, decisions or ownership",
+   "layout": "blocks",
+   "props": {
+    "blocks": [
+     {
+      "type": "diagram",
+      "diagram": "tree",
+      "root": {
+       "label": "Holding company",
+       "children": [
+        {
+         "label": "Platform",
+         "children": [
+          {
+           "label": "Angels"
+          },
+          {
+           "label": "Funds"
+          }
+         ]
+        },
+        {
+         "label": "Services",
+         "children": [
+          {
+           "label": "Cap table"
+          },
+          {
+           "label": "Reports"
+          },
+          {
+           "label": "Events"
+          }
+         ]
+        }
+       ]
+      },
+      "width": 1380,
+      "height": 360
+     }
+    ]
+   }
+  },
+  {
+   "id": "matrix-and-venn",
+   "label": "2x2 and Venn",
+   "section": "DIAGRAMS",
+   "title": "A 2x2 ranks items on two axes; a Venn shows overlap",
+   "layout": "blocks",
+   "props": {
+    "blocks": [
+     {
+      "type": "split",
+      "style": "justify-content:space-around;align-items:center",
+      "children": [
+       {
+        "type": "diagram",
+        "diagram": "matrix2x2",
+        "x_axis": {
+         "label": "Effort",
+         "low": "Low",
+         "high": "High"
+        },
+        "y_axis": {
+         "label": "Impact",
+         "low": "Low",
+         "high": "High"
+        },
+        "quadrants": [
+         "Do first",
+         "Plan",
+         "Quick wins",
+         "Skip"
+        ],
+        "items": [
+         {
+          "label": "Reports",
+          "x": 0.7,
+          "y": 0.8,
+          "accent": true
+         },
+         {
+          "label": "Podcast",
+          "x": 0.3,
+          "y": 0.6
+         },
+         {
+          "label": "Dinners",
+          "x": 0.2,
+          "y": 0.3
+         }
+        ],
+        "width": 600,
+        "height": 440
+       },
+       {
+        "type": "diagram",
+        "diagram": "venn",
+        "sets": [
+         {
+          "label": "Network",
+          "detail": "Trusted access"
+         },
+         {
+          "label": "Brand",
+          "detail": "Opinionated voice"
+         },
+         {
+          "label": "Speed",
+          "detail": "Fast raise"
+         }
+        ],
+        "overlap": "Acme",
+        "width": 620,
+        "height": 440
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "nested-and-matrix",
+   "label": "Nested circles and comparison matrix",
+   "section": "DIAGRAMS",
+   "title": "Nested circles size a market; a matrix compares options",
+   "layout": "blocks",
+   "props": {
+    "blocks": [
+     {
+      "type": "split",
+      "style": "justify-content:space-around;align-items:center",
+      "children": [
+       {
+        "type": "diagram",
+        "diagram": "nested",
+        "levels": [
+         {
+          "label": "All operations",
+          "value": 370,
+          "detail": "$B"
+         },
+         {
+          "label": "Retail",
+          "value": 60,
+          "detail": "$B"
+         },
+         {
+          "label": "Starting segment",
+          "value": 8,
+          "detail": "$B"
+         }
+        ],
+        "width": 640,
+        "height": 420
+       },
+       {
+        "type": "diagram",
+        "diagram": "matrix",
+        "columns": [
+         "Angels",
+         "Funds",
+         "Acme"
+        ],
+        "rows": [
+         {
+          "label": "Opinionated",
+          "cells": [
+           false,
+           "partial",
+           true
+          ]
+         },
+         {
+          "label": "Reporting",
+          "cells": [
+           false,
+           true,
+           true
+          ]
+         },
+         {
+          "label": "Speed",
+          "cells": [
+           "partial",
+           false,
+           true
+          ]
+         }
+        ],
+        "width": 700,
+        "height": 300
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "tables",
+   "section": "DIAGRAMS",
+   "label": "Tables",
+   "title": "A table compares items across the same measures, with one row or column highlighted",
+   "layout": "blocks",
+   "props": {
+    "blocks": [
+     {
+      "type": "table",
+      "columns": [
+       "Option",
+       "Cost",
+       "Time to launch",
+       "Fit"
+      ],
+      "cols": "2fr 1fr 1fr 1fr",
+      "highlight_row": 1,
+      "rows": [
+       [
+        "Option A",
+        "Sample",
+        "Sample",
+        "Sample"
+       ],
+       [
+        "Option B",
+        "Sample",
+        "Sample",
+        "Sample"
+       ],
+       [
+        "Option C",
+        "Sample",
+        "Sample",
+        "Sample"
+       ]
+      ],
+      "source": "Sample data, not real figures."
+     }
+    ]
+   }
+  },
+  {
+   "id": "tables-totals",
+   "section": "DIAGRAMS",
+   "label": "Table with totals",
+   "title": "A table can carry a highlighted column and a total row",
+   "layout": "blocks",
+   "props": {
+    "blocks": [
+     {
+      "type": "table",
+      "columns": [
+       "Line item",
+       "Year 1",
+       "Year 2",
+       "Year 3"
+      ],
+      "cols": "2fr 1fr 1fr 1fr",
+      "align": [
+       "left",
+       "right",
+       "right",
+       "right"
+      ],
+      "highlight_col": 3,
+      "total": true,
+      "rows": [
+       [
+        "Item one",
+        "10",
+        "20",
+        "30"
+       ],
+       [
+        "Item two",
+        "5",
+        "10",
+        "15"
+       ],
+       [
+        "Item three",
+        "2",
+        "4",
+        "6"
+       ],
+       [
+        "Total",
+        "17",
+        "34",
+        "51"
+       ]
+      ],
+      "source": "Sample data, not real figures."
+     }
+    ]
+   }
+  }
+ ]
+}

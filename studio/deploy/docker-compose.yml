@@ -1,0 +1,27 @@
+# studio host + Cloudflare Tunnel. No port is published to the internet.
+#   cp .env.example .env   (fill it in)   then:   docker compose up -d --build
+services:
+  studio:
+    build:
+      context: ../..
+      dockerfile: studio/deploy/Dockerfile
+    restart: unless-stopped
+    environment:
+      STUDIO_CF_TEAM: ${STUDIO_CF_TEAM}
+      STUDIO_CF_AUD: ${STUDIO_CF_AUD}
+    volumes:
+      - studio-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8780/health')"]
+      interval: 30s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on: [studio]
+volumes:
+  studio-data:

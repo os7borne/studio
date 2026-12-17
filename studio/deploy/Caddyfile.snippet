@@ -1,0 +1,7 @@
+# Add to /etc/caddy/Caddyfile, then: caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+# The DNS record for the hostname must be Cloudflare-proxied (orange cloud) and covered by the Access application.
+studio.example.com {
+	bind 203.0.113.10   # your server's public address; remove this line if Caddy listens on all addresses
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3016
+}

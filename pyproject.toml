@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "studio"
+version = "0.1.0"
+description = "Build editable, checkable HTML presentations from a JSON file. Made for people and for AI agents."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+studio = "studio.__main__:cli"
+
+[tool.setuptools]
+packages = ["studio", "studio.layouts"]
+
+[tool.setuptools.package-data]
+studio = ["engine/*", "themes/*.json", "icons.json", "AGENTS.md", "examples/*/deck.json", "templates/*", "deploy/*"]

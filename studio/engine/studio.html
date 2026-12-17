@@ -1,0 +1,154 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>studio: your decks and documents</title><meta name="description" content="Everything made with studio, and what went into it."><meta property="og:title" content="studio"><meta property="og:description" content="Everything made with studio, and what went into it."><meta property="og:site_name" content="studio"><meta property="og:type" content="website"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--navy:#073763;--blue:#0049C7;--ink:#0F2038;--grey:#5B6B80;--line:#DCE2EA;--bg:#F5F7FA;--serif:"Newsreader","DM Serif Text",Georgia,serif;--sans:"Hanken Grotesk",Calibri,Carlito,system-ui,Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink)}
+button{font-family:inherit}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 40px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:12px}.brand b{font-family:var(--serif);font-size:26px;font-weight:600;color:var(--navy);letter-spacing:-.01em}.brand span{font-size:14px;color:var(--grey)}
+.layout{display:flex;flex-wrap:wrap;align-items:stretch;min-height:calc(100vh - 80px)}
+main{flex:999 1 560px;min-width:0;padding:40px 40px 56px;display:flex;flex-direction:column;gap:28px}
+h1{margin:0;font-family:var(--serif);font-weight:600;font-size:44px;line-height:1.1;letter-spacing:-.02em;max-width:720px;text-wrap:balance}
+.lede{margin:8px 0 0;font-size:17px;line-height:1.5;color:var(--grey);max-width:720px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+#q{flex:1 1 320px;max-width:520px;height:48px;padding:0 16px;border:1px solid #C5CED9;border-radius:10px;background:#fff;font:inherit;font-size:16px;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:40px;padding:0 16px;border-radius:20px;border:1px solid #C5CED9;background:#fff;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}.chip i{font-style:normal;margin-left:8px;opacity:.7;font-variant-numeric:tabular-nums}
+.list{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:20px 24px;padding:16px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.row.sel{border:2px solid var(--blue);padding:15px}
+.th{flex:none;position:relative;overflow:hidden;width:272px;height:153px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:flex-end;padding:16px;color:#fff;text-decoration:none}
+.th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.th .c1,.th .c2{position:absolute;border-radius:50%;background:rgba(255,255,255,.14)}.th .c1{right:-40px;bottom:-50px;width:190px;height:190px}.th .c2{right:36px;top:-60px;width:120px;height:120px;background:rgba(255,255,255,.1)}
+.th .tt{position:relative;font-family:var(--serif);font-size:24px;line-height:1.15;font-weight:600;max-width:190px}
+.th .kd{position:absolute;right:12px;top:12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding:4px 9px;border-radius:6px;background:rgba(15,32,56,.72);color:#fff}
+.mid{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:10px;justify-content:center}
+.mid h2{margin:0;font-family:var(--serif);font-weight:600;font-size:24px;line-height:1.2;text-wrap:balance}.mid h2 a{color:var(--ink);text-decoration:none}.mid h2 a:hover{color:var(--blue)}
+.facts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:14px;color:var(--grey)}
+.facts code{font:12px ui-monospace,Menlo,monospace;background:#EEF2F6;padding:2px 8px;border-radius:6px}
+.pill{font-size:13px;font-weight:700;padding:3px 10px;border-radius:12px;background:#E6EEF9;color:var(--navy)}.pill.ok{background:#DFF1E4;color:#1B6B35}.pill.warn{background:#FFF2CC;color:#7A4F00}.pill.bad{background:#F4CCCC;color:#990000}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.btn{height:44px;padding:0 18px;display:inline-flex;align-items:center;gap:8px;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.pri{border:0;background:var(--navy);color:#fff;padding:0 22px}
+.btn.sec{border:1px solid var(--navy);background:#fff;color:var(--navy)}.btn.sec.on{border-color:var(--blue);background:#E6EEF9;color:var(--blue)}
+.btn.sec svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.btn.sec i{font-style:normal;opacity:.75;font-variant-numeric:tabular-nums}
+.hits{flex-basis:100%;margin:0;padding:12px 4px 0;border-top:1px solid var(--line);list-style:none;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.hits a{color:var(--ink);text-decoration:none}.hits a:hover b{color:var(--blue)}.hits span{color:var(--grey)}
+mark{background:#FFF2A8;padding:0 1px;border-radius:2px}
+.empty{padding:40px 28px;border:1px dashed #B5C0CE;border-radius:12px;background:#fff;display:flex;flex-direction:column;gap:6px}.empty b{font-size:18px}.empty span{font-size:15px;color:var(--grey);max-width:560px;line-height:1.5}
+.hint{font-size:14px;color:var(--grey)}.hint code{font:13px ui-monospace,Menlo,monospace;background:#E8EDF3;padding:3px 8px;border-radius:6px}
+.err{color:#990000;font-size:14px}
+aside{flex:1 1 460px;max-width:520px;background:#fff;border-left:1px solid var(--line);padding:32px 32px 40px;display:flex;flex-direction:column;gap:24px}
+aside[hidden]{display:none}
+.dh{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.dh .e{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--blue)}
+.dh h2{margin:6px 0;font-family:var(--serif);font-weight:600;font-size:24px;line-height:1.2;text-wrap:balance}.dh p{margin:0;font-size:14px;color:var(--grey);line-height:1.5}
+.dh button{flex:none;width:44px;height:44px;border:1px solid #C5CED9;border-radius:8px;background:#fff;color:var(--ink);font-size:22px;cursor:pointer}
+.note{padding:24px;border-radius:12px;background:#EEF5FC;font-size:15px;line-height:1.5}
+.grp .gh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:8px;border-bottom:2px solid var(--navy);margin-bottom:10px}.gh b{font-size:15px;color:var(--navy)}.gh span{font-size:13px;color:var(--grey)}
+.src{display:flex;align-items:flex-start;gap:12px;padding:4px 0}
+.src .g{flex:none;min-width:44px;text-align:center;font:600 11px/1 ui-monospace,Menlo,monospace;padding:5px 6px;border-radius:6px;background:#E6EEF9;color:var(--navy)}
+.src .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.src .t b{font-size:15px;line-height:1.35}.src .t span{font-size:14px;color:var(--grey);line-height:1.4}
+.src a{flex:none;font-size:14px;font-weight:600;color:var(--blue);padding:4px 0}
+.df{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}.foot{font-size:13px;color:var(--grey);line-height:1.5}
+.me{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--grey)}.me b{color:var(--ink);font-weight:600}.me .btn{height:36px;font-size:14px;padding:0 14px}
+.badge{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#EEF2F6;color:var(--grey);white-space:nowrap}.badge.agent{background:#E6EEF9;color:var(--blue)}.badge.person{background:#DFF1E4;color:#1B6B35}
+.facts.hl{font-size:14px;color:var(--grey);gap:4px 10px;flex-direction:column;align-items:flex-start}.hl b{color:var(--ink);font-weight:600}
+.ver{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line)}.ver:last-child{border-bottom:0}
+.ver .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}.ver .t b{font-size:15px;line-height:1.35}.ver .t span{font-size:14px;color:var(--grey);line-height:1.4}
+.ver .t .w{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.ver .btn{height:36px;font-size:14px;padding:0 14px;flex:none}
+.usr{display:flex;flex-direction:column;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}.usr .r{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.usr .r b{flex:1;min-width:160px;font-size:15px;overflow-wrap:anywhere}
+select,aside input[type=email]{height:38px;border:1px solid #B5C0CE;border-radius:8px;padding:0 10px;font:inherit;font-size:14px;background:#fff;color:var(--ink)}aside input[type=email]{flex:1;min-width:180px}
+.usr details{font-size:14px;color:var(--grey)}.usr summary{cursor:pointer;color:var(--blue);font-weight:600}.usr .dk{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
+.add{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.err2{padding:10px 12px;border-radius:8px;background:#F4CCCC;color:#990000;font-size:14px}.ok2{padding:10px 12px;border-radius:8px;background:#DFF1E4;color:#1B6B35;font-size:14px}
+</style></head><body>
+<div class="top"><div class="brand"><b>studio</b><span>Library</span></div><div class="me" id="me"></div></div>
+<div class="layout"><main>
+<div><h1>Everything you have made, and what went into it</h1><p class="lede">Open an item to keep working. Open its sources to see every file, link and answer it was built from.</p></div>
+<div class="bar"><label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search the library</label><input id="q" type="search" placeholder="Search titles, slide text and sources" autofocus><div class="chips" id="chips"></div></div>
+<div class="list" id="list"></div>
+<div class="hint">New from the terminal: <code>python3 -m studio new name</code></div>
+</main><aside id="drawer" aria-label="Sources and context" hidden></aside></div>
+<script>
+const EMBED=/*{{LIBRARY_DATA}}*/null;let DATA=null,KIND='all',OPEN='',MODE='src',HIST={},USERS=null,MSG='';
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TYPES=[['deck','Decks'],['document','Documents'],['research','Research'],['memo','Memos']];
+function ago(t){const d=(Date.now()/1000-t),m=Math.round(d/60);if(m<1)return'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' h ago';const n=Math.round(h/24);return n<31?n+' day'+(n>1?'s':'')+' ago':new Date(t*1000).toLocaleDateString();}
+function hl(text,q){const t=esc(text);if(!q)return t;const re=new RegExp('('+q.split(/\s+/).filter(Boolean).map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','ig');return t.replace(re,'<mark>$1</mark>');}
+function snippet(text,q){const w=q.split(/\s+/).filter(Boolean)[0]||'',i=text.toLowerCase().indexOf(w.toLowerCase());const a=Math.max(0,i-50),b=Math.min(text.length,i+w.length+90);return(a?'… ':'')+text.slice(a,b)+(b<text.length?' …':'');}
+const srcOf=it=>(it.sources&&it.sources.groups)||[];
+const srcN=it=>srcOf(it).reduce((a,g)=>a+g.items.length,0);
+const srcText=it=>srcOf(it).map(g=>g.items.map(x=>x.name+' '+(x.note||'')).join(' ')).join(' ');
+function match(it,q){const words=q.toLowerCase().split(/\s+/).filter(Boolean);if(!words.length)return{score:1,hits:[]};
+ const title=(it.title+' '+it.summary+' '+srcText(it)).toLowerCase();const hits=[];let all=true;
+ for(const w of words){if(title.includes(w))continue;if(!it.search.some(s=>(s.label+' '+s.text).toLowerCase().includes(w)))all=false;}
+ if(!all)return null;
+ for(const s of it.search){const h=(s.label+' '+s.text).toLowerCase();if(words.every(w=>h.includes(w)||title.includes(w))&&words.some(w=>h.includes(w)))hits.push(s);}
+ return{score:(words.every(w=>it.title.toLowerCase().includes(w))?2:1)+hits.length/100,hits};}
+const BOOK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 015.5 4H11v16H5.5A1.5 1.5 0 014 18.5z"/><path d="M20 5.5A1.5 1.5 0 0018.5 4H13v16h5.5a1.5 1.5 0 001.5-1.5z"/></svg>';
+function thumb(i,href,q){const k='<span class="kd">'+esc(i.kind_label)+'</span>';
+ if(i.thumb)return'<a class="th" href="'+href+'" style="background:#073763" aria-label="Open '+esc(i.title)+'"><img src="'+esc(i.thumb)+'" alt="First slide of '+esc(i.title)+'" loading="lazy">'+k+'</a>';
+ const c=esc(i.color||'#073763');
+ return'<a class="th" href="'+href+'" style="background:linear-gradient(135deg,'+c+' 0%,#0049C7 58%,#6FB1FF 100%)" aria-label="Open '+esc(i.title)+'"><span class="c1"></span><span class="c2"></span><span class="tt">'+esc(i.cover_title||i.title)+'</span>'+k+'</a>';}
+function render(){const q=$('#q').value.trim();const items=DATA.items.filter(i=>KIND==='all'||i.kind===KIND);
+ const res=items.map(i=>({i,m:match(i,q)})).filter(x=>x.m).sort((a,b)=>b.m.score-a.m.score||b.i.modified-a.i.modified);
+ $('#list').innerHTML=res.map(({i,m})=>{const s=i.stats||{},href=i.open?esc(i.open):'#',n=srcN(i),sel=OPEN===i.id;
+  const st=(i.kind!=='deck'&&!i.error)?'':i.error?'<span class="pill bad">could not read</span>':s.errors?'<span class="pill bad">'+s.errors+' error'+(s.errors>1?'s':'')+'</span>':s.warnings?'<span class="pill warn">'+s.warnings+' warning'+(s.warnings>1?'s':'')+'</span>':'<span class="pill ok">Check clean</span>';
+  const shown=q?m.hits.slice(0,4):[];
+  return'<div class="row'+(sel?' sel':'')+'">'+thumb(i,href,q)
+  +'<div class="mid"><h2><a href="'+href+'">'+hl(i.title,q)+'</a></h2><div class="facts"><span>'+esc(i.summary)+'</span><span>Changed '+ago(i.modified)+'</span><code>'+esc(i.id)+'</code>'+st+(s.open_comments?'<span class="pill">'+s.open_comments+' open comment'+(s.open_comments>1?'s':'')+'</span>':'')+'</div>'+histLines(i)+(i.error?'<div class="err">'+esc(i.error)+'</div>':'')+'</div>'
+  +'<div class="acts"><button class="btn sec'+(sel&&MODE==='src'?' on':'')+'" data-src="'+esc(i.id)+'">'+BOOK+'Sources <i>'+n+'</i></button>'+(i.kind==='deck'&&i.history&&!EMBED?'<button class="btn sec'+(sel&&MODE==='hist'?' on':'')+'" data-hist="'+esc(i.id)+'">History <i>'+(i.history.versions||0)+'</i></button>':'')+'<a class="btn pri" href="'+href+'">Open</a></div>'
+  +(shown.length?'<ul class="hits">'+shown.map(h=>'<li><a href="'+href+'#'+h.anchor+'"><b>'+(h.anchor?'Page '+h.anchor+': ':'')+hl(h.label,q)+'</b><br><span>'+hl(snippet(h.text,q),q)+'</span></a></li>').join('')+(m.hits.length>4?'<li><span>and '+(m.hits.length-4)+' more slide(s)</span></li>':'')+'</ul>':'')+'</div>';}).join('')
+ +(res.length?'':'<div class="empty"><b>'+(q?'Nothing matches that search':(KIND==='all'?'Nothing here yet':'No '+(TYPES.find(t=>t[0]===KIND)||['','items'])[1].toLowerCase()+' yet'))+'</b><span>Anything you make with studio shows up here with the files, links and answers it was built from.</span></div>');
+ drawer();}
+const LAB={edit:'Edited text and layout',comment:'Comments',slides:'Changed slides',created:'Created',sources:'Updated sources',restore:'Went back to an earlier version','before-restore':'Saved before going back',baseline:'First saved version'};
+const VIA={agent:'Agent',person:'Person',system:'System'};
+const badge=v=>'<span class="badge '+esc(v)+'">'+esc(VIA[v]||v)+'</span>';
+const when=t=>new Date(t*1000).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function histLines(i){const h=i.history;if(!h||i.kind!=='deck')return'';const L=[];
+ L.push(h.created?'<span>Created by <b>'+esc(h.created.actor)+'</b> '+badge(h.created.via)+' '+esc(when(h.created.ts))+'</span>':'<span>Creator not recorded</span>');
+ if(h.last)L.push('<span>Last change <b>'+esc(h.last.actor)+'</b> '+badge(h.last.via)+' '+esc(ago(h.last.ts))+': '+esc(h.last.detail||LAB[h.last.action]||h.last.action)+'</span>');
+ return'<div class="facts hl">'+L.join('')+'</div>';}
+function meBar(){const m=DATA&&DATA.me;if(!m||m.via==='local'){$('#me').innerHTML='';return;}
+ $('#me').innerHTML='<span>Signed in as <b>'+esc(m.email)+'</b> &middot; '+esc(m.role)+'</span>'+(m.manage?'<button class="btn sec" data-users>People</button>':'');}
+function histDrawer(d,it){const h=HIST[it.id];
+ d.innerHTML='<div class="dh"><div><span class="e">History</span><h2>'+esc(it.title)+'</h2><p>Every change, who made it and when. Pick a version to go back to it.</p></div><button data-close aria-label="Close history">&times;</button></div>'
+ +(MSG?'<div class="'+(/^Went|^Back/.test(MSG)?'ok2':'err2')+'">'+esc(MSG)+'</div>':'')
+ +(!h?'<div class="note">Loading&hellip;</div>':h.entries.map((e,ix)=>'<div class="ver"><div class="t"><div class="w"><b>'+esc(LAB[e.action]||e.action)+'</b>'+badge(e.via)+'</div><span>'+esc(e.actor)+' &middot; '+esc(when(e.ts))+(e.n>1?' &middot; '+e.n+' saves':'')+'</span>'+(e.detail&&e.detail!==LAB[e.action]?'<span>'+esc(e.detail)+'</span>':'')+'</div>'
+   +(h.can_restore&&e.snap&&ix>0&&e.action!=='comment'?'<button class="btn sec" data-restore="'+esc(e.id)+'">Go back to this</button>':(ix===0&&e.snap?'<span class="badge">Current</span>':''))+'</div>').join(''))
+ +'<span class="foot">Going back saves the current state first, so it can be undone. Comments are not part of a version. The last 80 versions are kept.</span>';}
+function usersDrawer(d){const decks=DATA.items.filter(i=>i.kind==='deck');
+ d.innerHTML='<div class="dh"><div><span class="e">People</span><h2>Who can do what</h2><p>Everyone signs in through Cloudflare. This decides what they can do once in. Viewers read, commenters also comment, editors also change decks, admins also manage people.</p></div><button data-close aria-label="Close people">&times;</button></div>'
+ +(MSG?'<div class="err2">'+esc(MSG)+'</div>':'')
+ +(!USERS?'<div class="note">Loading&hellip;</div>':USERS.users.map(u=>'<div class="usr" data-email="'+esc(u.email)+'"><div class="r"><b>'+esc(u.email)+'</b><select data-role aria-label="Role of '+esc(u.email)+'">'+USERS.roles.map(r=>'<option'+(r===u.role?' selected':'')+'>'+r+'</option>').join('')+'</select>'+(u.bootstrap?'<span class="badge">set in server settings</span>':'<button class="btn sec" data-remove style="height:36px;font-size:14px;padding:0 12px">Remove</button>')+'</div>'
+   +(u.role!=='admin'&&decks.length?'<details><summary>Different access for particular decks'+(Object.keys(u.decks||{}).length?' ('+Object.keys(u.decks).length+')':'')+'</summary>'+decks.map(k=>'<div class="dk"><span>'+esc(k.title)+'</span><select data-deck="'+esc(k.id)+'" aria-label="Access to '+esc(k.id)+'"><option value="">same as above</option>'+['none'].concat(USERS.roles.filter(r=>r!=='admin')).map(r=>'<option'+((u.decks||{})[k.id]===r?' selected':'')+'>'+r+'</option>').join('')+'</select></div>').join('')+'</details>':'')+'</div>').join(''))
+ +'<div class="add"><input type="email" id="newemail" placeholder="email@example.com" aria-label="Email to add"><select id="newrole">'+(USERS?USERS.roles:['viewer']).map(r=>'<option'+(r==='viewer'?' selected':'')+'>'+r+'</option>').join('')+'</select><button class="btn pri" data-add style="height:38px">Add person</button></div>'
+ +'<span class="foot">Add the same email to the Cloudflare Access People policy, or they will not get past the login.</span>';}
+async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let j={};try{j=await r.json();}catch(e){}if(!r.ok)throw new Error(j.error||('Failed ('+r.status+')'));return j;}
+async function loadUsers(){try{USERS=await (await fetch('api/users',{cache:'no-store'})).json();}catch(e){MSG='Could not load people';}drawer();}
+async function loadHist(id){try{HIST[id]=await (await fetch('api/history/'+encodeURIComponent(id),{cache:'no-store'})).json();}catch(e){MSG='Could not load history';}drawer();}
+function usersSave(email){const row=document.querySelector('.usr[data-email="'+CSS.escape(email)+'"]');const decks={};row.querySelectorAll('[data-deck]').forEach(x=>{if(x.value)decks[x.dataset.deck]=x.value;});
+ post('api/users',{email,role:row.querySelector('[data-role]').value,decks}).then(j=>{USERS.users=j.users;MSG='';drawer();}).catch(e=>{MSG=e.message;loadUsers();});}
+function drawer(){const d=$('#drawer');if(MODE==='users'&&OPEN==='__users'){d.hidden=false;usersDrawer(d);return;}const it=DATA.items.find(x=>x.id===OPEN);if(!it){d.hidden=true;return;}if(MODE==='hist'){d.hidden=false;histDrawer(d,it);return;}
+ const g=srcOf(it),n=srcN(it);d.hidden=false;
+ d.innerHTML='<div class="dh"><div><span class="e">Sources and context</span><h2>'+esc(it.title)+'</h2><p>'+(n?n+' sources in '+g.length+' groups. Nothing outside this list was used.':'No sources recorded')+'</p></div><button data-close aria-label="Close sources">&times;</button></div>'
+ +(n?'':'<div class="note">'+(it.sources?'This item has an empty sources list.':'No sources are recorded for this item. Add a <code>sources.json</code> file in its folder to list them here.')+'</div>')
+ +g.map(x=>'<section class="grp"><div class="gh"><b>'+esc(x.name)+'</b><span>'+x.items.length+'</span></div>'+x.items.map(s=>'<div class="src"><span class="g">'+esc(s.tag||'')+'</span><div class="t"><b>'+esc(s.name)+'</b><span>'+esc(s.note||'')+'</span></div>'+(s.href?'<a href="'+esc(s.href)+'" target="_blank" rel="noopener">View</a>':'')+'</div>').join('')+'</section>').join('')
+ +'<div class="df">'+(n?'<button class="btn sec" data-copy>Copy as a list</button>':'')+'</div><span class="foot">The list is the whole record. Nothing outside it was used to make this.</span>';}
+function chips(){const c=k=>k==='all'?DATA.items.length:DATA.items.filter(i=>i.kind===k).length;
+ $('#chips').innerHTML=[['all','All']].concat(TYPES).map(([k,l])=>'<button class="chip'+(k===KIND?' on':'')+'" data-k="'+k+'">'+l+'<i>'+c(k)+'</i></button>').join('');}
+document.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){KIND=b.dataset.k;chips();render();return;}
+ const s=e.target.closest('[data-src]');if(s){const same=OPEN===s.dataset.src&&MODE==='src';MODE='src';MSG='';OPEN=same?'':s.dataset.src;render();return;}
+ const hb=e.target.closest('[data-hist]');if(hb){const same=OPEN===hb.dataset.hist&&MODE==='hist';MODE='hist';MSG='';OPEN=same?'':hb.dataset.hist;render();if(OPEN)loadHist(OPEN);return;}
+ if(e.target.closest('[data-users]')){const same=OPEN==='__users';MODE='users';MSG='';OPEN=same?'':'__users';if(same){render();}else{USERS=null;render();loadUsers();}return;}
+ const rs=e.target.closest('[data-restore]');if(rs){if(!confirm('Go back to this version? The current state is saved first, so you can undo this.'))return;
+  post(encodeURIComponent(OPEN)+'/restore',{id:rs.dataset.restore}).then(async()=>{MSG='Went back to that version. The deck has been rebuilt.';DATA=await (await fetch('api/library',{cache:'no-store'})).json();meBar();render();loadHist(OPEN);}).catch(x=>{MSG=x.message;drawer();});return;}
+ const rm=e.target.closest('[data-remove]');if(rm){const em=rm.closest('.usr').dataset.email;if(!confirm('Remove '+em+'? They will no longer be able to open anything.'))return;post('api/users',{remove:em}).then(j=>{USERS.users=j.users;MSG='';drawer();}).catch(x=>{MSG=x.message;drawer();});return;}
+ if(e.target.closest('[data-add]')){const em=$('#newemail').value.trim();post('api/users',{email:em,role:$('#newrole').value}).then(j=>{USERS.users=j.users;MSG='';drawer();}).catch(x=>{MSG=x.message;drawer();});return;}
+ if(e.target.closest('[data-close]')){OPEN='';MSG='';render();return;}
+ if(e.target.closest('[data-copy]')){const it=DATA.items.find(x=>x.id===OPEN);const t=srcOf(it).map(g=>g.name+'\n'+g.items.map(x=>'- '+x.name+(x.note?': '+x.note:'')).join('\n')).join('\n\n');try{navigator.clipboard.writeText(t);const bt=e.target.closest('[data-copy]');bt.textContent='Copied';setTimeout(()=>{bt.textContent='Copy as a list';},1500);}catch(x){}}});
+$('#q').addEventListener('input',render);
+document.addEventListener('change',e=>{const r=e.target.closest('[data-role],[data-deck]');if(r){const u=r.closest('.usr');if(u)usersSave(u.dataset.email);}});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==$('#q')){e.preventDefault();$('#q').focus();}else if(e.key==='Escape'&&OPEN){OPEN='';MSG='';render();}});
+(async()=>{DATA=EMBED||await (await fetch('api/library',{cache:'no-store'})).json();chips();meBar();render();})().catch(e=>{$('#list').innerHTML='<div class="empty"><b>Could not load the library</b><span>'+esc(e)+'</span></div>';});
+</script></body></html>

@@ -1,0 +1,18 @@
+{
+ "people": "<circle cx=\"24\" cy=\"15\" r=\"8\"/><path d=\"M7 43c0-10 7-16 17-16s17 6 17 16z\"/>",
+ "doc": "<path d=\"M11 3h19l9 9v33H11z\"/><rect x=\"16\" y=\"22\" width=\"17\" height=\"3\" fill=\"#fff\"/><rect x=\"16\" y=\"29\" width=\"17\" height=\"3\" fill=\"#fff\"/><rect x=\"16\" y=\"36\" width=\"11\" height=\"3\" fill=\"#fff\"/>",
+ "cloud": "<path d=\"M13 37a9 9 0 0 1 0-18 12 12 0 0 1 23 3 8 8 0 0 1-2 15z\"/>",
+ "shield": "<path d=\"M24 3l17 6v13c0 11-7 18-17 23C14 40 7 33 7 22V9z\"/><path d=\"M15 23l6 6 12-12\" stroke=\"#fff\" stroke-width=\"4\" fill=\"none\"/>",
+ "bolt": "<path d=\"M28 2L9 27h12l-3 19 21-27H26z\"/>",
+ "target": "<circle cx=\"24\" cy=\"24\" r=\"19\" fill=\"none\" stroke=\"NAVY\" stroke-width=\"4\"/><circle cx=\"24\" cy=\"24\" r=\"11\" fill=\"none\" stroke=\"NAVY\" stroke-width=\"4\"/><circle cx=\"24\" cy=\"24\" r=\"4\"/>",
+ "star": "<polygon points=\"24,3 30,17 45,18 34,28 37,44 24,36 11,44 14,28 3,18 18,17\"/>",
+ "globe": "<circle cx=\"24\" cy=\"24\" r=\"19\" fill=\"none\" stroke=\"NAVY\" stroke-width=\"4\"/><ellipse cx=\"24\" cy=\"24\" rx=\"8\" ry=\"19\" fill=\"none\" stroke=\"NAVY\" stroke-width=\"3\"/><line x1=\"5\" y1=\"24\" x2=\"43\" y2=\"24\" stroke=\"NAVY\" stroke-width=\"3\"/>",
+ "chart": "<rect x=\"6\" y=\"26\" width=\"10\" height=\"16\"/><rect x=\"19\" y=\"16\" width=\"10\" height=\"26\"/><rect x=\"32\" y=\"5\" width=\"10\" height=\"37\"/>",
+ "mic": "<rect x=\"17\" y=\"3\" width=\"14\" height=\"25\" rx=\"7\"/><path d=\"M9 22a15 15 0 0 0 30 0\" fill=\"none\" stroke=\"NAVY\" stroke-width=\"4\"/><rect x=\"22\" y=\"36\" width=\"4\" height=\"9\"/>",
+ "pin": "<path d=\"M24 3a14 14 0 0 0-14 14c0 11 14 28 14 28s14-17 14-28A14 14 0 0 0 24 3z\"/><circle cx=\"24\" cy=\"17\" r=\"5\" fill=\"#fff\"/>",
+ "cal": "<rect x=\"5\" y=\"9\" width=\"38\" height=\"34\" rx=\"4\"/><rect x=\"5\" y=\"9\" width=\"38\" height=\"10\" fill=\"#4a77b0\"/><rect x=\"12\" y=\"26\" width=\"7\" height=\"6\" fill=\"#fff\"/><rect x=\"21\" y=\"26\" width=\"7\" height=\"6\" fill=\"#fff\"/><rect x=\"30\" y=\"26\" width=\"7\" height=\"6\" fill=\"#fff\"/>",
+ "coin": "<circle cx=\"24\" cy=\"24\" r=\"20\"/><text x=\"24\" y=\"32\" text-anchor=\"middle\" font-size=\"24\" font-weight=\"700\" fill=\"#fff\" font-family=\"Arial\">$</text>",
+ "cap": "<path d=\"M2 18L24 7l22 11-22 11z\"/><path d=\"M11 25v10c0 4 7 7 13 7s13-3 13-7V25l-13 6z\"/>",
+ "rocket": "<path d=\"M24 3c8 6 11 16 8 28H16C13 19 16 9 24 3z\"/><circle cx=\"24\" cy=\"17\" r=\"4\" fill=\"#fff\"/><path d=\"M16 31l-8 10 10-3zm16 0l8 10-10-3z\"/>",
+ "eye": "<path d=\"M2 24C8 14 16 9 24 9s16 5 22 15c-6 10-14 15-22 15S8 34 2 24z\"/><circle cx=\"24\" cy=\"24\" r=\"7\" fill=\"#fff\"/><circle cx=\"24\" cy=\"24\" r=\"3.5\"/>"
+}

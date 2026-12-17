@@ -1,0 +1,315 @@
+"""Serve a deck folder and save edits.json and comments.json from the browser."""
+import http.server
+import json
+import os
+import threading
+
+from . import history as Hist
+from .security import LOCAL, same_origin
+
+
+_LOCK = threading.Lock()
+
+
+def make_handler(root, overrides=None, quiet=False, library=False, guard=None, mcp_server=None):
+    overrides = overrides or {}
+
+    class H(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a, **k):
+            super().__init__(*a, directory=root, **k)
+
+        def _deny(self, code, why):
+            body = json.dumps({"error": why}).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _who(self):
+            return getattr(self, "ident", None) or LOCAL
+
+        def _allow(self, deck, need, what=""):
+            """Without a guard (local use) everything is allowed. With one, the person's role for this deck must reach `need`."""
+            if not guard:
+                return True
+            ident = self._who()
+            if ident.level(deck) >= need:
+                return True
+            guard.audit(ident, "blocked", f"{deck}: {what}", False, f"needs {['', 'viewer', 'commenter', 'editor', 'admin'][need]}")
+            self._deny(403, "your role does not allow that")
+            return False
+
+        def _json(self, obj, code=200):
+            body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _me(self, deck=None):
+            i = self._who()
+            return {"email": i.email or i.actor, "role": ["none", "viewer", "commenter", "editor", "admin"][i.level(deck)] if deck else i.role, "admin": i.level() >= 4, "manage": bool(guard) and i.level() >= 4, "via": i.via}
+
+        def _gate(self, write=False, mcp=False):
+            """With a guard, every request needs an identity (except /health). Returns the identity or None after answering."""
+            self.ident = None
+            if not guard:
+                return True
+            if self.path.split("?")[0] in ("/health",):
+                return True
+            ip = self.headers.get("CF-Connecting-IP") or self.client_address[0]
+            ident, err = guard.authenticate(self.headers, mcp=mcp, client_ip=ip)
+            if not ident:
+                self._deny(*err)
+                return None
+            if write and not same_origin(self.headers):
+                guard.audit(ident, "blocked", self.path, False, "cross-site request")
+                self._deny(403, "cross-site request refused")
+                return None
+            if write and not ident.can_write:
+                guard.audit(ident, "blocked", self.path, False, "read-only")
+                self._deny(403, "this credential is read-only")
+                return None
+            self.ident = ident
+            return ident
+
+        def do_HEAD(self):
+            if self.path.split("?")[0] == "/health":
+                self.send_response(200)
+                self.end_headers()
+                return
+            if self._gate():
+                super().do_HEAD()
+
+        def do_GET(self):
+            path = self.path.split("?")[0]
+            if path == "/health":
+                body = b'{"ok":true}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if not self._gate():
+                return
+            segs = [x for x in path.split("/") if x]
+            if any(x.startswith(".") for x in segs):  # .history, .studio and the like are never served
+                return self._deny(404, "not found")
+            if library and guard and segs and segs[0] != "api" and segs[0] not in ("studio.html", "index.html") and not self._allow(segs[0], 1, "view"):
+                return
+            if library and path == "/api/me":
+                q = self.path.split("?", 1)[1] if "?" in self.path else ""
+                from urllib.parse import parse_qs
+                dk = (parse_qs(q).get("deck") or [None])[0]
+                return self._json(self._me(dk if dk and not dk.startswith(".") else None))
+            if library and path == "/api/users":
+                if not self._allow(None, 4, "users"):
+                    return
+                return self._json({"users": guard.users.listing() if guard else [], "roles": ["viewer", "commenter", "editor", "admin"]})
+            if library and path.startswith("/api/history/") and len(segs) == 3 and not segs[2].startswith("."):
+                if not self._allow(segs[2], 1, "history"):
+                    return
+                folder = os.path.join(root, segs[2])
+                if not os.path.isfile(os.path.join(folder, "deck.json")):
+                    return self._deny(404, "no such deck")
+                Hist.ensure_baseline(folder)
+                return self._json({"deck": segs[2], "entries": Hist.listing(folder), "can_restore": (not guard) or self._who().level(segs[2]) >= 3})
+            ctype = "text/html; charset=utf-8"
+            body = overrides.get(path)
+            if body is None and library and path in ("/", "/index.html", "/studio.html"):
+                from . import library as L
+                body = L.page_html().encode("utf-8")
+            elif body is None and library and path == "/api/library":
+                from . import library as L
+                data = L.scan(root)
+                if guard:
+                    me = self._who()
+                    data["items"] = [i for i in data["items"] if me.level(i["id"]) >= 1]
+                data["me"] = self._me()
+                body, ctype = json.dumps(data).encode("utf-8"), "application/json"
+            if body is None:
+                return super().do_GET()
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            if not quiet:
+                super().log_message(*a)
+
+        def do_PUT(self):
+            if not self._gate(write=True):
+                return
+            name = self.path.split("?")[0]
+            parts = name.strip("/").split("/")
+            if library:  # /<deck>/edits.json, only inside a folder that holds a deck.json
+                ok = (len(parts) == 2 and parts[1] in ("edits.json", "comments.json") and not parts[0].startswith(".")
+                      and os.path.isfile(os.path.join(root, parts[0], "deck.json")))
+            else:
+                ok = name in ("/edits.json", "/comments.json")
+            if not ok:
+                self.send_error(403)
+                return
+            if library and not self._allow(parts[0], 3 if parts[1] == "edits.json" else 2, "save " + parts[1]):
+                return
+            raw = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            try:
+                json.loads(raw)
+            except ValueError:
+                self.send_error(400)
+                return
+            dest = os.path.join(root, *parts)
+            with open(dest + ".tmp", "wb") as f:
+                f.write(raw)
+            os.replace(dest + ".tmp", dest)
+            if guard:
+                guard.audit(self.ident, "save", "/".join(parts))
+            if library:
+                who = self._who()
+                Hist.ensure_baseline(os.path.join(root, parts[0]))
+                if parts[1] == "edits.json":
+                    Hist.record(os.path.join(root, parts[0]), who.actor, who.kind, "edit", "Edited text and layout", merge=True)
+                else:
+                    Hist.record(os.path.join(root, parts[0]), who.actor, who.kind, "comment", "Comments", snap=False, merge=True)
+            self.send_response(204)
+            self.end_headers()
+
+        def do_POST(self):
+            """POST apply-ops: change the slide structure in deck.json, rebuild, answer with the new slide order."""
+            if mcp_server is not None and self.path.split("?")[0] == "/mcp":
+                return self._mcp()
+            if not self._gate(write=True):
+                return
+            parts = self.path.split("?")[0].strip("/").split("/")
+            if library and parts == ["api", "users"]:
+                return self._users_post()
+            if library and len(parts) == 2 and parts[1] == "restore" and not parts[0].startswith("."):
+                return self._restore(parts[0])
+            if library:
+                folder = os.path.join(root, parts[0]) if len(parts) == 2 and parts[1] == "apply-ops" and not parts[0].startswith(".") else None
+            else:
+                folder = root if parts == ["apply-ops"] else None
+            if not folder or not os.path.isfile(os.path.join(folder, "deck.json")):
+                self.send_error(403)
+                return
+            if library and not self._allow(parts[0], 3, "change slides"):
+                return
+            try:
+                ops = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))["ops"]
+                from . import structure
+                with _LOCK:
+                    Hist.ensure_baseline(folder)
+                    out, code = structure.apply(folder, ops), 200
+                    who = self._who()
+                    Hist.record(folder, who.actor, who.kind, "slides", ", ".join(sorted({str(o.get("op")) for o in ops})) + " slides")
+            except Exception as e:  # noqa: BLE001
+                out, code = {"error": str(e).strip("'") or type(e).__name__}, 409
+            if guard:
+                guard.audit(self.ident, "slides", parts[0] if library else "", code == 200, "" if code == 200 else out.get("error", ""))
+            body = json.dumps(out).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _users_post(self):
+            if not self._allow(None, 4, "manage people"):
+                return
+            try:
+                b = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                if b.get("remove"):
+                    guard.users.remove(b["remove"])
+                    guard.audit(self.ident, "user-removed", b["remove"])
+                else:
+                    guard.users.set(b.get("email"), b.get("role"), b.get("decks"), by=self._who().actor)
+                    guard.audit(self.ident, "user-set", str(b.get("email")), True, str(b.get("role")))
+            except (ValueError, KeyError) as e:
+                return self._json({"error": str(e).strip("'")}, 400)
+            self._json({"users": guard.users.listing()})
+
+        def _restore(self, deck):
+            if not self._allow(deck, 3, "restore"):
+                return
+            folder = os.path.join(root, deck)
+            if not os.path.isfile(os.path.join(folder, "deck.json")):
+                return self._deny(404, "no such deck")
+            try:
+                eid = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))["id"]
+                who = self._who()
+                with _LOCK:
+                    out = Hist.restore(folder, eid, who.actor, who.kind)
+            except (ValueError, KeyError) as e:
+                return self._json({"error": str(e).strip("'")}, 409)
+            if guard:
+                guard.audit(self.ident, "restore", deck, True, eid)
+            self._json(out)
+
+        def _mcp(self):
+            ident = self._gate(mcp=True) if guard else None
+            if guard and not ident:
+                return
+            n = int(self.headers.get("Content-Length", 0))
+            if n > 8_000_000:
+                return self._deny(413, "too large")
+            try:
+                msg = json.loads(self.rfile.read(n))
+            except ValueError:
+                return self._deny(400, "parse error")
+            msgs = msg if isinstance(msg, list) else [msg]
+            out = [r for r in (mcp_server.handle(m, ident) for m in msgs) if r is not None]
+            if not out:
+                self.send_response(202)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            body = json.dumps(out if isinstance(msg, list) else out[0], ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def end_headers(self):
+            self.send_header("Cache-Control", "no-store")
+            if guard:
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.send_header("X-Frame-Options", "DENY")
+            super().end_headers()
+    return H
+
+
+def serve(root, port=None, open_browser=False):
+    """Serve one deck or a folder of decks. With no port, use 8765 or the next free one."""
+    import socket
+    import webbrowser
+    root = os.path.abspath(root)
+    explicit = port is not None
+    port = port or 8765
+
+    def free(p):
+        with socket.socket() as s:
+            return s.connect_ex(("127.0.0.1", p)) != 0
+
+    if not free(port):
+        if explicit:
+            print(f"error: port {port} is already in use; pick another with --port")
+            return
+        while not free(port):
+            port += 1
+    is_deck = os.path.isfile(os.path.join(root, "deck.json"))
+    url = f"http://localhost:{port}/" + ("deck.html" if is_deck else "")
+    print(f"{'Deck' if is_deck else 'Library'}: {url}   (Ctrl+C to stop)")
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), make_handler(root, library=not is_deck))
+    if open_browser:
+        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass

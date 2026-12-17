@@ -1,0 +1,21 @@
+# Alternative to Docker: run studio host directly on the VPS under systemd.
+# Install: copy to /etc/systemd/system/studio.service, set the two values, then
+#   sudo systemctl daemon-reload && sudo systemctl enable --now studio
+[Unit]
+Description=studio host (behind Cloudflare Tunnel)
+After=network-online.target
+
+[Service]
+User=studio
+Environment=STUDIO_CF_TEAM=myteam
+Environment=STUDIO_CF_AUD=paste-the-application-aud-tag
+ExecStart=/opt/studio/venv/bin/studio host --workspace /srv/studio --port 8780
+Restart=on-failure
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/srv/studio
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

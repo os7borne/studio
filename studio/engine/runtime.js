@@ -1,0 +1,393 @@
+if(/[?&]thumb\b/.test(location.search))document.documentElement.classList.add('thumb');
+
+const slides=[...document.querySelectorAll('.slide')];
+let i=0;
+let CTXW=0;
+function fit(){const w=innerWidth-CTXW,s=Math.min(w/1440,innerHeight/810),st=document.getElementById('stage');st.style.left=(w/2)+'px';st.style.transform='translate(-50%,-50%) scale('+s+')';const t=document.querySelector('.edtb');if(t)t.style.left=(w/2)+'px';}
+function show0(n){i=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,k)=>s.classList.toggle('on',k===i));location.hash='#'+(i+1);if(typeof pbUpdate==='function')pbUpdate();if(typeof repin==='function')repin();}
+addEventListener('resize',fit);addEventListener('hashchange',()=>{const n=(parseInt(location.hash.slice(1))||1)-1;if(n!==i)show(n);});
+addEventListener('keydown',e=>{
+ if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();show(i+1);}
+ else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();show(i-1);}
+ else if(e.key==='Home')show(0);else if(e.key==='End')show(slides.length-1);
+ else if(e.key==='f'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+});
+document.getElementById('stage').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){e.stopPropagation();const v=g.dataset.go;if(v==='+1')show(i+1);else if(v==='-1')show(i-1);else show(parseInt(v)-1);return;}const r=e.currentTarget.getBoundingClientRect();show(e.clientX<r.left+r.width*0.2?i-1:i+1);});
+
+/* ---- inline text editing, saved to edits.json (via serve.py) with a browser fallback ---- */
+VIZ.renderAll();
+const INLINE=new Set(['B','I','EM','STRONG','BR','SPAN','A','SUP','SUB','U']);
+const EDS=[];const ORIG={};let editing=false;const EDITS={};const ORIGM={};
+const isMed=k=>/:[mv]\d+$/.test(k);const mt=el=>el.dataset.el?(el.closest('.ic')||el):el;const keyOf=el=>el.dataset.ed||el.dataset.el;
+const byKey=k=>{const e=document.querySelector('[data-ed="'+k+'"],[data-el="'+k+'"]');return e?mt(e):null;};
+const medSig=el=>el.classList.contains('viz')?el.dataset.spec:el.tagName==='IMG'?(el.getAttribute('src')||''):('svg'+el.innerHTML.length);
+function getScale(t){const v=parseFloat(t.style.scale);return v>0?v:1;}
+function setScale(t,s){t.style.scale=String(Math.round(s*1000)/1000);t.style.transformOrigin='0 0';}
+slides.forEach((sl,si)=>{let n=0;const sid=sl.dataset.sid||String(si);sl.querySelectorAll('*').forEach(el=>{
+ if(el.closest('svg,.pn,.footer'))return;
+ if(el.parentElement&&el.parentElement.closest('[data-ed]'))return;
+ const hasText=[...el.childNodes].some(c=>c.nodeType===3&&c.textContent.trim());
+ if(!hasText)return;
+ if([...el.children].some(c=>!INLINE.has(c.tagName)))return;
+ const k=sid+':'+(n++);el.dataset.ed=k;ORIG[k]=el.innerHTML;EDS.push(el);});
+ let mi=0,vi=0;sl.querySelectorAll('img,svg,.viz').forEach(el=>{const vz=el.closest('.viz');if((el.parentElement&&el.parentElement.closest('svg'))||el.closest('[data-ed]')||(vz&&vz!==el))return;el.dataset.el=sid+(el.classList.contains('viz')?':v'+(vi++):':m'+(mi++));ORIGM[el.dataset.el]=medSig(el);});});
+const tb=document.createElement('div');tb.className='edtb';
+const IC={ed:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',cm:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',pl:'<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>',sv:'<svg viewBox="0 0 24 24"><path d="M5 4h12l2 2v14H5zM8 4v5h7V4M8 20v-6h8v6"/></svg>',rs:'<svg viewBox="0 0 24 24"><path d="M4 9h10a5 5 0 010 10H8M4 9l4-4M4 9l4 4"/></svg>',sl:'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',ct:'<svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 015.5 4H11v16H5.5A1.5 1.5 0 014 18.5zM20 5.5A1.5 1.5 0 0018.5 4H13v16h5.5a1.5 1.5 0 001.5-1.5z"/></svg>'};
+const BACK=!VIEW_ONLY&&/^\/[^\/]+\/(deck\.html)?$/.test(location.pathname)?'<a class="bk" href="/" title="Back to the studio library"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Studio</a><i class="sep"></i>':'';
+tb.innerHTML=BACK+'<span id="edst"></span><button id="edsave" style="display:none" title="Save changes (Cmd+S)">'+IC.sv+'Save</button><button id="edundo" style="display:none" title="Bring back the last deleted text box">'+IC.rs+'Undo delete</button><button id="edreset" style="display:none" title="Discard all saved text edits">'+IC.rs+'Reset edits</button><button id="dlbtn" style="display:none" title="Download your edits and comments as one file">Download changes</button><button id="imbtn" style="display:none" title="Load a changes file">Import changes</button><i class="sep"></i><button id="edbtn" title="Edit text, move and resize (E)">'+IC.ed+'Edit</button><button id="cmbtn" title="Add comments (C)">'+IC.cm+'Comment</button><button id="slbtn" title="Reorder, duplicate, delete and add slides">'+IC.sl+'Slides</button>'+(typeof SOURCES!=='undefined'&&SOURCES&&!VIEW_ONLY?'<button id="ctbtn" title="Everything this deck was built from">'+IC.ct+'Context</button>':'')+'<i class="sep"></i><button id="pmbtn" title="Switch to presentation mode (M)">'+IC.pl+'Present</button>';
+document.body.appendChild(tb);
+const st=t=>{document.getElementById('edst').textContent=t||'';};
+let saveT=null,serverOK=false;
+/* Storage adapter. Default: the studio server (GET and PUT next to the page). A host can define window.DECK_STORE = {load(name)->Promise<json>, save(name, text)->Promise} before this script to store edits and comments elsewhere. */
+const SK=location.pathname.replace(/[^\w]+/g,'_');
+const store=window.DECK_STORE||{load:n=>fetch(n+'?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json();}),save:(n,b)=>fetch(n,{method:'PUT',headers:{'Content-Type':'application/json'},body:b}).then(r=>{if(!r.ok)throw 0;})};
+function showXfer(){['dlbtn','imbtn'].forEach(id=>{const b=document.getElementById(id);if(b)b.style.display='';});}
+function persist(){
+ const body=JSON.stringify(EDITS,null,1);
+ try{localStorage.setItem('deck_edits'+SK,body);}catch(e){}
+ {
+  store.save('edits.json',body)
+   .then(()=>{serverOK=true;st('Saved to edits.json');})
+   .catch(()=>{showXfer();st('Saved in this browser only. Use Download changes to keep a copy');});
+ }
+}
+function setW(el,w){el.style.width=w+'px';el.style.maxWidth='none';if(el.parentElement&&/flex/.test(getComputedStyle(el.parentElement).display))el.style.flex='none';}
+function clrW(el){el.style.scale='';el.style.transformOrigin='';el.style.width='';el.style.maxWidth='';el.style.flex='';el.style.translate='';if(el.dataset.zp){if(el.dataset.zp==='2')el.style.position='';el.style.zIndex='';delete el.dataset.zp;}}
+function getPos(el){const m=(el.style.translate||'').match(/(-?[\d.]+)px\s+(-?[\d.]+)px/);return m?[parseFloat(m[1]),parseFloat(m[2])]:[0,0];}
+function setPos(el,x,y){el.style.translate=x+'px '+y+'px';if(!el.dataset.zp){el.dataset.zp='1';if(getComputedStyle(el).position==='static'){el.style.position='relative';el.dataset.zp='2';}el.style.zIndex='6';}}
+function applyEdits(){Object.keys(EDITS).forEach(k=>{if(isMed(k)){const t=byKey(k);if(t&&EDITS[k].o===ORIGM[k]){if(EDITS[k].s)setScale(t,EDITS[k].s);if(EDITS[k].x||EDITS[k].y)setPos(t,EDITS[k].x||0,EDITS[k].y||0);if(EDITS[k].d){t.dataset.spec=JSON.stringify(EDITS[k].d);VIZ.draw(t);}if(EDITS[k].del){t.style.display='none';t.dataset.del='1';}}return;}const el=document.querySelector('[data-ed="'+k+'"]');if(el&&EDITS[k].o===ORIG[k]){if(EDITS[k].h!==undefined)el.innerHTML=EDITS[k].h;if(EDITS[k].w)setW(el,EDITS[k].w);if(EDITS[k].x||EDITS[k].y)setPos(el,EDITS[k].x||0,EDITS[k].y||0);if(EDITS[k].del){el.style.display='none';el.dataset.del='1';}}});
+ document.getElementById('edreset').style.display=Object.keys(EDITS).length?'':'none';}
+function loadEdits(){
+ const fromLS=()=>{try{return JSON.parse(localStorage.getItem('deck_edits'+SK)||'{}');}catch(e){return {};}};
+ if(VIEW_ONLY&&BAKED){Object.assign(EDITS,BAKED.edits||{});applyEdits();return;}
+ store.load('edits.json').then(j=>{serverOK=true;Object.assign(EDITS,j);}).catch(()=>{Object.assign(EDITS,BAKED?BAKED.edits||{}:{},fromLS());if(location.protocol==='file:')showXfer();}).finally(applyEdits);
+}
+function setEditing(v){if(v&&window.RLV<3)return;if(v&&commenting)setCommenting(false);editing=v;document.body.classList.toggle('editing',v);if(!v){rzHide();}document.getElementById('edbtn').classList.toggle('on',v);
+ EDS.forEach(el=>{if(v)el.setAttribute('contenteditable','true');else el.removeAttribute('contenteditable');});
+ if(!v&&document.activeElement)document.activeElement.blur();
+ st(v?'Editing. Esc to finish':'');}
+document.getElementById('edbtn').addEventListener('click',e=>{e.stopPropagation();setEditing(!editing);});
+document.getElementById('edreset').addEventListener('click',e=>{e.stopPropagation();if(!confirm('Discard all saved edits and restore the original slides?'))return;
+ Object.keys(EDITS).forEach(k=>{if(isMed(k)){const t=byKey(k);if(t){clrW(t);t.style.display='';delete t.dataset.del;if(t.classList.contains('viz')){t.dataset.spec=ORIGM[k];VIZ.draw(t);}}delete EDITS[k];return;}const el=document.querySelector('[data-ed="'+k+'"]');if(el){el.innerHTML=ORIG[k];clrW(el);el.style.display='';delete el.dataset.del;}delete EDITS[k];});DIRTY.clear();DELSTACK.length=0;persist();refresh();});
+
+const rzh=document.createElement('div');rzh.className='rzknob';rzh.title='Drag to change width';document.body.appendChild(rzh);
+const ICM={mv:'<svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>',cm:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',dl:'<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg>',tb:'<svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 10h16M4 15h16M10 5v14"/></svg>'};
+const mvh=document.createElement('div');mvh.className='etb';
+mvh.innerHTML='<button class="mvb" title="Drag to move">'+ICM.mv+'</button><button class="datab" title="Edit chart data" style="display:none">'+ICM.tb+'</button><button class="cmtb" title="Comment on this box">'+ICM.cm+'</button><button class="dlb" title="Delete (Del)">'+ICM.dl+'</button>';
+document.body.appendChild(mvh);let mvDrag=null,hotEl=null;
+const mvb=mvh.querySelector('.mvb'),cmtb=mvh.querySelector('.cmtb'),delh=mvh.querySelector('.dlb'),datab=mvh.querySelector('.datab');
+function rzHide(){vzClose();rzh.style.display='none';mvh.style.display='none';if(hotEl){hotEl.classList.remove('edhot');hotEl=null;}}
+const DELSTACK=[];
+const SNAP=8;
+function slideScale(el){return el.closest('.slide').getBoundingClientRect().width/1440;}
+function snapTargets(el){const sl=el.closest('.slide');const sr=sl.getBoundingClientRect();const sc=sr.width/1440;
+ const tt=sl.querySelector('.title');const M=tt?Math.max(10,Math.round((tt.getBoundingClientRect().left-sr.left)/sc)):30;
+ const tx=[M,720,1440-M],ty=[M,405,810-M];
+ sl.querySelectorAll('[data-ed],[data-el]').forEach(o=>{if(o===el||o.contains(el)||el.contains(o)||!o.offsetWidth||getComputedStyle(o).display==='none')return;
+  const r=o.getBoundingClientRect();const l=(r.left-sr.left)/sc,rr=(r.right-sr.left)/sc,t=(r.top-sr.top)/sc,b=(r.bottom-sr.top)/sc;
+  tx.push(l,(l+rr)/2,rr);ty.push(t,(t+b)/2,b);});
+ return {sl,sc,tx,ty};}
+function snapBest(vals,targets){let best=null;vals.forEach(v=>targets.forEach(t=>{const d=t-v;if(Math.abs(d)<=SNAP&&(best===null||Math.abs(d)<Math.abs(best.d)))best={d,t};}));return best;}
+function snapGuides(T,xs,ys){T.sl.querySelectorAll('.snapg').forEach(g=>g.remove());
+ xs.forEach(x=>{const g=document.createElement('div');g.className='snapg';g.style.cssText='position:absolute;pointer-events:none;z-index:24;background:#ff3d7f;left:'+x+'px;top:0;width:1px;height:810px';T.sl.appendChild(g);});
+ ys.forEach(y=>{const g=document.createElement('div');g.className='snapg';g.style.cssText='position:absolute;pointer-events:none;z-index:24;background:#ff3d7f;top:'+y+'px;left:0;height:1px;width:1440px';T.sl.appendChild(g);});}
+function snapClear(){document.querySelectorAll('.snapg').forEach(g=>g.remove());}
+function snapMove(el,T){const r=el.getBoundingClientRect(),sr=T.sl.getBoundingClientRect();
+ const l=(r.left-sr.left)/T.sc,rr=(r.right-sr.left)/T.sc,t=(r.top-sr.top)/T.sc,b=(r.bottom-sr.top)/T.sc;
+ const bx=snapBest([l,(l+rr)/2,rr],T.tx),by=snapBest([t,(t+b)/2,b],T.ty);const p=getPos(el);
+ setPos(el,Math.round((p[0]+(bx?bx.d:0))*10)/10,Math.round((p[1]+(by?by.d:0))*10)/10);
+ snapGuides(T,bx?[bx.t]:[],by?[by.t]:[]);}
+function snapResize(el,T){const r=el.getBoundingClientRect(),sr=T.sl.getBoundingClientRect();const rr=(r.right-sr.left)/T.sc;
+ const bx=snapBest([rr],T.tx);if(bx)setW(el,Math.max(40,Math.round(el.offsetWidth+bx.d)));snapGuides(T,bx?[bx.t]:[],[]);}
+let rzEl=null,rzDrag=null;
+function rzPlace(el){datab.style.display=el.classList.contains('viz')?'flex':'none';const med=!!el.dataset.el;const tg=mt(el);const r=tg.getBoundingClientRect();rzEl=el;rzh.classList.toggle('corner',med);
+ rzh.style.left=r.right+'px';rzh.style.top=(med?r.bottom:r.top+r.height/2)+'px';rzh.style.display='block';
+ const top=r.top-37;mvh.style.left=Math.max(6,r.left)+'px';mvh.style.top=(top<4?r.bottom+6:top)+'px';mvh.style.display='flex';
+ if(hotEl&&hotEl!==tg)hotEl.classList.remove('edhot');tg.classList.add('edhot');hotEl=tg;}
+let hovT=null,hovEl=null;
+document.getElementById('stage').addEventListener('mouseover',e=>{if(!editing||rzDrag||mvDrag)return;
+ let el=e.target.closest('[data-ed],[data-el]');if(el&&el.dataset.ed&&getComputedStyle(el).display==='inline')el=null;hovEl=el;
+ if(!el){clearTimeout(hovT);return;}
+ if(el===rzEl){clearTimeout(hovT);return;}
+ clearTimeout(hovT);
+ if(!rzEl||rzh.style.display!=='block'){rzPlace(el);return;}
+ /* a toolbar is already showing: only switch if the pointer rests on the new box, so crossing a neighbouring box on the way to the toolbar does not steal it */
+ hovT=setTimeout(()=>{if(hovEl===el&&!rzDrag&&!mvDrag)rzPlace(el);},240);});
+mvh.addEventListener('mouseenter',()=>clearTimeout(hovT));rzh.addEventListener('mouseenter',()=>clearTimeout(hovT));
+rzh.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation();const t=mt(rzEl);rzDrag={x:e.clientX,y:e.clientY,w:t.offsetWidth,s0:getScale(t),med:!!rzEl.dataset.el,sc:slideScale(rzEl),T:snapTargets(t)};document.body.classList.add('dragging');});
+addEventListener('mousemove',e=>{if(!rzDrag)return;if(rzDrag.med){const t=mt(rzEl);const dx=(e.clientX-rzDrag.x)/rzDrag.sc;setScale(t,Math.min(6,Math.max(.15,rzDrag.s0*(rzDrag.w*rzDrag.s0+dx)/(rzDrag.w*rzDrag.s0))));DIRTY.add(keyOf(rzEl));refresh();rzPlace(rzEl);return;}setW(rzEl,Math.max(40,Math.round(rzDrag.w+(e.clientX-rzDrag.x)/rzDrag.sc)));if(e.altKey)snapClear();else snapResize(rzEl,rzDrag.T);DIRTY.add(rzEl.dataset.ed);refresh();rzPlace(rzEl);});
+mvb.addEventListener('mousedown',e=>{e.preventDefault();e.stopPropagation();const t=mt(rzEl);const p=getPos(t);mvDrag={x:e.clientX,y:e.clientY,px:p[0],py:p[1],sc:slideScale(rzEl),T:snapTargets(t)};document.body.classList.add('dragging');});
+addEventListener('mousemove',e=>{if(!mvDrag)return;const t=mt(rzEl);setPos(t,Math.round(mvDrag.px+(e.clientX-mvDrag.x)/mvDrag.sc),Math.round(mvDrag.py+(e.clientY-mvDrag.y)/mvDrag.sc));if(e.altKey)snapClear();else snapMove(t,mvDrag.T);DIRTY.add(keyOf(rzEl));refresh();rzPlace(rzEl);});
+function dragEnd(){rzDrag=null;mvDrag=null;snapClear();document.body.classList.remove('dragging');}
+addEventListener('mouseup',dragEnd);addEventListener('blur',dragEnd);document.addEventListener('mouseleave',dragEnd);
+function delSel(){if(!rzEl)return;const t=mt(rzEl);t.style.display='none';t.dataset.del='1';DELSTACK.push(t);DIRTY.add(keyOf(rzEl));rzHide();refresh();}
+delh.addEventListener('click',e=>{e.stopPropagation();delSel();});
+document.getElementById('edundo').addEventListener('click',e=>{e.stopPropagation();const el=DELSTACK.pop();if(el){el.style.display='';delete el.dataset.del;const k=el.dataset.ed||(el.dataset.el||(el.querySelector('[data-el]')||{dataset:{}}).dataset.el);if(k)DIRTY.add(k);}refresh();});
+const DIRTY=new Set();
+const refresh=()=>{document.getElementById('edsave').style.display=DIRTY.size?'':'none';document.getElementById('edreset').style.display=Object.keys(EDITS).length?'':'none';document.getElementById('edundo').style.display=DELSTACK.some(x=>x.dataset.del)?'':'none';if(DIRTY.size)st('Unsaved changes');};
+function saveAll(){DIRTY.forEach(k=>{if(isMed(k)){const t=byKey(k);if(!t)return;const e2={o:ORIGM[k]};if(t.style.scale)e2.s=getScale(t);const pp=getPos(t);if(pp[0]||pp[1]){e2.x=pp[0];e2.y=pp[1];}if(t.dataset.del)e2.del=true;if(t.classList.contains('viz')&&t.dataset.spec!==ORIGM[k])e2.d=JSON.parse(t.dataset.spec);if(!e2.s&&e2.x===undefined&&!e2.del&&!e2.d)delete EDITS[k];else EDITS[k]=e2;return;}const el=document.querySelector('[data-ed="'+k+'"]');if(!el)return;const e2={o:ORIG[k]};if(el.innerHTML!==ORIG[k])e2.h=el.innerHTML;if(el.style.width)e2.w=parseFloat(el.style.width);const pp=getPos(el);if(pp[0]||pp[1]){e2.x=pp[0];e2.y=pp[1];}if(el.dataset.del)e2.del=true;if(e2.h===undefined&&!e2.w&&e2.x===undefined&&!e2.del)delete EDITS[k];else EDITS[k]=e2;});DIRTY.clear();persist();refresh();}
+function discardAll(){DIRTY.forEach(k=>{if(isMed(k)){const t=byKey(k);if(!t)return;const sv=EDITS[k];clrW(t);if(t.classList.contains('viz')){t.dataset.spec=sv&&sv.d?JSON.stringify(sv.d):ORIGM[k];VIZ.draw(t);}if(sv&&sv.s)setScale(t,sv.s);if(sv&&(sv.x||sv.y))setPos(t,sv.x||0,sv.y||0);if(sv&&sv.del){t.style.display='none';t.dataset.del='1';}else{t.style.display='';delete t.dataset.del;}return;}const el=document.querySelector('[data-ed="'+k+'"]');if(!el)return;const sv=EDITS[k];el.innerHTML=sv&&sv.h!==undefined?sv.h:ORIG[k];clrW(el);if(sv&&sv.w)setW(el,sv.w);if(sv&&(sv.x||sv.y))setPos(el,sv.x||0,sv.y||0);if(sv&&sv.del){el.style.display='none';el.dataset.del='1';}else{el.style.display='';delete el.dataset.del;}});DIRTY.clear();DELSTACK.length=0;st('Changes discarded');refresh();}
+document.getElementById('stage').addEventListener('input',e=>{const el=e.target.closest('[data-ed]');if(!el)return;DIRTY.add(el.dataset.ed);refresh();rzPlace(el);});
+document.getElementById('edsave').addEventListener('click',e=>{e.stopPropagation();saveAll();});
+const dlg=document.createElement('div');
+dlg.style.cssText='position:fixed;inset:0;background:rgba(11,37,69,.55);display:none;align-items:center;justify-content:center;z-index:50;font:16px Calibri,Arial,sans-serif';
+dlg.innerHTML='<div style="background:#fff;padding:26px 30px;width:420px;box-shadow:0 10px 40px rgba(0,0,0,.35)"><div style="font-size:20px;font-weight:700;color:#0b2545;margin-bottom:8px">Unsaved text changes</div><div style="color:#444;margin-bottom:20px">You edited text on this slide. Save the changes before moving on, or discard them?</div><div style="display:flex;gap:8px;justify-content:flex-end"><button data-a="c">Cancel</button><button data-a="d">Discard</button><button data-a="s" class="on">Save</button></div></div>';
+dlg.querySelectorAll('button').forEach(b=>{b.style.cssText='font:15px Calibri,Arial,sans-serif;border:1px solid #c9ced6;background:#fff;color:#0b2545;padding:7px 16px;cursor:pointer;border-radius:3px';if(b.dataset.a==='s')b.style.cssText+=';background:#0b2545;color:#fff;border-color:#0b2545';});
+document.body.appendChild(dlg);
+let pendingAct=null;
+function askDirty(act){pendingAct=act;dlg.style.display='flex';}
+function show(n){if(n!==i&&DIRTY.size){location.hash='#'+(i+1);askDirty(()=>show(n));return;}show0(n);rzHide();cmClose();}
+dlg.addEventListener('click',e=>{e.stopPropagation();const a=e.target.dataset&&e.target.dataset.a;if(!a)return;dlg.style.display='none';
+ if(a==='s')saveAll();else if(a==='d')discardAll();if(a!=='x'&&a!=='c'&&pendingAct)pendingAct();pendingAct=null;});
+addEventListener('beforeunload',e=>{if(DIRTY.size){e.preventDefault();e.returnValue='';}});
+document.getElementById('stage').addEventListener('paste',e=>{if(!editing)return;e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'));});
+/* capture phase: while editing, keys type and clicks place the cursor instead of navigating */
+addEventListener('keydown',e=>{
+ if(e.key==='s'&&(e.metaKey||e.ctrlKey)&&DIRTY.size){e.preventDefault();e.stopPropagation();saveAll();return;}
+ if(dlg.style.display==='flex'){e.stopPropagation();e.preventDefault();return;}
+ if(e.target.closest&&e.target.closest('.cmpop')){e.stopPropagation();if(e.key==='Escape')cmClose();return;}
+ if(e.target.closest&&e.target.closest('.vzed')){e.stopPropagation();if(e.key==='Escape')vzClose();return;}
+ if(editing&&rzEl&&rzEl.dataset.el&&(e.key==='Delete'||e.key==='Backspace')&&!(e.target.closest&&e.target.closest('[data-ed]'))){e.stopPropagation();e.preventDefault();delSel();return;}
+ if(editing&&e.target.closest&&e.target.closest('[data-ed]')){
+  e.stopPropagation();
+  if(e.key==='Escape'){setEditing(false);}
+  else if(e.key==='Enter'){e.preventDefault();if(e.shiftKey)document.execCommand('insertLineBreak');else e.target.blur();}
+  return;}
+ if(e.key==='m'&&!e.metaKey&&!e.ctrlKey){e.stopPropagation();setMode(mode==='edit'?'present':'edit');}
+ else if(e.key==='e'&&!e.metaKey&&!e.ctrlKey){e.stopPropagation();if(mode==='edit')setEditing(!editing);}
+ else if(e.key==='c'&&!e.metaKey&&!e.ctrlKey){e.stopPropagation();if(mode==='edit')setCommenting(!commenting);}
+ else if(e.key==='Escape'&&slp.style.display!=='none'){slClose();}
+ else if(e.key==='Escape'&&editing){setEditing(false);}
+ else if(e.key==='Escape'&&commenting){setCommenting(false);}
+},true);
+document.getElementById('stage').addEventListener('click',e=>{if(commenting){if(e.target.closest('.cpin'))return;e.stopPropagation();e.preventDefault();cmNew(e);return;}if(editing){e.stopPropagation();e.preventDefault();}},true);
+
+/* ---- chart and diagram data editor: a small table per viz, redraws live ---- */
+const vzed=document.createElement('div');vzed.className='vzed';vzed.style.display='none';document.body.appendChild(vzed);
+let vzEl=null,vzSp=null,vzHead=[],vzRows=[],vzSer=false;
+function vzClose(){vzed.style.display='none';vzEl=null;}
+function vzRead(){vzed.querySelectorAll('thead input').forEach((i,k)=>{vzHead[k+(vzSer?1:0)]=i.value;});vzed.querySelectorAll('tbody tr').forEach((tr,r)=>{tr.querySelectorAll('input').forEach((i,c)=>{vzRows[r][c]=i.value;});});}
+function vzRender(){const kind=vzSp.kind;
+ let h='<div class="vzh"><b>Edit data</b><span>'+kind+'</span></div><div class="vzt"><table><thead><tr>';
+ vzHead.forEach((c,k)=>{h+=(vzSer&&k>0)?'<th><input value="'+String(c).replace(/"/g,'&quot;')+'"></th>':'<th>'+c+'</th>';});
+ h+='<th></th></tr></thead><tbody>';
+ vzRows.forEach((r,i)=>{h+='<tr>';r.forEach(v=>{h+='<td><input value="'+String(v==null?'':v).replace(/"/g,'&quot;')+'"></td>';});h+='<td><button class="vzx" data-i="'+i+'" title="Remove row">&times;</button></td></tr>';});
+ h+='</tbody></table></div><div class="vzb"><button data-a="row">+ Row</button>'+(vzSer?'<button data-a="col">+ Series</button>':'')+'<i></i><button data-a="cancel">Cancel</button><button data-a="apply" class="on">Apply</button></div>';
+ vzed.innerHTML=h;}
+function vzOpen(el){const sp=JSON.parse(el.dataset.spec),tb=VIZ.table(sp);if(!tb){st('No data table for this '+sp.kind);return;}
+ vzEl=el;vzSp=sp;vzHead=tb.head.slice();vzRows=tb.rows.map(r=>r.slice());vzSer=!!tb.cols;vzRender();vzed.style.display='block';
+ const r=el.getBoundingClientRect(),w=vzed.offsetWidth;vzed.style.left=Math.max(8,Math.min(innerWidth-w-8,r.right+12>innerWidth-w-8?r.left:r.right+12))+'px';vzed.style.top=Math.max(8,Math.min(innerHeight-vzed.offsetHeight-8,r.top))+'px';}
+vzed.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;vzRead();
+ if(b.classList.contains('vzx')){vzRows.splice(+b.dataset.i,1);vzRender();return;}
+ const a=b.dataset.a;
+ if(a==='row'){vzRows.push(vzHead.map(()=>''));vzRender();}
+ else if(a==='col'){vzHead.push('Series '+vzHead.length);vzRows.forEach(r=>r.push(''));vzRender();}
+ else if(a==='cancel')vzClose();
+ else if(a==='apply'){const el=vzEl;try{const ns=VIZ.apply(vzSp,vzHead,vzRows);el.dataset.spec=JSON.stringify(ns);VIZ.draw(el);DIRTY.add(keyOf(el));refresh();vzClose();rzPlace(el);}catch(err){st('Could not apply: '+err.message);}}});
+datab.addEventListener('click',e=>{e.stopPropagation();if(rzEl&&rzEl.classList.contains('viz'))vzOpen(rzEl);});
+/* ---- comments: pinned notes saved to comments.json for Claude to apply ---- */
+let commenting=false,COMMENTS=[],cmPop=null;
+const cmbtn=document.getElementById('cmbtn');
+function cmPersist(){const b=JSON.stringify(COMMENTS,null,1);try{localStorage.setItem('deck_comments'+SK,b);}catch(e){}
+ store.save('comments.json',b).then(()=>st('Comments saved to comments.json')).catch(()=>{showXfer();st('Comments saved in this browser only. Use Download changes to keep a copy');});}
+function cmSlide(c){/* comments follow their slide id, so reordering or deleting other slides keeps them on the right page */
+ let k=c.slideId?slides.findIndex(s=>s.dataset.sid===c.slideId):-1;
+ if(!c.slideId&&slides[c.slide-1]){c.slideId=slides[c.slide-1].dataset.sid;k=c.slide-1;cmDrift=true;}
+ if(k<0){c.orphan=true;return 1;}
+ if(c.orphan){delete c.orphan;cmDrift=true;}
+ if(c.slide!==k+1){c.slide=k+1;cmDrift=true;}return k;}
+let cmDrift=false;
+function renderPins(){document.querySelectorAll('.cpin').forEach(p=>p.remove());const cnt={};cmDrift=false;let orph=0;
+ COMMENTS.forEach(c=>{const k=cmSlide(c);const sl=slides[k];if(!sl)return;cnt[k]=(cnt[k]||0)+1;let px=c.x,py=c.y;if(c.orphan){px=60+34*orph;py=60;orph++;}
+  const p=document.createElement('div');p.className='cpin'+(c.status==='done'?' done':'');p.textContent=c.status==='done'?'✓':cnt[k];
+  p.style.left=px+'px';p.style.top=py+'px';if(c.target&&c.target.key&&!c.orphan)p.dataset.key=c.target.key;p.title=(c.orphan?'(original page was removed) ':'')+(c.status==='done'&&c.reply?'Implemented: '+c.reply+' | ':'')+c.text;
+  p.addEventListener('click',e=>{e.stopPropagation();cmOpen(c,e.clientX,e.clientY);});sl.appendChild(p);});
+ const n=COMMENTS.filter(c=>c.status!=='done').length;cmbtn.innerHTML=IC.cm+'Comment'+(n?'<span class="badge">'+n+'</span>':'');
+ if(cmDrift){cmDrift=false;cmPersist();}repin();}
+function cmClose(){if(cmPop){cmPop.remove();cmPop=null;}}
+function cmTarget(el){const k=el.dataset.ed||el.dataset.el;const tg={key:k};
+ if(el.classList.contains('viz')){tg.kind='chart or diagram';try{tg.text=JSON.parse(el.dataset.spec).kind;}catch(e){}}else if(el.tagName==='IMG'){tg.kind='image';tg.src=el.getAttribute('src');}else if(el.tagName.toLowerCase()==='svg'){tg.kind='icon or diagram';}else{tg.kind='text';tg.text=el.textContent.trim().slice(0,120);}
+ const cx=el.closest('.card,.row,.pillar,.bx,.step,li');if(cx&&cx!==el)tg.context=cx.textContent.trim().replace(/\s+/g,' ').slice(0,80);return tg;}
+function cmForEl(el,cx,cy){const sl=el.closest('.slide');const r=el.getBoundingClientRect(),sr=sl.getBoundingClientRect(),sc=sr.width/1440;const tg=cmTarget(el);
+ cmOpen({id:Date.now().toString(36),slideId:sl.dataset.sid,title:(sl.querySelector('.title')||{}).textContent||'',slide:slides.indexOf(sl)+1,x:Math.round((r.right-sr.left)/sc),y:Math.round((r.top-sr.top)/sc),type:tg.kind==='text'?'Edit text':'Other',text:'',target:tg,status:'open',isNew:true},cx,cy);}
+function cmNew(e){const sl=slides[i];const r=sl.getBoundingClientRect();const sc=r.width/1440;
+ const t=document.elementFromPoint(e.clientX,e.clientY);const el=t&&t.closest('[data-ed],[data-el]');
+ if(el){cmForEl(el,e.clientX,e.clientY);return;}
+ const tg={kind:'area',text:t?(t.textContent||'').trim().slice(0,120):''};
+ cmOpen({id:Date.now().toString(36),slideId:sl.dataset.sid,title:(sl.querySelector('.title')||{}).textContent||'',slide:i+1,x:Math.round((e.clientX-r.left)/sc),y:Math.round((e.clientY-r.top)/sc),type:'Edit text',text:'',target:tg,status:'open',isNew:true},e.clientX,e.clientY);}
+let cmHot=null;
+document.getElementById('stage').addEventListener('mouseover',e=>{if(!commenting)return;const el=e.target.closest&&e.target.closest('[data-ed],[data-el]');if(cmHot&&cmHot!==el)cmHot.classList.remove('cmhot');cmHot=el;if(el)el.classList.add('cmhot');});
+function repin(){const sl=slides[i];const sr=sl.getBoundingClientRect(),sc=sr.width/1440;sl.querySelectorAll('.cpin[data-key]').forEach(p=>{const te=sl.querySelector('[data-ed="'+p.dataset.key+'"],[data-el="'+p.dataset.key+'"]');if(!te)return;const r=te.getBoundingClientRect();if(!r.width)return;p.style.left=((r.right-sr.left)/sc)+'px';p.style.top=((r.top-sr.top)/sc)+'px';});}
+cmtb.addEventListener('click',e=>{e.stopPropagation();if(!rzEl)return;const b=cmtb.getBoundingClientRect();cmForEl(rzEl,b.left,b.bottom);});
+function cmOpen(c,cx,cy){cmClose();const pop=document.createElement('div');pop.className='cmpop';
+ pop.style.cssText='left:'+Math.max(8,Math.min(cx+16,innerWidth-356))+'px;top:'+Math.max(8,Math.min(cy+16,innerHeight-330))+'px';
+ const types=['Edit text','Add text, image or icon','Delete something','Redesign this page','Other'];
+ pop.innerHTML='<div class="hd">Comment <span>'+(c.orphan?'original page removed':'page '+c.slide)+(c.target&&c.target.kind?' &middot; '+c.target.kind:'')+'</span></div>'
+  +'<select>'+types.map(t=>'<option'+(t===c.type?' selected':'')+'>'+t+'</option>').join('')+'</select>'
+  +'<textarea rows="4" placeholder="What should change? Be as specific as you like."></textarea>'
+  +'<div class="bt"><button data-a="x">Cancel</button>'+(c.isNew?'':'<button class="dg" data-a="d">Delete</button><button data-a="m">'+(c.status==='done'?'Reopen':'Mark done')+'</button>')+'<button class="pri" data-a="s">Save</button></div>';
+ if(c.reply){const rp=document.createElement('div');rp.className='rp';const lb=document.createElement('b');lb.textContent=(c.status==='done'?'IMPLEMENTED':'REPLY')+(c.replyAt?' \u00b7 '+c.replyAt:'');rp.appendChild(lb);rp.appendChild(document.createTextNode(c.reply));pop.querySelector('.hd').after(rp);}
+ const ta=pop.querySelector('textarea'),sel=pop.querySelector('select');ta.value=c.text;
+ pop.addEventListener('click',e=>{e.stopPropagation();const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
+  if(a==='s'){if(!ta.value.trim()){ta.focus();return;}c.text=ta.value.trim();c.type=sel.value;delete c.isNew;if(!COMMENTS.includes(c))COMMENTS.push(c);}
+  else if(a==='d'){COMMENTS=COMMENTS.filter(x=>x!==c);}
+  else if(a==='m'){c.status=c.status==='done'?'open':'done';}
+  if(a!=='x'){cmPersist();renderPins();}cmClose();});
+ document.body.appendChild(pop);cmPop=pop;ta.focus();}
+function setCommenting(v){if(v&&window.RLV<2)return;if(v&&editing)setEditing(false);commenting=v;if(v)repin();else if(cmHot){cmHot.classList.remove('cmhot');cmHot=null;}document.body.classList.toggle('commenting',v);cmbtn.classList.toggle('on',v);if(!v)cmClose();st(v?'Click the slide to comment. Esc to finish':'');}
+cmbtn.addEventListener('click',e=>{e.stopPropagation();setCommenting(!commenting);});
+function loadComments(){if(VIEW_ONLY){COMMENTS=(BAKED&&BAKED.comments)||[];renderPins();return;}
+ store.load('comments.json').then(j=>{COMMENTS=j;}).catch(()=>{try{COMMENTS=JSON.parse(localStorage.getItem('deck_comments'+SK)||'null')||(BAKED&&BAKED.comments)||[];}catch(e){COMMENTS=[];}}).finally(renderPins);}
+loadComments();
+
+/* ---- presentation mode (clean, default) vs edit mode (all controls) ---- */
+let mode='present';
+const pb=document.createElement('div');pb.className='pbar';
+pb.innerHTML=BACK+'<button class="nv" data-p="prev" title="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="cur"></span><div class="trk" data-p="seek"><b></b></div><span class="tot"></span><button class="nv" data-p="next" title="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><i class="sp"></i><button class="tx" data-p="sec">Sections<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="nv" data-p="fs" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>';
+document.body.appendChild(pb);
+const pm=document.createElement('div');pm.className='pmenu';
+const PM=[['Cover',1,1,''],['Summary and contents',2,2,'']].concat(SECS.map((s,k)=>[s[0],s[1],s[2],k+1])).concat([['Annexure',slides.length,slides.length,'']]);
+pm.innerHTML=PM.map((m,k)=>(k===2||k===PM.length-1?'<hr>':'')+'<div data-pg="'+m[1]+'"><b>'+m[3]+'</b>'+m[0]+'<em>'+(m[1]===m[2]?m[1]:m[1]+'\u2013'+m[2])+'</em></div>').join('');
+document.body.appendChild(pm);
+const z2=n=>String(n).padStart(2,'0');
+function pbUpdate(){pb.querySelector('.cur').textContent=z2(i+1);pb.querySelector('.tot').textContent=z2(slides.length);pb.querySelector('.trk b').style.width=((i+1)/slides.length*100)+'%';
+ pm.querySelectorAll('div').forEach((d,k)=>d.classList.toggle('act',(i+1)>=PM[k][1]&&(i+1)<=PM[k][2]));
+ pb.querySelector('[data-p="prev"]').disabled=i===0;pb.querySelector('[data-p="next"]').disabled=i===slides.length-1;}
+pb.addEventListener('click',e=>{e.stopPropagation();const el=e.target.closest('[data-p]');const a=el&&el.dataset.p;if(!a)return;
+ if(a==='prev')show(i-1);else if(a==='next')show(i+1);
+ else if(a==='seek'){const r=el.getBoundingClientRect();show(Math.round((e.clientX-r.left)/r.width*(slides.length-1)));}
+ else if(a==='sec')pm.style.display=pm.style.display==='block'?'none':'block';
+ else if(a==='fs')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();});
+pm.addEventListener('click',e=>{e.stopPropagation();const d=e.target.closest('[data-pg]');if(!d)return;pm.style.display='none';show(parseInt(d.dataset.pg)-1);});
+document.addEventListener('click',e=>{if(!pm.contains(e.target)&&!pb.contains(e.target))pm.style.display='none';},true);
+addEventListener('hashchange',pbUpdate);
+let pbT=null;
+function pbWake(){pb.classList.remove('idle');clearTimeout(pbT);pbT=setTimeout(()=>{if(pm.style.display==='block'||pb.matches(':hover')){pbWake();return;}pb.classList.add('idle');},3000);}
+addEventListener('mousemove',e=>{if(mode==='present'&&(e.clientY>innerHeight-170))pbWake();});
+addEventListener('touchstart',()=>{if(mode==='present')pbWake();},{passive:true});
+function setMode(m,force){
+ if(VIEW_ONLY&&m!=='present')return;
+ if(m===mode&&!force)return;
+ if(m==='present'&&DIRTY.size){askDirty(()=>setMode('present'));return;}
+ mode=m;document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');
+ try{sessionStorage.setItem('deck_mode',m);}catch(e){}
+ if(m==='present'){setEditing(false);setCommenting(false);slClose();if(window.ctClose)window.ctClose();st('');}
+ else{pb.classList.remove('vis');pm.style.display='none';}
+ pbUpdate();if(m==='present')pbWake();}
+document.querySelectorAll('a.bk').forEach(a=>a.addEventListener('click',e=>{if(typeof DIRTY!=='undefined'&&DIRTY.size){e.preventDefault();askDirty(()=>{location.href='/';});}}));
+document.getElementById('pmbtn').addEventListener('click',e=>{e.stopPropagation();setMode('present');});
+/* ---- changes file: for a deck opened from disk, which cannot write to its folder ---- */
+document.getElementById('dlbtn').addEventListener('click',e=>{e.stopPropagation();const b=new Blob([JSON.stringify({studio:1,deck:document.title,edits:EDITS,comments:COMMENTS},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='deck-changes.json';document.body.appendChild(a);a.click();a.remove();st('Downloaded deck-changes.json. Put it back with: python3 -m studio import <deck folder> deck-changes.json');});
+const imf=document.createElement('input');imf.type='file';imf.accept='.json,application/json';imf.style.display='none';document.body.appendChild(imf);
+document.getElementById('imbtn').addEventListener('click',e=>{e.stopPropagation();imf.click();});
+imf.addEventListener('change',()=>{const f=imf.files[0];if(!f)return;f.text().then(t=>{const j=JSON.parse(t);if(j.studio!==1)throw 0;Object.assign(EDITS,j.edits||{});const m={};COMMENTS.forEach(c=>m[c.id]=c);(j.comments||[]).forEach(c=>m[c.id]=c);COMMENTS=Object.values(m);
+ try{localStorage.setItem('deck_edits'+SK,JSON.stringify(EDITS,null,1));localStorage.setItem('deck_comments'+SK,JSON.stringify(COMMENTS,null,1));}catch(e){}location.reload();}).catch(()=>st('That is not a studio changes file'));imf.value='';});
+/* ---- slide structure: reorder, duplicate, delete, add. The server changes deck.json and rebuilds; edits and comments follow slide ids. ---- */
+const slp=document.createElement('div');slp.className='slp';slp.style.display='none';document.body.appendChild(slp);
+const slbtn=document.getElementById('slbtn'),slEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function slMsg(t){const m=slp.querySelector('.slm');if(m)m.textContent=t||'';}
+function slBuild(){const secOf=s=>{const g=s.querySelector('.tag');return g?g.textContent.trim():'';};
+ let h='<div class="slh"><div><span class="sle">Slides</span><h2>'+slides.length+' pages</h2></div><button data-a="close" title="Close" aria-label="Close slides">&times;</button></div><div class="slm"></div><div class="sll">',last='';
+ slides.forEach((s,k)=>{const t=s.querySelector('.title'),sec=k===0?'':secOf(s);
+  if(sec!==last){if(sec)h+='<div class="slg">'+slEsc(sec)+'</div>';last=sec;}
+  h+='<div class="slr'+(k===i?' cur':'')+'" data-k="'+k+'"><span class="sln">'+(k+1)+'</span><span class="slt">'+slEsc(((k===0?'Cover':(t?t.textContent:s.dataset.sid))||'').trim())+'</span>'+(k===0?'':'<span class="slb"><button data-a="up" title="Move up"'+(k<2?' disabled':'')+'>&uarr;</button><button data-a="down" title="Move down"'+(k===slides.length-1?' disabled':'')+'>&darr;</button><button data-a="dup" title="Duplicate this slide">Copy</button><button data-a="del" title="Delete this slide">&times;</button></span>')+'</div>';});
+ slp.innerHTML=h+'</div><div class="slf"><button class="sladd" data-a="add">+ Add a slide after page '+(i+1)+'</button></div>';
+ const c=slp.querySelector('.cur');if(c)c.scrollIntoView({block:'nearest'});}
+function slOpen(){if(window.RLV<3)return;if(window.ctClose)window.ctClose();slBuild();slp.style.display='flex';slbtn.classList.add('on');CTXW=440;fit();try{sessionStorage.setItem('deck_slp','1');}catch(e){}}
+function slClose(){slp.style.display='none';slbtn.classList.remove('on');CTXW=0;fit();try{sessionStorage.removeItem('deck_slp');}catch(e){}}
+function slApply(ops,focusId,page){
+ if(DIRTY.size){slMsg('Save your changes first (Cmd+S), then change the slides.');return;}
+ slMsg('Working...');
+ fetch('apply-ops',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ops})}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{
+  if(!ok){slMsg(j.error||'Could not change the slides');return;}
+  location.hash='#'+(focusId?j.slides.indexOf(focusId)+2:page);location.reload();})
+ .catch(()=>slMsg('Changing slides needs the studio server: python3 -m studio serve <deck folder>. Or edit deck.json, or run: python3 -m studio slides <deck folder> ...'));}
+slp.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button'),row=e.target.closest('.slr');
+ if(b){const a=b.dataset.a;if(a==='close'){slClose();return;}
+  if(a==='add'){slApply([{op:'add',after:slides[i].dataset.sid}],null,i+2);return;}
+  const k=+row.dataset.k,id=slides[k].dataset.sid;
+  if(a==='up')slApply([{op:'move',id,before:slides[k-1].dataset.sid}],id);
+  else if(a==='down')slApply([{op:'move',id,after:slides[k+1].dataset.sid}],id);
+  else if(a==='dup')slApply([{op:'dup',id}],null,k+2);
+  else if(a==='del'&&confirm('Delete page '+(k+1)+'? Its saved edits and comments stay in the files but no longer show anywhere.'))slApply([{op:'delete',id}],null,Math.min(k+1,slides.length-1));
+  return;}
+ if(row){show(+row.dataset.k);slBuild();}});
+slbtn.addEventListener('click',e=>{e.stopPropagation();slp.style.display==='none'?slOpen():slClose();});
+addEventListener('hashchange',()=>{if(slp.style.display!=='none')slBuild();});
+
+/* ---- context: every file, link and answer this deck was built from (decks/<name>/sources.json) ---- */
+const ctbtn=document.getElementById('ctbtn');
+if(ctbtn){
+const ctp=document.createElement('aside');ctp.className='ctp';ctp.style.display='none';ctp.setAttribute('aria-label','Context for this deck');document.body.appendChild(ctp);
+let ctTab='all';
+const SRC_GROUPS=SOURCES.groups||[],SRC_N=SRC_GROUPS.reduce((a,g)=>a+g.items.length,0);
+ctbtn.insertAdjacentHTML('beforeend','<span class="ctn">'+SRC_N+'</span>');
+const ctRow=it=>'<div class="ctr"><span class="ctg">'+slEsc(it.tag||'')+'</span><div class="ctt"><b>'+slEsc(it.name)+'</b><span>'+slEsc(it.note||'')+'</span></div>'+(it.href?'<a href="'+slEsc(it.href)+'" target="_blank" rel="noopener">View</a>':'')+'</div>';
+function ctBuild(){const sid=slides[i]?slides[i].dataset.sid:'';let h='<div class="cth"><div><span class="cte">Context</span><h2>'+slEsc(SOURCES.title||'Everything this deck was built from')+'</h2><p>'+(SRC_N?SRC_N+' sources in '+SRC_GROUPS.length+' groups. Nothing outside this list was used.':'No sources recorded.')+'</p></div><button data-a="close" title="Close" aria-label="Close context">&times;</button></div>';
+ h+='<div class="ctab"><button data-t="all" class="'+(ctTab==='all'?'on':'')+'">All sources</button><button data-t="this" class="'+(ctTab==='this'?'on':'')+'">This slide</button></div><div class="ctl">';
+ if(ctTab==='all'){SRC_GROUPS.forEach(g=>{h+='<section><div class="cgh"><b>'+slEsc(g.name)+'</b><span>'+g.items.length+'</span></div>'+g.items.map(ctRow).join('')+'</section>';});}
+ else{const m=[];SRC_GROUPS.forEach(g=>g.items.forEach(it=>{if((it.slides||[]).includes(sid))m.push(it);}));h+=m.length?'<section>'+m.map(ctRow).join('')+'</section>':'<div class="ctempty">No sources are linked to this slide yet. Add a <code>slides</code> list to a source in sources.json to link it here.</div>';}
+ ctp.innerHTML=h+'</div><div class="ctf"><button data-a="copy">Copy as a list</button></div>';}
+function ctOpen(){slClose();ctBuild();ctp.style.display='flex';ctbtn.classList.add('on');CTXW=440;fit();try{sessionStorage.setItem('deck_ctp','1');}catch(e){}}
+function ctClose(){ctp.style.display='none';ctbtn.classList.remove('on');CTXW=0;fit();try{sessionStorage.removeItem('deck_ctp');}catch(e){}}
+ctp.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.a==='close')ctClose();
+ else if(b.dataset.t){ctTab=b.dataset.t;ctBuild();}
+ else if(b.dataset.a==='copy'){const t=SRC_GROUPS.map(g=>g.name+'\n'+g.items.map(it=>'- '+it.name+(it.note?': '+it.note:'')).join('\n')).join('\n\n');try{navigator.clipboard.writeText(t);b.textContent='Copied';setTimeout(()=>{b.textContent='Copy as a list';},1500);}catch(x){}}});
+ctbtn.addEventListener('click',e=>{e.stopPropagation();ctp.style.display==='none'?ctOpen():ctClose();});
+addEventListener('hashchange',()=>{if(ctp.style.display!=='none'&&ctTab==='this')ctBuild();});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&ctp.style.display!=='none')ctClose();});
+window.ctClose=()=>{if(ctp.style.display!=='none')ctClose();};
+try{if(sessionStorage.getItem('deck_ctp')&&mode==='edit')ctOpen();}catch(e){}
+}
+window.RLV=4;/* what this person may do here: 1 view, 2 comment, 3 edit. Local use and exported files are unrestricted; the server enforces it either way. */
+if(BACK){fetch('/api/me?deck='+encodeURIComponent(location.pathname.split('/')[1]),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(m=>{if(!m)return;window.RLV={viewer:1,commenter:2,editor:3,admin:4}[m.role]||1;
+ const hide=(id)=>{const b=document.getElementById(id);if(b)b.style.display='none';};
+ if(RLV<3){['edbtn','slbtn','edreset','edundo','edsave'].forEach(hide);if(editing)setEditing(false);if(window.slClose)slClose();}
+ if(RLV<2){hide('cmbtn');if(commenting)setCommenting(false);}
+ const st0=document.getElementById('edst');if(st0&&RLV<3)st0.textContent=RLV<2?'View only':'You can comment';}).catch(()=>{});}
+{let m0='present';try{m0=/mode=edit/.test(location.search)?'edit':(sessionStorage.getItem('deck_mode')||'present');}catch(e){}setMode(VIEW_ONLY?'present':m0,true);}
+loadEdits();
+fit();show0((parseInt(location.hash.slice(1))||1)-1);
+try{if(sessionStorage.getItem('deck_slp')&&mode==='edit')slOpen();}catch(e){}
+
+/* ---- deck check: `studio check --render` opens the deck with ?check=1, measures every slide and writes JSON into the page ---- */
+if(/[?&]check=1/.test(location.search)){addEventListener('load',()=>{(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(runCheck,1500));});}
+function runCheck(){
+ const F=[],add=(slide,sev,rule,msg)=>F.push({slide:slide,severity:sev,rule:rule,message:msg});
+ const scale=new Set(DECK_CHECK.scale||[]),exc=DECK_CHECK.exceptions||{};
+ try{
+  slides.forEach((sl,si)=>{
+   const id=sl.dataset.sid||String(si);sl.classList.add('on');
+   try{
+    const k=sl.getBoundingClientRect().width/1440||1;
+    const t=sl.querySelector('.title');
+    if(t){const cs=getComputedStyle(t),lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.2,lines=Math.round(t.getBoundingClientRect().height/k/lh);
+     if(lines>2)add(id,'error','title-lines','Title runs to '+lines+' lines; keep it to 2');}
+    const b=sl.querySelector('.body');
+    if(b){const over=Math.round(b.scrollHeight-b.clientHeight);if(over>2)add(id,'error','overflow','Content is '+over+'px taller than the slide area');
+     const br=b.getBoundingClientRect(),right=br.right,bottom=br.bottom+2*k;let bad=0,first='',worst=0,hard=false;
+     b.querySelectorAll('*').forEach(e=>{if(e.closest('svg')&&e.tagName!=='svg')return;if(e.dataset&&e.dataset.del)return;const r=e.getBoundingClientRect();if(!r.width||!r.height)return;
+      if(r.right>right+3*k||r.bottom>bottom+3*k){bad++;worst=Math.max(worst,Math.round(Math.max(r.right-right,r.bottom-bottom)/k));if(r.right>sl.getBoundingClientRect().right+1||r.bottom-bottom>12*k)hard=true;if(!first)first=(e.textContent||e.tagName).trim().slice(0,30);}});
+     if(bad&&over<=2)add(id,hard?'error':'warn','overflow',bad+' element(s) run '+worst+'px past the content area'+(hard?' and off the slide':'')+', e.g. "'+first+'"');}
+    const sizes={};
+    sl.querySelectorAll('*').forEach(e=>{if(e.closest('.viz,svg,.tag,.pn,.footer'))return;
+     if(![...e.childNodes].some(c=>c.nodeType===3&&c.textContent.trim()))return;
+     const r=e.getBoundingClientRect();if(!r.width||!r.height)return;
+     const fs=Math.round(parseFloat(getComputedStyle(e).fontSize)*10)/10;
+     if(scale.has(fs)||(exc[id]||[]).indexOf(fs)>=0||(sl.classList.contains('cover')&&(exc.cover||[]).indexOf(fs)>=0))return;
+     (sizes[fs]=sizes[fs]||[]).push((e.textContent||'').trim().slice(0,28));});
+    Object.keys(sizes).forEach(fs=>add(id,'warn','type-scale',fs+'px is not in the type scale ('+Array.from(scale).join(', ')+'), e.g. "'+sizes[fs][0]+'"'+(sizes[fs].length>1?' and '+(sizes[fs].length-1)+' more':'')));
+    sl.querySelectorAll('img').forEach(i=>{if(i.complete&&!i.naturalWidth)add(id,'error','broken-image','Image did not load: '+(i.getAttribute('src')||''));});
+   }catch(e){add(id,'error','check-failed',String(e));}
+   sl.classList.remove('on');
+  });
+  Object.keys(EDITS).forEach(k=>{const sid=k.split(':')[0];
+   if(isMed(k)){const t=byKey(k);if(!t)add(sid,'warn','stale-edit','Saved edit '+k+' points at an image or chart that no longer exists');else if(EDITS[k].o!==ORIGM[k])add(sid,'warn','stale-edit','Saved edit '+k+' no longer matches its image or chart, so it is not applied');return;}
+   const el=document.querySelector('[data-ed="'+k+'"]');
+   if(!el)add(sid,'warn','stale-edit','Saved edit '+k+' points at a text box that no longer exists');
+   else if(EDITS[k].o!==ORIG[k])add(sid,'warn','stale-edit','Saved edit '+k+' was made on text that has since changed, so it is not applied ("'+String(ORIG[k]).replace(/<[^>]+>/g,'').slice(0,40)+'")');});
+ }catch(e){add('*','error','check-failed',String(e));}
+ const pre=document.createElement('pre');pre.id='deckcheck-result';pre.style.display='none';
+ pre.textContent=JSON.stringify(F);document.body.appendChild(pre);
+}
