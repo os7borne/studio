@@ -103,7 +103,11 @@ function thumb(i,href,q){const k='<span class="kd">'+esc(i.kind_label)+'</span>'
  if(i.thumb)return'<a class="th" href="'+href+'" style="background:#073763" aria-label="Open '+esc(i.title)+'"><img src="'+esc(i.thumb)+'" alt="First slide of '+esc(i.title)+'" loading="lazy">'+k+'</a>';
  const c=esc(i.color||'#073763');
  return'<a class="th" href="'+href+'" style="background:linear-gradient(135deg,'+c+' 0%,#0049C7 58%,#6FB1FF 100%)" aria-label="Open '+esc(i.title)+'"><span class="c1"></span><span class="c2"></span><span class="tt">'+esc(i.cover_title||i.title)+'</span>'+k+'</a>';}
-function render(){const q=$('#q').value.trim();const items=DATA.items.filter(i=>KIND==='all'||i.kind===KIND);
+function tplView(q){const T=((DATA&&DATA.templates)||[]).filter(t=>!q||(t.label+' '+t.description+' '+t.kind).toLowerCase().includes(q.toLowerCase()));
+ const kl=t=>t.kind==='deck'?'Deck':t.kind==='doc'?'Doc (A4)':t.kind.replace(/[-_]/g,' ');
+ $('#list').innerHTML='<p class="lede" style="margin:0 0 4px">Starting points for new work. Pick one to create something from it, or ask your agent: &ldquo;make a new template for &hellip;&rdquo;.</p>'+(T.length?T.map(t=>'<div class="row"><div class="mid"><h2>'+esc(t.label)+'</h2><div class="facts"><span>'+esc(t.description||'No description')+'</span></div><div class="facts"><span class="pill">'+esc(kl(t))+'</span><span class="pill">'+(t.builtin?'Built in':'Custom')+'</span></div></div>'+(canNew()?'<div class="acts"><button class="btn pri" data-usetpl="'+esc(t.name)+'">Use this</button></div>':'')+'</div>').join(''):'<div class="empty"><b>No templates match</b></div>');
+ $('#drawer').hidden=true;}
+function render(){const q=$('#q').value.trim();if(KIND==='__templates'){tplView(q);return;}const items=DATA.items.filter(i=>KIND==='all'||i.kind===KIND);
  const res=items.map(i=>({i,m:match(i,q)})).filter(x=>x.m).sort((a,b)=>b.m.score-a.m.score||b.i.modified-a.i.modified);
  $('#list').innerHTML=res.map(({i,m})=>{const s=i.stats||{},href=i.open?esc(i.open):'#',n=srcN(i),sel=OPEN===i.id;
   const st=(i.kind!=='deck'&&i.kind!=='doc'&&!i.error)?'':i.error?'<span class="pill bad">could not read</span>':s.errors?'<span class="pill bad">'+s.errors+' error'+(s.errors>1?'s':'')+'</span>':s.warnings?'<span class="pill warn">'+s.warnings+' warning'+(s.warnings>1?'s':'')+'</span>':'<span class="pill ok">Check clean</span>';
@@ -159,8 +163,8 @@ function drawer(){const d=$('#drawer');if(MODE==='users'&&OPEN==='__users'){d.hi
  +g.map(x=>'<section class="grp"><div class="gh"><b>'+esc(x.name)+'</b><span>'+x.items.length+'</span></div>'+x.items.map(s=>'<div class="src"><span class="g">'+esc(s.tag||'')+'</span><div class="t"><b>'+esc(s.name)+'</b><span>'+esc(s.note||'')+'</span></div>'+(s.href?'<a href="'+esc(s.href)+'" target="_blank" rel="noopener">View</a>':'')+'</div>').join('')+'</section>').join('')
  +'<div class="df">'+(n?'<button class="btn sec" data-copy>Copy as a list</button>':'')+'</div><span class="foot">The list is the whole record. Nothing outside it was used to make this.</span>';}
 function chips(){const c=k=>k==='all'?DATA.items.length:DATA.items.filter(i=>i.kind===k).length;
- $('#chips').innerHTML=[['all','All']].concat(TYPES).filter(([k])=>k==='all'||k===KIND||c(k)>0).map(([k,l])=>'<button class="chip'+(k===KIND?' on':'')+'" data-k="'+k+'">'+l+'<i>'+c(k)+'</i></button>').join('');}
-document.addEventListener('click',e=>{if(e.target.closest('[data-newopen]')){newOpen();return;}if(e.target.closest('[data-newclose]')||e.target.id==='newdlg'){$('#newdlg').hidden=true;return;}
+ $('#chips').innerHTML=[['all','All']].concat(TYPES).filter(([k])=>k==='all'||k===KIND||c(k)>0).map(([k,l])=>'<button class="chip'+(k===KIND?' on':'')+'" data-k="'+k+'">'+l+'<i>'+c(k)+'</i></button>').join('')+(!EMBED&&((DATA.templates||[]).length)?'<button class="chip tplchip'+(KIND==='__templates'?' on':'')+'" data-k="__templates" style="margin-left:auto">Templates<i>'+DATA.templates.length+'</i></button>':'');}
+document.addEventListener('click',e=>{const ut=e.target.closest('[data-usetpl]');if(ut){TPL=ut.dataset.usetpl;newOpen();return;}if(e.target.closest('[data-newopen]')){newOpen();return;}if(e.target.closest('[data-newclose]')||e.target.id==='newdlg'){$('#newdlg').hidden=true;return;}
  const tc=e.target.closest('[data-tpl]');if(tc){TPL=tc.dataset.tpl;document.querySelectorAll('.tc').forEach(x=>x.classList.toggle('on',x===tc));return;}if(e.target.id==='ngo'){newGo();return;}
  const b=e.target.closest('.chip');if(b){KIND=b.dataset.k;chips();render();return;}
  const s=e.target.closest('[data-src]');if(s){const same=OPEN===s.dataset.src&&MODE==='src';MODE='src';MSG='';OPEN=same?'':s.dataset.src;render();return;}
