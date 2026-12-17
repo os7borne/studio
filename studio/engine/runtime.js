@@ -249,7 +249,7 @@ loadComments();
 /* ---- presentation mode (clean, default) vs edit mode (all controls) ---- */
 let mode='present';
 const pb=document.createElement('div');pb.className='pbar';
-StudioPill.buildPresent(pb,{back:BACK,menuLabel:'Sections'});
+StudioPill.buildPresent(pb,{back:BACK,menuLabel:'Sections',extras:BACK?[{p:'ex',icon:'ex',title:'Export'}]:[]});
 document.body.appendChild(pb);
 const pm=document.createElement('div');pm.className='pmenu';
 const PM=[['Cover',1,1,''],['Summary and contents',2,2,'']].concat(SECS.map((s,k)=>[s[0],s[1],s[2],k+1])).concat([['Annexure',slides.length,slides.length,'']]);
@@ -263,7 +263,8 @@ pb.addEventListener('click',e=>{e.stopPropagation();const el=e.target.closest('[
  if(a==='prev')show(i-1);else if(a==='next')show(i+1);
  else if(a==='seek'){const r=el.getBoundingClientRect();show(Math.round((e.clientX-r.left)/r.width*(slides.length-1)));}
  else if(a==='sec')pm.style.display=pm.style.display==='block'?'none':'block';
- else if(a==='fs')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();});
+ else if(a==='fs')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+ else if(a==='ex'){const b=location.pathname.replace(/[^\/]*$/,'');StudioPill.exportMenu(el,[{label:'Markdown',hint:'.md: the text of every slide as an outline',href:b+'export.md'},{label:'Web page',hint:'.html: a view-only copy in one file',href:b+'export.html'}]);}});
 pm.addEventListener('click',e=>{e.stopPropagation();const d=e.target.closest('[data-pg]');if(!d)return;pm.style.display='none';show(parseInt(d.dataset.pg)-1);});
 document.addEventListener('click',e=>{if(!pm.contains(e.target)&&!pb.contains(e.target))pm.style.display='none';},true);
 addEventListener('hashchange',pbUpdate);

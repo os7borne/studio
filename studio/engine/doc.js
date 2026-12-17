@@ -64,7 +64,8 @@ function fit(){document.documentElement.style.setProperty('--z',(READ?Math.min((
 addEventListener('resize',fit);
 
 // ---- the bars, exactly as on a deck: it opens in view mode (the view bar); M switches to edit mode (the edit bar)
-const showBack=!!lib&&!/[?&]embed/.test(location.search);
+const STATIC=typeof STUDIO_STATIC!=='undefined';
+const showBack=!STATIC&&!!lib&&!/[?&]embed/.test(location.search);
 const bar=$('#bar');
 const plain=s=>String(s).replace(/<[^>]+>/g,'');
 let MODE='present';
@@ -74,7 +75,7 @@ StudioPill.build(bar,{back:showBack,items:['<span id="edst"></span>',
  {id:'vwbtn',label:'View',icon:'ey',title:'Switch to view mode (M)'}]});
 $('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 const pb=document.createElement('div');pb.className='pbar';
-StudioPill.buildPresent(pb,{back:showBack,menuLabel:'Contents',extras:[{p:'pr',icon:'pr',title:'Print or save as PDF'}]});
+StudioPill.buildPresent(pb,{back:showBack,menuLabel:'Contents',extras:STATIC?[{p:'pr',icon:'pr',title:'Print or save as PDF'}]:[{p:'ex',icon:'ex',title:'Export'}]});
 document.body.appendChild(pb);
 const pm=document.createElement('div');pm.className='pmenu';document.body.appendChild(pm);
 const z2=n=>String(n).padStart(2,'0');
@@ -99,7 +100,8 @@ pb.addEventListener('click',e=>{e.stopPropagation();const el=e.target.closest('[
  else if(a==='seek'){const r=el.getBoundingClientRect();goPage(Math.round((e.clientX-r.left)/r.width*(pageCount()-1))+1);}
  else if(a==='sec')pm.style.display=pm.style.display==='block'?'none':'block';
  else if(a==='fs')setRead(!READ);
- else if(a==='pr')print();});
+ else if(a==='pr')print();
+ else if(a==='ex')StudioPill.exportMenu(el,[{label:'PDF',hint:'Print, or save as PDF (A4)',fn:()=>print()},'sep',{label:'Markdown',hint:'.md: headings, lists and tables as text',href:base+'export.md'},{label:'Web page',hint:'.html: one file that opens anywhere',href:base+'export.html'}]);});
 pm.addEventListener('click',e=>{e.stopPropagation();const d=e.target.closest('[data-pg]');if(!d)return;pm.style.display='none';goPage(parseInt(d.dataset.pg));});
 document.addEventListener('click',e=>{if(!pm.contains(e.target)&&!pb.contains(e.target))pm.style.display='none';},true);
 let pbT=null;
@@ -264,11 +266,11 @@ document.addEventListener('keydown',e=>{ // the same keys as a deck: M mode, E e
  else if(e.key==='Escape'&&EDIT&&!document.querySelector('.menu'))setEdit(false);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&COMMENTING&&!cmPop)setCommenting(false);else if(e.key==='Escape'&&cmPop)cmClose();});
-fetch(base+'comments.json',{credentials:'same-origin'}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(j=>{COMMENTS=Array.isArray(j)?j:[];renderPins();});
+if(!STATIC)fetch(base+'comments.json',{credentials:'same-origin'}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(j=>{COMMENTS=Array.isArray(j)?j:[];renderPins();});
 
 // ---- go
 (async()=>{
- try{const r=await fetch('/api/me'+(lib?'?deck='+encodeURIComponent(lib):''),{credentials:'same-origin'});if(r.ok){const j=await r.json();if(j&&j.role){CAN=['editor','admin'].includes(j.role);CANC=CAN||j.role==='commenter';}}}catch(e){}
+ if(STATIC){CAN=false;CANC=false;}else try{const r=await fetch('/api/me'+(lib?'?deck='+encodeURIComponent(lib):''),{credentials:'same-origin'});if(r.ok){const j=await r.json();if(j&&j.role){CAN=['editor','admin'].includes(j.role);CANC=CAN||j.role==='commenter';}}}catch(e){}
  if(!CAN)$('#ed').style.display='none';
  if(!CANC)$('#cm').style.display='none';
  try{const m0=MODE0;

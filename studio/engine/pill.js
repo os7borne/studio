@@ -28,7 +28,8 @@ window.StudioPill=(function(){
   x:I('M6 6l12 12M18 6L6 18'),
   ey:I('M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z'),
   up:I('M6 15l6-6 6 6'),
-  dl:I('M12 4v11M7 11l5 5 5-5M5 20h14')
+  dl:I('M12 4v11M7 11l5 5 5-5M5 20h14'),
+  ex:I('M12 15V4M7 9l5-5 5 5M5 15v5h14v-5')
  };
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  function item(x){
@@ -53,5 +54,23 @@ window.StudioPill=(function(){
   return el;
  }
  function setLabel(btn,t){const n=Array.from(btn.childNodes).find(n=>n.nodeType===3&&n.nodeValue.trim());if(n)n.nodeValue=t;}
- return {ICONS:ICONS,build:build,buildPresent:buildPresent,setLabel:setLabel};
+ /* The Export menu every kind of document shares. items: [{label, hint, href | fn}] or 'sep'.
+    A href is downloaded; a fn is called (for Print or Save as PDF). Click the button again, press Esc or click elsewhere to close. */
+ let xm=null,xa=null;
+ function closeExport(){if(xm){xm.remove();xm=null;xa=null;}}
+ function exportMenu(anchor,items){
+  if(xm&&xa===anchor){closeExport();return;}
+  closeExport();
+  const m=document.createElement('div');m.className='xmenu';
+  m.innerHTML=items.map((x,k)=>x==='sep'?'<hr>':'<a data-k="'+k+'"><b>'+esc(x.label)+'</b>'+(x.hint?'<span>'+esc(x.hint)+'</span>':'')+'</a>').join('');
+  document.body.appendChild(m);
+  const r=anchor.getBoundingClientRect(),w=m.offsetWidth;
+  m.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';m.style.bottom=(innerHeight-r.top+12)+'px';
+  m.addEventListener('click',e=>{e.stopPropagation();const a=e.target.closest('[data-k]'),x=a&&items[+a.dataset.k];if(!x)return;closeExport();
+   if(x.fn)x.fn();else if(x.href){const l=document.createElement('a');l.href=x.href;l.download='';document.body.appendChild(l);l.click();l.remove();}});
+  xm=m;xa=anchor;
+  setTimeout(()=>{document.addEventListener('click',function h(e){if(!xm||xm.contains(e.target)||anchor.contains(e.target)){if(xm)return;}closeExport();document.removeEventListener('click',h,true);},true);},0);
+ }
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeExport();});
+ return {ICONS:ICONS,build:build,buildPresent:buildPresent,setLabel:setLabel,exportMenu:exportMenu,closeExport:closeExport};
 })();

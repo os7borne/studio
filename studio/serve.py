@@ -190,24 +190,33 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             if library and guard and segs and segs[0] != "api" and segs[0] not in ("studio.html", "index.html") and not self._allow(segs[0], 1, "view"):
                 return
             sv = (segs[1] if library and len(segs) == 2 else segs[0] if not library and len(segs) == 1 else None)
-            if sv in ("sheet-view.json", "export.xlsx") and not (library and segs[0] == "api"):
-                from . import sheet as SH, xlsx as XL
+            if sv and (sv == "sheet-view.json" or sv.startswith("export.")) and not (library and segs[0] == "api"):
+                from . import sheet as SH, exporter as EX
                 folder = os.path.join(root, segs[0]) if library else root
-                if not SH.is_sheet(folder):
-                    return self._deny(404, "not a sheet")
+                if not EX.kind_of(folder):
+                    return self._deny(404, "not an item")
                 try:
                     if sv == "sheet-view.json":
-                        body, ctype = json.dumps(SH.view(SH.load(folder)), ensure_ascii=False).encode("utf-8"), "application/json"
+                        if not SH.is_sheet(folder):
+                            return self._deny(404, "not a sheet")
+                        body, ctype, fname = json.dumps(SH.view(SH.load(folder)), ensure_ascii=False).encode("utf-8"), "application/json", None
                     else:
-                        body, ctype = XL.export_bytes(SH.load(folder)), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                        from urllib.parse import parse_qs
+                        q = parse_qs(self.path.split("?", 1)[1]) if "?" in self.path else {}
+                        r = EX.export(folder, sv.split(".", 1)[1], (q.get("tab") or [None])[0])
+                        body, ctype, fname = r.data, r.content_type, r.filename
+                        if guard:
+                            guard.audit(self.ident, "export", f"{segs[0] if library else ''}/{fname}")
+                except EX.ExportError as e:
+                    return self._deny(400, str(e))
                 except (ValueError, OSError) as e:
                     return self._deny(500, str(e))
                 self.send_response(200)
                 self.send_header("Content-Type", ctype)
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Cache-Control", "no-store")
-                if sv == "export.xlsx":
-                    self.send_header("Content-Disposition", 'attachment; filename="%s.xlsx"' % (segs[0] if library else os.path.basename(os.path.abspath(root))))
+                if fname:
+                    self.send_header("Content-Disposition", 'attachment; filename="%s"' % fname)
                 self.end_headers()
                 self.wfile.write(body)
                 return

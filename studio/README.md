@@ -236,6 +236,18 @@ Agents create and edit sheets with `create_sheet`, `set_range`, `set_cells`, `fo
 
 Every edit is saved at once and shows in History with who made it. Viewers and commenters get the same grid read-only (commenters can comment). Not in this version: inserting or deleting rows and columns, merged cells and charts.
 
+### Export
+
+Every deck, doc and sheet has an **Export** button (in the bottom bar, and on each card in the library) and agents have matching tools. Files are written from studio's own data, and each export reports what it could not carry over.
+
+| | Markdown | Web page | Excel | CSV | PDF |
+|---|---|---|---|---|---|
+| Deck | outline of every slide's text, saved edits applied, charts as tables | one view-only file, images embedded | | | |
+| Doc | headings, lists, quotes, tables, charts as tables | one view-only file | | | print (A4) |
+| Sheet | one table per tab, values as shown | one read-only file | formulas, formats, widths, frozen rows | one tab | print |
+
+Agent tools: `export_markdown(item)` returns the text; `export_html(item)` writes `<name>-export.html` next to the item. Over HTTP: `/<name>/export.md`, `.html`, and for sheets `.xlsx` and `.csv?tab=Name`; anyone who can view an item can export it, and each export is in the audit log. Native Word and PowerPoint files, real-page-size PDF and PNG images are planned next.
+
 ### The library: icon view and list view
 
 The library shows your work as **icons** (tiles with a thumbnail) or as a **list** (a compact table with type, when it changed, who changed it last, and links to Sources and History). The toggle at the right of the search bar remembers your choice. Click a thumbnail or title to open an item.

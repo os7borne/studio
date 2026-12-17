@@ -2,7 +2,8 @@
 const S=SHEETDATA,$=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).querySelectorAll(s)];
 const base=location.pathname.replace(/[^\/]*$/,''),api=base+'sheet-ops';
 const lib=(location.pathname.match(/^\/([^\/]+)\/[^\/]*$/)||[])[1];
-const showBack=!!lib&&!/[?&]embed/.test(location.search);
+const STATIC=typeof STUDIO_STATIC!=='undefined';
+const showBack=!STATIC&&!!lib&&!/[?&]embed/.test(location.search);
 const MAXR=5000,MAXC=52,RH=24,RHW=46,DEFW=100;
 let CAN=true,CANC=true,MODE='present',COMMENTING=false,COMMENTS=[],cmPop=null;
 let ti=0,sel={ar:1,ac:1,fr:1,fc:1},NR=60,NC=14,editing=false,undo=[],redo=[],clip=null,queue=Promise.resolve();
@@ -330,23 +331,23 @@ StudioPill.build(bar,{back:showBack,items:['<span id="edst"></span>',
  '<input type="color" id="bgc" value="#FFF2CC" title="Fill colour">','<input type="color" id="tcc" value="#0F2038" title="Text colour">','<button id="nof" class="ic" title="Remove fill and text colour">∅</button>',
  '<select id="al" title="Align"><option value="">Align</option><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select>',
  '<select id="fm" title="Number format">'+FMTS.map(f=>'<option value="'+esc(f[0])+'">'+esc(f[1])+'</option>').join('')+'</select>','sep',
- {id:'cm',label:'Comment',icon:'cm',title:'Comment on a cell (C)'},{id:'dl',icon:'dl',title:'Download as Excel'},'sep',
+ {id:'cm',label:'Comment',icon:'cm',title:'Comment on a cell (C)'},{id:'dl',icon:'ex',title:'Export'},'sep',
  {id:'vwbtn',label:'View',icon:'ey',title:'Switch to view mode (M)'}]});
 $('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 $$('#bar button').forEach(b=>{if(!b.textContent.trim()&&!b.id.match(/^(bb|bi|nof)$/))b.classList.add('ic');});
 const pb=document.createElement('div');pb.className='pbar';
-StudioPill.buildPresent(pb,{back:showBack,menuLabel:'Tabs',extras:[{p:'dl',icon:'dl',title:'Download as Excel'},{p:'pr',icon:'pr',title:'Print'}]});
+StudioPill.buildPresent(pb,{back:showBack,menuLabel:'Tabs',extras:STATIC?[{p:'pr',icon:'pr',title:'Print'}]:[{p:'ex',icon:'ex',title:'Export'}]});
 document.body.appendChild(pb);
 const pm=document.createElement('div');pm.className='pmenu';document.body.appendChild(pm);
 pb.addEventListener('click',e=>{e.stopPropagation();const el=e.target.closest('[data-p]'),a=el&&el.dataset.p;if(!a)return;
  if(a==='prev')gotoTab(ti-1);else if(a==='next')gotoTab(ti+1);
  else if(a==='seek'){const r=el.getBoundingClientRect();gotoTab(Math.round((e.clientX-r.left)/r.width*(S.tabs.length-1)));}
  else if(a==='sec')pm.style.display=pm.style.display==='block'?'none':'block';
- else if(a==='dl')download();else if(a==='pr')print();});
+ else if(a==='ex')openExport(el);else if(a==='pr')print();});
 pm.addEventListener('click',e=>{e.stopPropagation();const d=e.target.closest('[data-pg]');if(d){pm.style.display='none';gotoTab(+d.dataset.pg);}});
 document.addEventListener('click',e=>{if(!pm.contains(e.target)&&!pb.contains(e.target))pm.style.display='none';},true);
-function download(){const a=document.createElement('a');a.href=base+'export.xlsx';a.download='';document.body.appendChild(a);a.click();a.remove();}
-$('#dl').onclick=download;$('#undo').onclick=doUndo;$('#vwbtn').onclick=()=>setMode('present');$('#cm').onclick=()=>setCommenting(!COMMENTING);
+function openExport(el){const tn=encodeURIComponent(T().name);StudioPill.exportMenu(el,[{label:'Excel',hint:'.xlsx: formulas, formats and widths kept',href:base+'export.xlsx'},{label:'CSV, this tab',hint:'.csv: the values as shown',href:base+'export.csv?tab='+tn},'sep',{label:'PDF',hint:'Print, or save as PDF',fn:()=>print()},{label:'Markdown',hint:'.md: every tab as a table',href:base+'export.md'},{label:'Web page',hint:'.html: a read-only copy in one file',href:base+'export.html'}]);}
+$('#dl').onclick=e=>openExport(e.currentTarget);$('#undo').onclick=doUndo;$('#vwbtn').onclick=()=>setMode('present');$('#cm').onclick=()=>setCommenting(!COMMENTING);
 $('#bb').onmousedown=$('#bi').onmousedown=e=>e.preventDefault();
 $('#bb').onclick=()=>toggle('b');$('#bi').onclick=()=>toggle('i');
 $('#bgc').onchange=e=>{const v=e.target.value;styleSel(s=>{s.bg=v;return s;});};
@@ -403,9 +404,9 @@ function setCommenting(v){
 document.addEventListener('mousedown',e=>{if(cmPop&&!cmPop.contains(e.target)&&!e.target.closest('td'))cmClose();});
 
 // ---------------------------------------------------------------- go
-fetch(base+'comments.json',{credentials:'same-origin'}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(j=>{COMMENTS=Array.isArray(j)?j:[];renderPins();});
+if(!STATIC)fetch(base+'comments.json',{credentials:'same-origin'}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(j=>{COMMENTS=Array.isArray(j)?j:[];renderPins();});
 (async()=>{
- try{const r=await fetch('/api/me'+(lib?'?deck='+encodeURIComponent(lib):''),{credentials:'same-origin'});if(r.ok){const j=await r.json();if(j&&j.role){CAN=['editor','admin'].includes(j.role);CANC=CAN||j.role==='commenter';}}}catch(e){}
+ if(STATIC){CAN=false;CANC=false;}else try{const r=await fetch('/api/me'+(lib?'?deck='+encodeURIComponent(lib):''),{credentials:'same-origin'});if(r.ok){const j=await r.json();if(j&&j.role){CAN=['editor','admin'].includes(j.role);CANC=CAN||j.role==='commenter';}}}catch(e){}
  if(!CANC)$('#cm').style.display='none';
  let m0='present';try{m0=/mode=edit/.test(location.search)?'edit':(sessionStorage.getItem('shMode'+location.pathname)||'present');}catch(e){}
  setMode(m0==='edit'&&(CAN||CANC)?'edit':'present');

@@ -218,6 +218,10 @@ A sheet is `sheets/<name>/sheet.json`: tabs, and cells addressed like `B3`. A ce
 
 Venture templates: `sheet-cap-table` (shareholding pattern plus a new-round calculator) and `sheet-returns` (bear/base/bull exit scenarios to MOIC and IRR, plus a sensitivity table). Shaded cells are inputs and everything else is a formula, so change inputs only.
 
+## Export
+
+`export_markdown(item)` gives the text of any deck, doc or sheet as Markdown (a deck as an outline with saved edits applied; charts become tables). Read the `report`: it lists what was lost (images are referenced, not included). `export_html(item)` writes one self-contained view-only web page and returns where. Sheets also have `export_xlsx` and `export_csv`. Use these to summarise, quote or hand over content; do not scrape the built HTML.
+
 ## Do not
 
 - Do not edit `deck.html`. It is rebuilt from `deck.json` every time.

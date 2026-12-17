@@ -290,6 +290,11 @@ try:
     sop = lambda who, ops: req("/budget/sheet-ops", "POST", jp({"ops": ops}), {**P(who), **J_})
     ok("a viewer reads the sheet's data and exports xlsx but cannot edit", req("/budget/sheet-view.json", headers=P("vw2@example.com"))[0] == 200 and req("/budget/export.xlsx", headers=P("vw2@example.com"))[0] == 200
        and sop("vw2@example.com", [{"op": "cells", "tab": "Sheet1", "cells": {"A1": "x"}}])[0] == 403)
+    s, b, h_ = req("/budget/export.md", headers=P("vw2@example.com"))
+    ok("a viewer can export a sheet as Markdown, as a download", s == 200 and b.startswith(b"# ") and "attachment" in str(h_).lower() and "budget.md" in str(h_))
+    ok("a viewer can export a self-contained web page", req("/budget/export.html", headers=P("vw2@example.com"))[0] == 200 and b"STUDIO_STATIC" in req("/budget/export.html", headers=P("vw2@example.com"))[1])
+    ok("an unsupported format is a 400 with a reason", req("/budget/export.docx", headers=P("vw2@example.com"))[0] == 400)
+    ok("someone without access cannot export", req("/budget/export.md")[0] in (401, 302, 403))
     s, b, _ = sop("ed@example.com", [{"op": "cells", "tab": "Sheet1", "cells": {"A20": 5, "A21": "=A20*2"}}])
     jj = json.loads(b)
     ok("an editor edits cells and gets the recalculated values back", s == 200 and jj["changes"]["Sheet1"]["A21"]["t"] == "10")

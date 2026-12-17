@@ -29,7 +29,8 @@ h1{margin:0;font-family:var(--serif);font-weight:600;font-size:32px;line-height:
 .tile .th{width:100%;height:auto;aspect-ratio:16/9}
 .tile h2{margin:4px 0 0;font-family:var(--serif);font-weight:600;font-size:19px;line-height:1.25}.tile h2 a,.lr .nm a{color:var(--ink);text-decoration:none}.tile h2 a:hover,.lr .nm a:hover{color:var(--blue)}
 .tile .facts{font-size:13px;min-width:0}.tile .facts span{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tile .facts span b{display:inline-block;max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}.tile{min-width:0;overflow:hidden}.tile .hits{padding-top:8px;font-size:14px}
-.qa{display:flex;gap:2px;margin-top:auto}.qa .ghost{flex:none;padding:0 10px}
+.qa{display:flex;gap:2px;margin-top:auto}
+#xpop{position:fixed;z-index:80;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(15,32,56,.18);padding:5px;min-width:260px}#xpop a{display:flex;flex-direction:column;padding:8px 11px;border-radius:8px;color:var(--ink);text-decoration:none}#xpop a:hover{background:#F0F4FA}#xpop b{font-size:14px}#xpop span{font-size:12px;color:#6B7686}.qa .ghost{flex:none;padding:0 10px}
 .list.rows{gap:8px}
 .lh,.lr{display:grid;grid-template-columns:64px minmax(200px,3fr) 80px 100px minmax(140px,1.4fr) 170px;align-items:center;gap:16px}
 .lh{padding:0 14px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--grey)}
@@ -153,7 +154,7 @@ function render(){fixTop();const q=$('#q').value.trim();vt();if(KIND==='__templa
   const pills=(st&&!/Check clean/.test(st)?st:'')+(s.open_comments?'<span class="pill">'+s.open_comments+' open comment'+(s.open_comments>1?'s':'')+'</span>':'');
   const shown=q?m.hits.slice(0,grid?2:4):[];
   const hits=shown.length?'<ul class="hits">'+shown.map(h=>'<li><a href="'+href+'#'+h.anchor+'"><b>'+(h.anchor?'Page '+h.anchor+': ':'')+hl(h.label,q)+'</b><br><span>'+hl(snippet(h.text,q),q)+'</span></a></li>').join('')+(m.hits.length>shown.length?'<li><span>and '+(m.hits.length-shown.length)+' more match(es)</span></li>':'')+'</ul>':'';
-  const qa='<span class="qa"><button class="ghost'+(sel&&MODE==='src'?' on':'')+'" data-src="'+esc(i.id)+'" title="Everything this was built from">Sources '+n+'</button>'+(isd&&i.history&&!EMBED?'<button class="ghost'+(sel&&MODE==='hist'?' on':'')+'" data-hist="'+esc(i.id)+'" title="Every change, and who made it">History '+(i.history.versions||0)+'</button>':'')+'</span>';
+  const qa='<span class="qa"><button class="ghost'+(sel&&MODE==='src'?' on':'')+'" data-src="'+esc(i.id)+'" title="Everything this was built from">Sources '+n+'</button>'+(isd&&i.open&&!EMBED?'<button class="ghost" data-exp="'+esc(i.id)+'" title="Download as Markdown, a web page or (sheets) Excel">Export</button>':'')+(isd&&i.history&&!EMBED?'<button class="ghost'+(sel&&MODE==='hist'?' on':'')+'" data-hist="'+esc(i.id)+'" title="Every change, and who made it">History '+(i.history.versions||0)+'</button>':'')+'</span>';
   const last=isd&&i.history&&i.history.last?i.history.last:null;
   if(grid)return'<div class="tile'+(sel?' sel':'')+'">'+thumb(i,href,q)+'<h2><a href="'+href+'">'+hl(i.title,q)+'</a></h2><div class="facts"><span>'+esc(i.summary)+'</span>'+pills+'</div><div class="facts"><span>Changed '+ago(i.modified)+(last?' by <b title="'+esc(last.actor)+'">'+esc(shortWho(last.actor))+'</b>':'')+'</span></div>'+(i.error?'<div class="err">'+esc(i.error)+'</div>':'')+hits+qa+'</div>';
   return'<div class="lr'+(sel?' sel':'')+'">'+thumb(i,href,q)+'<div class="nm"><a href="'+href+'">'+hl(i.title,q)+'</a><div class="facts"><span>'+esc(i.summary)+'</span>'+pills+'</div>'+(i.error?'<div class="err">'+esc(i.error)+'</div>':'')+'</div><span class="ty">'+esc(i.kind_label)+'</span><span class="ch">'+ago(i.modified)+'</span><span class="by">'+(last?'<b title="'+esc(last.actor)+'">'+esc(shortWho(last.actor))+'</b> '+badge(last.via):'')+'</span>'+qa+hits+'</div>';};
@@ -231,6 +232,15 @@ function drawer(){const d=$('#drawer');if(MODE==='tpl'&&OPEN==='__tpl'){d.hidden
  +'<div class="df">'+(n?'<button class="btn sec" data-copy>Copy as a list</button>':'')+'</div><span class="foot">The list is the whole record. Nothing outside it was used to make this.</span>';}
 function chips(){const c=k=>k==='all'?DATA.items.length:DATA.items.filter(i=>i.kind===k).length;
  $('#chips').innerHTML=[['all','All']].concat(TYPES).filter(([k])=>k==='all'||k===KIND||c(k)>0).map(([k,l])=>'<button class="chip'+(k===KIND?' on':'')+'" data-k="'+k+'">'+l+'<i>'+c(k)+'</i></button>').join('')+(!EMBED&&((DATA.templates||[]).length)?'<button class="chip tplchip'+(KIND==='__templates'?' on':'')+'" data-k="__templates" style="margin-left:auto">Templates<i>'+DATA.templates.length+'</i></button>':'');}
+const XF={deck:[['md','Markdown','the text of every slide as an outline'],['html','Web page','a view-only copy in one file']],doc:[['md','Markdown','headings, lists and tables as text'],['html','Web page','one file that opens anywhere']],
+ sheet:[['xlsx','Excel','formulas, formats and widths kept'],['csv','CSV','the first tab, values as shown'],['md','Markdown','every tab as a table'],['html','Web page','a read-only copy in one file']]};
+function xClose(){const m=document.getElementById('xpop');if(m)m.remove();}
+function xOpen(btn,id){xClose();const i=DATA.items.find(x=>x.id===id);if(!i||!i.open)return;const b=i.open.replace(/[^\/]*$/,'');
+ const m=document.createElement('div');m.id='xpop';m.innerHTML=(XF[i.kind]||[]).map(f=>'<a href="'+esc(b)+'export.'+f[0]+'" download><b>'+f[1]+'</b><span>'+f[2]+'</span></a>').join('');
+ document.body.appendChild(m);const r=btn.getBoundingClientRect();m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,r.left))+'px';
+ m.style.top=(r.bottom+m.offsetHeight+12>innerHeight?r.top-m.offsetHeight-6:r.bottom+6)+'px';}
+document.addEventListener('click',e=>{const xb=e.target.closest('[data-exp]');if(xb){e.preventDefault();const open=document.getElementById('xpop');xClose();if(!open||open.dataset.for!==xb.dataset.exp){xOpen(xb,xb.dataset.exp);document.getElementById('xpop').dataset.for=xb.dataset.exp;}return;}if(!e.target.closest('#xpop'))xClose();else setTimeout(xClose,50);});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')xClose();});
 document.addEventListener('click',e=>{const vt_=e.target.closest('[data-viewtpl]');if(vt_){e.preventDefault();tplOpen(vt_.dataset.viewtpl);return;}
  if(TPLD&&e.target.closest('#drawer')){const g=sel=>e.target.closest(sel);
   if(g('[data-tplsave]')){tplPost({update:{label:$('#tp-lb').value,description:$('#tp-ds').value,instructions:$('#tp-in').value}});return;}

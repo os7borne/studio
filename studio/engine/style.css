@@ -302,3 +302,9 @@ html.thumb .pbar,html.thumb .edtb,html.thumb .nav{display:none!important}
 
 .edtb a.bk,.pbar a.bk{display:flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 10px;border-radius:999px;color:#fff;text-decoration:none;font:600 15px Calibri,Arial,sans-serif;white-space:nowrap}.edtb a.bk:hover,.pbar a.bk:hover{background:rgba(255,255,255,.14)}.edtb a.bk svg,.pbar a.bk svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.pbar i.sep{width:1px;height:22px;background:#3a404b}
 @media print{.bk{display:none!important}}
+
+.xmenu{position:fixed;z-index:60;background:#15171c;color:#fff;border-radius:18px;padding:6px;min-width:270px;box-shadow:0 14px 40px rgba(0,0,0,.5);font:14.5px Calibri,Arial,sans-serif}
+.xmenu a{display:flex;flex-direction:column;gap:1px;padding:9px 12px;border-radius:12px;color:#d5dae3;cursor:pointer}
+.xmenu a:hover{background:rgba(255,255,255,.12);color:#fff}.xmenu b{font-weight:600;color:#fff}.xmenu span{font-size:12px;color:#8b93a1}
+.xmenu hr{border:none;border-top:1px solid #2a2f38;margin:4px 8px}
+@media print{.xmenu{display:none!important}}

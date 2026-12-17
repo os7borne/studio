@@ -7,7 +7,7 @@ The server speaks plain JSON-RPC 2.0 and needs no packages. Over HTTP a bearer t
 only on 127.0.0.1 and no token is set. The token comes from --token or the STUDIO_MCP_TOKEN environment variable.
 
 Tools: list_decks, get_open_comments, read_deck, read_slide, update_slide, add_slide, move_slide, delete_slide, build_deck,
-check_deck, resolve_comment, add_source, create_deck, list_templates, list_sheets, create_sheet, read_sheet, set_cells, set_range, format_cells, set_columns, add_tab, remove_tab, check_sheet, build_sheet, import_xlsx, import_csv, export_xlsx, export_csv, template_from_item, update_template, reset_template, get_template, add_template, delete_template, create_from_template,
+check_deck, resolve_comment, add_source, create_deck, list_templates, list_sheets, create_sheet, read_sheet, set_cells, set_range, format_cells, set_columns, add_tab, remove_tab, check_sheet, build_sheet, import_xlsx, import_csv, export_xlsx, export_csv, export_markdown, export_html, template_from_item, update_template, reset_template, get_template, add_template, delete_template, create_from_template,
 delete_item, list_layouts, list_blocks; for A4 docs: list_docs, read_doc, create_doc, set_doc_meta, add_block, update_block, move_block,
 delete_block, build_doc, check_doc.
 Prompts: new-deck, work-comments, and one new-<name> per template. Resources: studio://guide, studio://catalog, studio://template/<name>.
@@ -20,7 +20,7 @@ import os
 import re
 import sys
 
-from . import __version__, build as B, blocks as K, check as C, doctemplates as T, formulas as F, history as Hy, layouts, sheet as SH, structure as S, xlsx as XL
+from . import __version__, build as B, blocks as K, check as C, doctemplates as T, exporter as EX, formulas as F, history as Hy, layouts, sheet as SH, structure as S, xlsx as XL
 
 PROTOCOL = "2025-03-26"
 NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -33,7 +33,7 @@ INSTRUCTIONS = (
     "do not enlarge text to fill space; never overwrite edits or comments (use resolve_comment to close one, only after acting on it); "
     "record every file, link and answer the user gives you with add_source, so the Context panel lists everything it was built from; "
     "run check_deck and fix every error before telling the user a deck is done; "
-    "a sheet (spreadsheet) is cells: create_sheet, then set_range / set_cells (a string starting with = is a formula; totals are always formulas), format_cells, set_columns, check_sheet until clean; import_xlsx / import_csv bring files in (send bytes as data_base64) and export_xlsx writes one out; "
+    "a sheet (spreadsheet) is cells: create_sheet, then set_range / set_cells (a string starting with = is a formula; totals are always formulas), format_cells, set_columns, check_sheet until clean; import_xlsx / import_csv bring files in (send bytes as data_base64) and export_xlsx writes one out; export_markdown and export_html turn any deck, doc or sheet into Markdown text or one web page; "
     "a doc is built from blocks: create_doc (templates doc-blank, memo, research-note, report), read_doc, then add_block / update_block / move_block / delete_block, and check_doc until no TODO is left; "
     "you act as the person who signed you in, with their role: if a change is refused you are read-only, say so and do not look for another way; "
     "to turn an existing deck or doc into a template use template_from_item, to change a template (built-ins too) use update_template, and read its open comments with get_open_comments(template=name) and close each with resolve_comment(template=name) after making the change; delete things only when the user asks: delete_template and delete_item move them to .trash; "
@@ -41,7 +41,7 @@ INSTRUCTIONS = (
 )
 
 
-WRITE_TOOLS = {"create_sheet", "set_cells", "set_range", "format_cells", "set_columns", "add_tab", "remove_tab", "build_sheet", "import_xlsx", "import_csv", "export_xlsx", "template_from_item", "update_template", "reset_template", "update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
+WRITE_TOOLS = {"export_html", "create_sheet", "set_cells", "set_range", "format_cells", "set_columns", "add_tab", "remove_tab", "build_sheet", "import_xlsx", "import_csv", "export_xlsx", "template_from_item", "update_template", "reset_template", "update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
                "create_doc", "set_doc_meta", "add_block", "update_block", "move_block", "delete_block", "build_doc", "delete_template", "delete_item"}
 
 
@@ -568,6 +568,38 @@ class Server:
         def export_csv(sheet, tab=None):
             d = s.sheet_dir(sheet)
             return {"csv": sheet_call(XL.export_csv, sheet_call(SH.load, d), tab)}
+
+        @self.tool("export_markdown", "A deck, doc or sheet as Markdown text: a deck as an outline of every slide's text (saved edits applied), a doc with headings, lists, quotes and tables, a sheet as one table per tab with values as shown. Charts become data tables. The report lists what Markdown cannot carry (images are referenced, not included; layout, colours and formulas are lost).",
+                   {"item": STR}, ["item"])
+        def export_markdown(item):
+            d = s.item_dir(item)
+            try:
+                text, notes = EX.markdown(d)
+            except EX.ExportError as e:
+                raise ToolError(str(e))
+            if len(text) > 400_000:
+                raise ToolError("that Markdown is over 400 KB: download it from the library instead")
+            return {"ok": True, "item": item, "markdown": text, "report": notes}
+
+        @self.tool("export_html", "Write a deck, doc or sheet as one self-contained web page (images embedded, view-only) next to it in the library as <name>-export.html, and return where. People download it from the library page (Export). Set include_data to get the file as base64 (up to 3 MB).",
+                   {"item": STR, "include_data": {"type": "boolean"}}, ["item"])
+        def export_html(item, include_data=False):
+            d = s.item_dir(item)
+            try:
+                r = EX.export(d, "html")
+            except EX.ExportError as e:
+                raise ToolError(str(e))
+            path = os.path.join(d, f"{item}-export.html")
+            with open(path + ".tmp", "wb") as f:
+                f.write(r.data)
+            os.replace(path + ".tmp", path)
+            out = {"ok": True, "file": f"{item}/{item}-export.html", "bytes": len(r.data), "report": r.notes}
+            if include_data:
+                if len(r.data) > 3 * 1024 * 1024:
+                    raise ToolError("that file is over 3 MB: download it from the library instead")
+                import base64
+                out["data_base64"] = base64.b64encode(r.data).decode()
+            return out
 
         @self.tool("template_from_item", "Make a template from an existing deck or doc the user points at: its structure, wording, styling and assets become the starter, and its comments, sources and history are left behind. The original is not changed. Give the template a name, a label and a description, and instructions saying what to ask for and what to keep or replace when someone uses it. Works for decks and docs only (not sheets).",
                    {"item": STR, "name": STR, "label": STR, "description": STR, "instructions": STR}, ["item", "name"])
