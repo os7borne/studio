@@ -220,7 +220,7 @@ Venture templates: `sheet-cap-table` (shareholding pattern plus a new-round calc
 
 ## Export
 
-`export_markdown(item)` gives the text of any deck, doc or sheet as Markdown (a deck as an outline with saved edits applied; charts become tables). Read the `report`: it lists what was lost (images are referenced, not included). `export_html(item)` writes one self-contained view-only web page and returns where. Sheets also have `export_xlsx` and `export_csv`. Use these to summarise, quote or hand over content; do not scrape the built HTML.
+`export_markdown(item)` gives the text of any deck, doc or sheet as Markdown (a deck as an outline with saved edits applied; charts become tables). Read the `report`: it lists what was lost (images are referenced, not included). `export_html(item)` writes one self-contained view-only web page and returns where. Docs also have `export_docx` (a native Word file: real headings, lists, tables and charts; read its `report` for what became plain text). Sheets also have `export_xlsx` and `export_csv`. Use these to summarise, quote or hand over content; do not scrape the built HTML.
 
 ## Do not
 

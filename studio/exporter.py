@@ -15,8 +15,8 @@ from html.parser import HTMLParser
 
 from . import formulas as F
 
-FORMATS = {"doc": ("md", "html"), "deck": ("md", "html"), "sheet": ("md", "html", "csv", "xlsx")}
-TYPES = {"md": "text/markdown; charset=utf-8", "html": "text/html; charset=utf-8", "csv": "text/csv; charset=utf-8",
+FORMATS = {"doc": ("docx", "md", "html"), "deck": ("md", "html"), "sheet": ("md", "html", "csv", "xlsx")}
+TYPES = {"docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "md": "text/markdown; charset=utf-8", "html": "text/html; charset=utf-8", "csv": "text/csv; charset=utf-8",
          "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
 MAX_INLINE_FILE = 8 * 1024 * 1024
 MAX_INLINE_TOTAL = 40 * 1024 * 1024
@@ -150,10 +150,26 @@ def _chart_lines(b, notes):
         out += [""] + _pipe(rows, head)
     elif isinstance(b.get("slices"), list):
         out += [""] + _pipe([[s.get("label", ""), f"{pre}{s.get('value', '')}{suf}"] for s in b["slices"]], ["", "Value"])
+    elif isinstance(b.get("steps") or b.get("stages"), list):
+        items = b.get("steps") or b.get("stages")
+        out += [""] + _pipe([[str(i.get("label", "")), f"{pre}{i.get('value', '')}{suf}"] for i in items if isinstance(i, dict)], ["", "Value"])
     else:
         notes.append(f"a {kind} chart's data could not be written as a table")
     if b.get("source"):
         out += ["", "*" + inline_md(b["source"]) + "*"]
+    return out
+
+
+def html_block_lines(raw):
+    """A raw html block as Markdown lines: style and script are dropped, a definition list becomes 'Term: text' lines, lists stay lists."""
+    s = re.sub(r"(?is)<(style|script)\b.*?</\1>", "", str(raw))
+    s = re.sub(r"(?is)<dt[^>]*>(.*?)</dt>\s*<dd[^>]*>(.*?)</dd>", r"<p><b>\1</b>: \2</p>", s)
+    text = inline_md(s)
+    out = []
+    for ln in text.split("\n"):
+        ln = ln.strip()
+        if ln:
+            out += [ln] if ln.startswith("- ") else ["", ln]
     return out
 
 
@@ -193,6 +209,8 @@ class Walker:
             alt = plain(node.get("alt") or node.get("caption") or "")
             self.notes.append(f"image '{node.get('src')}' is referenced, not included")
             return ["", f"![{alt}](assets/{node.get('src')})", ""]
+        if t == "html":
+            return html_block_lines(node.get("html", ""))
         if t == "diagram":
             self.notes.append("a diagram is exported as its text only")
         if t == "rule":
@@ -258,6 +276,9 @@ def markdown(folder):
         w = Walker(notes)
         # paragraphs, leads and notes carry their text in "html"
         lines = ["# " + plain(m.get("title", "Document"))] + ([""] + ["*" + plain(m["subtitle"]) + "*"] if m.get("subtitle") else [])
+        by = " - ".join(plain(v) for v in (m.get("author"), m.get("date")) if v)
+        if by:
+            lines += ["", by]
         for b in spec.get("blocks", []):
             t = b.get("type")
             if t in ("paragraph", "lead"):
@@ -372,6 +393,10 @@ def export(folder, fmt, tab=None):
     if fmt not in FORMATS[k]:
         raise ExportError(f"a {k} can be exported as {', '.join(FORMATS[k])}")
     name = os.path.basename(os.path.abspath(folder))
+    if fmt == "docx":
+        from . import docx_export as DX
+        data, notes = DX.build(folder)
+        return Result(data, TYPES[fmt], name + ".docx", notes)
     if fmt == "md":
         text, notes = markdown(folder)
         return Result(text.encode("utf-8"), TYPES[fmt], name + ".md", notes)

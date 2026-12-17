@@ -77,6 +77,17 @@ evil = EX.inline_assets('<img src="../../secret.txt"><img src="../secret.txt"><a
 check("inlining never reaches outside the item folder", "TOPSECRET" not in base64.b64decode("".join(re.findall(r"base64,([A-Za-z0-9+/=]+)", evil)) or "") .decode("latin-1") and "base64" not in evil)
 check("a symlink out of the folder is not embedded either", (lambda: (os.symlink(secret, os.path.join(f, "assets", "link.png")), "base64" not in EX.inline_assets('<img src="assets/link.png">', f, []))[1])())
 
+
+# ---- raw html blocks: style and script never leak; definition lists read as "Term: text"
+fh = make_h = docs.scaffold("rawhtml", "R", items)
+sp = json.load(open(os.path.join(fh, "doc.json")))
+sp["blocks"] = [{"type": "html", "html": "<style>.a{color:red}</style><script>evil()</script>"},
+                {"type": "html", "html": "<dl><dt>Type</dt><dd>blog-post</dd><dt>Status</dt><dd><b>draft</b></dd></dl><ul><li>x</li></ul>"}]
+json.dump(sp, open(os.path.join(fh, "doc.json"), "w"))
+md = EX.export(fh, "md").data.decode()
+check("raw html blocks: style and script are dropped, definition lists become Term: text", "color:red" not in md and "evil" not in md and "**Type**: blog-post" in md and "**Status**: **draft**" in md and "- x" in md)
+sp = json.load(open(os.path.join(f, "doc.json")))
+
 # ---- a deck: text from any layout, saved edits applied
 d = os.path.join(items, "pitch")
 os.makedirs(os.path.join(d, "assets"))
@@ -118,16 +129,16 @@ check("a long tab is cut at 500 rows and says so", any("500" in n for n in r.not
 
 # ---- errors
 try:
-    EX.export(f, "docx")
+    EX.export(f, "pdf")
     check("an unknown format is refused", False)
 except EX.ExportError as e:
-    check("an unknown format is refused with the list of what works", "md, html" in str(e))
+    check("an unknown format is refused with the list of what works", "docx, md, html" in str(e))
 try:
     EX.export(f, "csv")
 except EX.ExportError as e:
-    check("a doc cannot be exported as csv and the error lists its formats", "md, html" in str(e))
+    check("a doc cannot be exported as csv and the error lists its formats", "docx, md, html" in str(e))
 check("a folder that is not an item is refused", fails(EX.export, ws, "md"))
-check("formats_for tells each kind what it can do", EX.formats_for(f) == ["md", "html"] and "xlsx" in EX.formats_for(sd) and EX.formats_for(ws) == [])
+check("formats_for tells each kind what it can do", EX.formats_for(f) == ["docx", "md", "html"] and "xlsx" in EX.formats_for(sd) and EX.formats_for(ws) == [])
 
 # ---- agent tools
 names = {t["name"] for t in s.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]}

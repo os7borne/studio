@@ -101,7 +101,7 @@ pb.addEventListener('click',e=>{e.stopPropagation();const el=e.target.closest('[
  else if(a==='sec')pm.style.display=pm.style.display==='block'?'none':'block';
  else if(a==='fs')setRead(!READ);
  else if(a==='pr')print();
- else if(a==='ex')StudioPill.exportMenu(el,[{label:'PDF',hint:'Print, or save as PDF (A4)',fn:()=>print()},'sep',{label:'Markdown',hint:'.md: headings, lists and tables as text',href:base+'export.md'},{label:'Web page',hint:'.html: one file that opens anywhere',href:base+'export.html'}]);});
+ else if(a==='ex')StudioPill.exportMenu(el,[{label:'Word',hint:'.docx: real headings, lists, tables and charts you can edit',href:base+'export.docx'},{label:'PDF',hint:'Print, or save as PDF (A4)',fn:()=>print()},'sep',{label:'Markdown',hint:'.md: headings, lists and tables as text',href:base+'export.md'},{label:'Web page',hint:'.html: one file that opens anywhere',href:base+'export.html'}]);});
 pm.addEventListener('click',e=>{e.stopPropagation();const d=e.target.closest('[data-pg]');if(!d)return;pm.style.display='none';goPage(parseInt(d.dataset.pg));});
 document.addEventListener('click',e=>{if(!pm.contains(e.target)&&!pb.contains(e.target))pm.style.display='none';},true);
 let pbT=null;
