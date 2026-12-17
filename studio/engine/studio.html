@@ -7,7 +7,7 @@ button{font-family:inherit}button:focus-visible,input:focus-visible,a:focus-visi
 .brand{display:flex;align-items:baseline;gap:12px}.brand b{font-family:var(--serif);font-size:26px;font-weight:600;color:var(--navy);letter-spacing:-.01em}.brand span{font-size:14px;color:var(--grey)}
 .layout{display:flex;flex-wrap:wrap;align-items:stretch;min-height:calc(100vh - 80px)}
 main{flex:999 1 560px;min-width:0;padding:40px 40px 56px;display:flex;flex-direction:column;gap:28px}
-h1{margin:0;font-family:var(--serif);font-weight:600;font-size:44px;line-height:1.1;letter-spacing:-.02em;max-width:720px;text-wrap:balance}
+h1{margin:0;font-family:var(--serif);font-weight:600;font-size:32px;line-height:1.15;letter-spacing:-.015em;max-width:720px;text-wrap:balance}
 .lede{margin:8px 0 0;font-size:17px;line-height:1.5;color:var(--grey);max-width:720px}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
 #q{flex:1 1 320px;max-width:520px;height:48px;padding:0 16px;border:1px solid #C5CED9;border-radius:10px;background:#fff;font:inherit;font-size:16px;color:var(--ink)}
@@ -17,17 +17,19 @@ h1{margin:0;font-family:var(--serif);font-weight:600;font-size:44px;line-height:
 .list{display:flex;flex-direction:column;gap:16px}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:20px 24px;padding:16px;border-radius:14px;background:#fff;border:1px solid var(--line)}
 .row.sel{border:2px solid var(--blue);padding:15px}
-.th{flex:none;position:relative;overflow:hidden;width:272px;height:153px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:flex-end;padding:16px;color:#fff;text-decoration:none}
+.th{flex:none;position:relative;overflow:hidden;width:240px;height:135px;border-radius:10px;border:1px solid var(--line);display:flex;align-items:flex-end;padding:16px;color:#fff;text-decoration:none}
 .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .th .c1,.th .c2{position:absolute;border-radius:50%;background:rgba(255,255,255,.14)}.th .c1{right:-40px;bottom:-50px;width:190px;height:190px}.th .c2{right:36px;top:-60px;width:120px;height:120px;background:rgba(255,255,255,.1)}
-.th .tt{position:relative;font-family:var(--serif);font-size:24px;line-height:1.15;font-weight:600;max-width:190px}
-.th .kd{position:absolute;right:12px;top:12px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding:4px 9px;border-radius:6px;background:rgba(15,32,56,.72);color:#fff}
+.th .pg{position:absolute;left:50%;top:10px;bottom:0;aspect-ratio:1/1.414;transform:translateX(-50%);background:#fff;border-radius:3px 3px 0 0;box-shadow:0 2px 8px rgba(15,32,56,.2);padding:10px 9px 0;display:flex;flex-direction:column;gap:5px}.th .pg i{display:block;height:4px;border-radius:2px;background:#D5DCE6}.th .pg i.h{height:7px;width:62%;background:#073763}.th .pg i.s{width:44%;background:#9AA7B8;margin-bottom:3px}.th .pg i.a{height:5px;width:46%;background:#0F6B5C;margin-top:3px}
+.th.doc{background:#D9E6E3!important;padding:0}.th.doc .kd{background:#0F6B5C}
+.th .tt{position:relative;font-family:var(--serif);font-size:20px;line-height:1.15;font-weight:600;max-width:170px}
+.th .kd{position:absolute;left:10px;top:10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding:4px 9px;border-radius:6px;background:rgba(15,32,56,.72);color:#fff}
 .mid{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:10px;justify-content:center}
 .mid h2{margin:0;font-family:var(--serif);font-weight:600;font-size:24px;line-height:1.2;text-wrap:balance}.mid h2 a{color:var(--ink);text-decoration:none}.mid h2 a:hover{color:var(--blue)}
 .facts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:14px;color:var(--grey)}
 .facts code{font:12px ui-monospace,Menlo,monospace;background:#EEF2F6;padding:2px 8px;border-radius:6px}
 .pill{font-size:13px;font-weight:700;padding:3px 10px;border-radius:12px;background:#E6EEF9;color:var(--navy)}.pill.ok{background:#DFF1E4;color:#1B6B35}.pill.warn{background:#FFF2CC;color:#7A4F00}.pill.bad{background:#F4CCCC;color:#990000}
-.acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.acts{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:132px}.acts .btn.pri{justify-content:center}.acts .sub{display:flex;justify-content:space-between;gap:4px}.ghost{flex:1;height:34px;border:0;border-radius:8px;background:transparent;color:var(--grey);font-weight:600;font-size:13px;font-family:inherit;cursor:pointer;white-space:nowrap}.ghost:hover,.ghost.on{background:#E6EEF9;color:var(--blue)}.dh .id{font-size:13px;margin-top:6px}.dh code{font:12px ui-monospace,Menlo,monospace;background:#EEF2F6;padding:2px 6px;border-radius:6px}
 .btn{height:44px;padding:0 18px;display:inline-flex;align-items:center;gap:8px;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none}
 .btn.pri{border:0;background:var(--navy);color:#fff;padding:0 22px}
 .btn.sec{border:1px solid var(--navy);background:#fff;color:var(--navy)}.btn.sec.on{border-color:var(--blue);background:#E6EEF9;color:var(--blue)}
@@ -53,7 +55,7 @@ aside[hidden]{display:none}
 .df{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}.foot{font-size:13px;color:var(--grey);line-height:1.5}
 .me{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--grey)}.me b{color:var(--ink);font-weight:600}.me .btn{height:36px;font-size:14px;padding:0 14px}
 .badge{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#EEF2F6;color:var(--grey);white-space:nowrap}.badge.agent{background:#E6EEF9;color:var(--blue)}.badge.person{background:#DFF1E4;color:#1B6B35}
-.facts.hl{font-size:14px;color:var(--grey);gap:4px 10px;flex-direction:column;align-items:flex-start}.hl b{color:var(--ink);font-weight:600}
+.facts.hl{font-size:14px;color:var(--grey);gap:4px 10px}.hl b{color:var(--ink);font-weight:600}
 .ver{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line)}.ver:last-child{border-bottom:0}
 .ver .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}.ver .t b{font-size:15px;line-height:1.35}.ver .t span{font-size:14px;color:var(--grey);line-height:1.4}
 .ver .t .w{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.ver .btn{height:36px;font-size:14px;padding:0 14px;flex:none}
@@ -64,7 +66,7 @@ select,aside input[type=email]{height:38px;border:1px solid #B5C0CE;border-radiu
 </style></head><body>
 <div class="top"><div class="brand"><b>studio</b><span>Library</span></div><div class="me" id="me"></div></div>
 <div class="layout"><main>
-<div><h1>Everything you have made, and what went into it</h1><p class="lede">Open an item to keep working. Open its sources to see every file, link and answer it was built from.</p></div>
+<div><h1>Everything you have made</h1><p class="lede">Open an item to keep working, or check its sources and history.</p></div>
 <div class="bar"><label for="q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search the library</label><input id="q" type="search" placeholder="Search titles, slide text and sources" autofocus><div class="chips" id="chips"></div></div>
 <div class="list" id="list"></div>
 <div class="hint">New from the terminal: <code>python3 -m studio new name</code></div>
@@ -87,6 +89,7 @@ function match(it,q){const words=q.toLowerCase().split(/\s+/).filter(Boolean);if
  return{score:(words.every(w=>it.title.toLowerCase().includes(w))?2:1)+hits.length/100,hits};}
 const BOOK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 015.5 4H11v16H5.5A1.5 1.5 0 014 18.5z"/><path d="M20 5.5A1.5 1.5 0 0018.5 4H13v16h5.5a1.5 1.5 0 001.5-1.5z"/></svg>';
 function thumb(i,href,q){const k='<span class="kd">'+esc(i.kind_label)+'</span>';
+ if(i.kind==='doc')return'<a class="th doc" href="'+href+'" aria-label="Open '+esc(i.title)+'"><span class="pg"><i class="h"></i><i class="s"></i><i></i><i></i><i style="width:78%"></i><i class="a"></i><i></i><i style="width:86%"></i></span>'+k+'</a>';
  if(i.thumb)return'<a class="th" href="'+href+'" style="background:#073763" aria-label="Open '+esc(i.title)+'"><img src="'+esc(i.thumb)+'" alt="First slide of '+esc(i.title)+'" loading="lazy">'+k+'</a>';
  const c=esc(i.color||'#073763');
  return'<a class="th" href="'+href+'" style="background:linear-gradient(135deg,'+c+' 0%,#0049C7 58%,#6FB1FF 100%)" aria-label="Open '+esc(i.title)+'"><span class="c1"></span><span class="c2"></span><span class="tt">'+esc(i.cover_title||i.title)+'</span>'+k+'</a>';}
@@ -96,8 +99,8 @@ function render(){const q=$('#q').value.trim();const items=DATA.items.filter(i=>
   const st=(i.kind!=='deck'&&i.kind!=='doc'&&!i.error)?'':i.error?'<span class="pill bad">could not read</span>':s.errors?'<span class="pill bad">'+s.errors+' error'+(s.errors>1?'s':'')+'</span>':s.warnings?'<span class="pill warn">'+s.warnings+' warning'+(s.warnings>1?'s':'')+'</span>':'<span class="pill ok">Check clean</span>';
   const shown=q?m.hits.slice(0,4):[];
   return'<div class="row'+(sel?' sel':'')+'">'+thumb(i,href,q)
-  +'<div class="mid"><h2><a href="'+href+'">'+hl(i.title,q)+'</a></h2><div class="facts"><span>'+esc(i.summary)+'</span><span>Changed '+ago(i.modified)+'</span><code>'+esc(i.id)+'</code>'+st+(s.open_comments?'<span class="pill">'+s.open_comments+' open comment'+(s.open_comments>1?'s':'')+'</span>':'')+'</div>'+histLines(i)+(i.error?'<div class="err">'+esc(i.error)+'</div>':'')+'</div>'
-  +'<div class="acts"><button class="btn sec'+(sel&&MODE==='src'?' on':'')+'" data-src="'+esc(i.id)+'">'+BOOK+'Sources <i>'+n+'</i></button>'+((i.kind==='deck'||i.kind==='doc')&&i.history&&!EMBED?'<button class="btn sec'+(sel&&MODE==='hist'?' on':'')+'" data-hist="'+esc(i.id)+'">History <i>'+(i.history.versions||0)+'</i></button>':'')+'<a class="btn pri" href="'+href+'">Open</a></div>'
+  +'<div class="mid"><h2><a href="'+href+'">'+hl(i.title,q)+'</a></h2><div class="facts"><span>'+esc(i.summary)+'</span><span>Changed '+ago(i.modified)+'</span>'+(st&&!/Check clean/.test(st)?st:'')+(s.open_comments?'<span class="pill">'+s.open_comments+' open comment'+(s.open_comments>1?'s':'')+'</span>':'')+'</div>'+histLines(i)+(i.error?'<div class="err">'+esc(i.error)+'</div>':'')+'</div>'
+  +'<div class="acts"><a class="btn pri" href="'+href+'">Open</a><span class="sub"><button class="ghost'+(sel&&MODE==='src'?' on':'')+'" data-src="'+esc(i.id)+'" title="Everything this was built from">Sources '+n+'</button>'+((i.kind==='deck'||i.kind==='doc')&&i.history&&!EMBED?'<button class="ghost'+(sel&&MODE==='hist'?' on':'')+'" data-hist="'+esc(i.id)+'" title="Every change, and who made it">History '+(i.history.versions||0)+'</button>':'')+'</span></div>'
   +(shown.length?'<ul class="hits">'+shown.map(h=>'<li><a href="'+href+'#'+h.anchor+'"><b>'+(h.anchor?'Page '+h.anchor+': ':'')+hl(h.label,q)+'</b><br><span>'+hl(snippet(h.text,q),q)+'</span></a></li>').join('')+(m.hits.length>4?'<li><span>and '+(m.hits.length-4)+' more match(es)</span></li>':'')+'</ul>':'')+'</div>';}).join('')
  +(res.length?'':'<div class="empty"><b>'+(q?'Nothing matches that search':(KIND==='all'?'Nothing here yet':'No '+(TYPES.find(t=>t[0]===KIND)||['','items'])[1].toLowerCase()+' yet'))+'</b><span>Anything you make with studio shows up here with the files, links and answers it was built from.</span></div>');
  drawer();}
@@ -105,14 +108,12 @@ const LAB={edit:'Edited text and layout',blocks:'Changed blocks',comment:'Commen
 const VIA={agent:'Agent',person:'Person',system:'System'};
 const badge=v=>'<span class="badge '+esc(v)+'">'+esc(VIA[v]||v)+'</span>';
 const when=t=>new Date(t*1000).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-function histLines(i){const h=i.history;if(!h||(i.kind!=='deck'&&i.kind!=='doc'))return'';const L=[];
- L.push(h.created?'<span>Created by <b>'+esc(h.created.actor)+'</b> '+badge(h.created.via)+' '+esc(when(h.created.ts))+'</span>':'<span>Creator not recorded</span>');
- if(h.last)L.push('<span>Last change <b>'+esc(h.last.actor)+'</b> '+badge(h.last.via)+' '+esc(ago(h.last.ts))+': '+esc(h.last.detail||LAB[h.last.action]||h.last.action)+'</span>');
- return'<div class="facts hl">'+L.join('')+'</div>';}
+function histLines(i){const h=i.history;if(!h||!h.last||(i.kind!=='deck'&&i.kind!=='doc'))return'';
+ return'<div class="facts hl"><span>Last change by <b>'+esc(h.last.actor)+'</b> '+badge(h.last.via)+' '+esc(ago(h.last.ts))+'</span></div>';}
 function meBar(){const m=DATA&&DATA.me;if(!m||m.via==='local'){$('#me').innerHTML='';return;}
  $('#me').innerHTML='<span>Signed in as <b>'+esc(m.email)+'</b> &middot; '+esc(m.role)+'</span>'+(m.manage?'<button class="btn sec" data-users>People</button>':'');}
 function histDrawer(d,it){const h=HIST[it.id];
- d.innerHTML='<div class="dh"><div><span class="e">History</span><h2>'+esc(it.title)+'</h2><p>Every change, who made it and when. Pick a version to go back to it.</p></div><button data-close aria-label="Close history">&times;</button></div>'
+ d.innerHTML='<div class="dh"><div><span class="e">History</span><h2>'+esc(it.title)+'</h2><p>'+(it.history&&it.history.created?'Created by <b>'+esc(it.history.created.actor)+'</b> '+badge(it.history.created.via)+' '+esc(when(it.history.created.ts))+'. ':'Creator not recorded. ')+'Every change, who made it and when. Pick a version to go back to it.</p><p class="id">Folder: <code>'+esc(it.id)+'</code></p></div><button data-close aria-label="Close history">&times;</button></div>'
  +(MSG?'<div class="'+(/^Went|^Back/.test(MSG)?'ok2':'err2')+'">'+esc(MSG)+'</div>':'')
  +(!h?'<div class="note">Loading&hellip;</div>':h.entries.map((e,ix)=>'<div class="ver"><div class="t"><div class="w"><b>'+esc(LAB[e.action]||e.action)+'</b>'+badge(e.via)+'</div><span>'+esc(e.actor)+' &middot; '+esc(when(e.ts))+(e.n>1?' &middot; '+e.n+' saves':'')+'</span>'+(e.detail&&e.detail!==LAB[e.action]?'<span>'+esc(e.detail)+'</span>':'')+'</div>'
    +(h.can_restore&&e.snap&&ix>0&&e.action!=='comment'?'<button class="btn sec" data-restore="'+esc(e.id)+'">Go back to this</button>':(ix===0&&e.snap?'<span class="badge">Current</span>':''))+'</div>').join(''))
@@ -136,7 +137,7 @@ function drawer(){const d=$('#drawer');if(MODE==='users'&&OPEN==='__users'){d.hi
  +g.map(x=>'<section class="grp"><div class="gh"><b>'+esc(x.name)+'</b><span>'+x.items.length+'</span></div>'+x.items.map(s=>'<div class="src"><span class="g">'+esc(s.tag||'')+'</span><div class="t"><b>'+esc(s.name)+'</b><span>'+esc(s.note||'')+'</span></div>'+(s.href?'<a href="'+esc(s.href)+'" target="_blank" rel="noopener">View</a>':'')+'</div>').join('')+'</section>').join('')
  +'<div class="df">'+(n?'<button class="btn sec" data-copy>Copy as a list</button>':'')+'</div><span class="foot">The list is the whole record. Nothing outside it was used to make this.</span>';}
 function chips(){const c=k=>k==='all'?DATA.items.length:DATA.items.filter(i=>i.kind===k).length;
- $('#chips').innerHTML=[['all','All']].concat(TYPES).map(([k,l])=>'<button class="chip'+(k===KIND?' on':'')+'" data-k="'+k+'">'+l+'<i>'+c(k)+'</i></button>').join('');}
+ $('#chips').innerHTML=[['all','All']].concat(TYPES).filter(([k])=>k==='all'||k===KIND||c(k)>0).map(([k,l])=>'<button class="chip'+(k===KIND?' on':'')+'" data-k="'+k+'">'+l+'<i>'+c(k)+'</i></button>').join('');}
 document.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){KIND=b.dataset.k;chips();render();return;}
  const s=e.target.closest('[data-src]');if(s){const same=OPEN===s.dataset.src&&MODE==='src';MODE='src';MSG='';OPEN=same?'':s.dataset.src;render();return;}
  const hb=e.target.closest('[data-hist]');if(hb){const same=OPEN===hb.dataset.hist&&MODE==='hist';MODE='hist';MSG='';OPEN=same?'':hb.dataset.hist;render();if(OPEN)loadHist(OPEN);return;}
