@@ -6,6 +6,8 @@
 
   new <name> [--title T] [--sections "A,B,C"] [--theme default]
                                   create a starter deck in decks/<name>/ (or at the path given)
+  new-doc <name> [--title T] [--template doc-blank|memo|research-note|report]
+                                  create an A4 doc in decks/<name>/ (doc.json, built to doc.html); build and check work on docs too
   guide                           print AGENTS.md: how an agent goes from a brief to a deck
   build <deck-dir> [--out file]   build deck.html from deck.json
   check <deck-dir> [--static|--render] [--json] [--strict]
@@ -87,6 +89,20 @@ def main(argv):
             return 1
         print(f"created {folder}/  (deck.json, assets/, deck.html)\nnext: edit {folder}/deck.json, then studio check {folder}\n      studio open {folder}")
         return 0
+    if cmd == "new-doc":
+        from . import docs as DC
+        opt = lambda k, d=None: argv[argv.index(k) + 1] if k in argv else d
+        if len(argv) < 2 or argv[1].startswith("--"):
+            print("usage: studio new-doc <name> [--title T] [--template doc-blank|memo|research-note|report]")
+            return 2
+        parent, name = os.path.split(argv[1].rstrip("/"))
+        try:
+            folder = DC.scaffold(name, opt("--title"), parent or ("decks" if os.path.isdir("decks") else "."), opt("--template", "doc-blank"))
+        except (FileExistsError, ValueError) as e:
+            print("error:", e)
+            return 1
+        print(f"created {folder}/  (doc.json, doc.html)\nnext: edit {folder}/doc.json, then studio check {folder}\n      studio open")
+        return 0
     if cmd == "export":
         from . import changes as C
         out = argv[argv.index("--out") + 1] if "--out" in argv else os.path.join(argv[1], ("deck-view" if "--view" in argv else "deck-export") + ".html")
@@ -125,6 +141,18 @@ def main(argv):
     if cmd == "guide":
         print(open(os.path.join(os.path.dirname(__file__), "AGENTS.md"), encoding="utf-8").read())
         return 0
+    if cmd == "build" and os.path.isfile(os.path.join(argv[1], "doc.json")):
+        from . import docs as DC
+        n, path = DC.build(argv[1])
+        print(f"{n} blocks -> {path}")
+        return 0
+    if cmd == "check" and os.path.isfile(os.path.join(argv[1], "doc.json")):
+        from . import docs as DC
+        r = DC.check(argv[1])
+        for f in r["findings"]:
+            print(f'  {f["severity"]:5}  [{f["rule"]}] {f["block"]}: {f["message"]}')
+        print(f'{r["counts"]["error"]} error(s), {r["counts"]["warn"]} warning(s), {r["counts"]["info"]} note(s)')
+        return 1 if r["counts"]["error"] or ("--strict" in argv and r["counts"]["warn"]) else 0
     if cmd == "build":
         out = argv[argv.index("--out") + 1] if "--out" in argv else None
         n, path = B.build(argv[1], out)

@@ -180,6 +180,10 @@ Slide changes are validated by building the deck first, and nothing is written i
 `decks/<item>/` with a `studio.json`, so the library lists the item under its kind (memo, research, and so on) with its Sources button.
 A deck template builds a deck. For another kind, give the starter an `index.html` and set `"open": "index.html"` in `studio.json` so the library can open it.
 
+## Docs (A4 documents)
+
+Besides decks, studio makes **docs**: A4 documents (memos, research notes, reports) made of blocks that flow across pages. Make one with `studio new-doc <name> --template memo|research-note|report|doc-blank`, or ask your agent ("create a memo"). Open it from the library, click **Edit** to type in place, move, duplicate, delete or add blocks, and **Print / PDF** for the A4 pages. Agents use the MCP tools `create_doc`, `read_doc`, `add_block`, `update_block`, `move_block`, `delete_block`, `check_doc`. Every change is recorded in History. Sheets and comments on docs are not built yet.
+
 ## Hosting online
 
 `studio host` runs the library, the editor and `/mcp` for a server, behind Cloudflare Access with scoped agent tokens, an audit log and cross-site protection.

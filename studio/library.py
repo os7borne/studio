@@ -78,7 +78,7 @@ def _describe_deck(folder):
 
 
 def _is_item(folder):
-    return os.path.isfile(os.path.join(folder, "studio.json")) and not _is_deck(folder)
+    return os.path.isfile(os.path.join(folder, "studio.json")) and not _is_deck(folder) and not _is_doc(folder)
 
 
 def _describe_item(folder):
@@ -91,7 +91,17 @@ def _describe_item(folder):
             "thumb": None, "sources": _read(os.path.join(folder, "sources.json"), None), "stats": {}}
 
 
+def _is_doc(folder):
+    return os.path.isfile(os.path.join(folder, "doc.json"))
+
+
+def _describe_doc(folder):
+    from . import docs
+    return docs.describe(folder)
+
+
 register_kind("deck", "Deck", _is_deck, _describe_deck)
+register_kind("doc", "Doc", _is_doc, _describe_doc)
 register_kind("item", "Document", _is_item, _describe_item)
 
 

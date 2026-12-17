@@ -1,0 +1,69 @@
+"""Docs: create, edit, move, delete, history, MCP tools. Run: python3 -m studio.tests.test_docs"""
+import json
+import os
+import tempfile
+
+from studio import docs, history, library
+from studio.mcp import Server
+
+ok = 0
+
+
+def check(name, cond):
+    global ok
+    assert cond, "FAIL " + name
+    print("PASS", name)
+    ok += 1
+
+
+ws = tempfile.mkdtemp()
+os.makedirs(os.path.join(ws, "decks"))
+s = Server(ws)
+
+
+def call(tool, **a):
+    r = s.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": a}})["result"]
+    return r["isError"] if "isError" in r else False, json.loads(r["content"][0]["text"]) if not r.get("isError") else r["content"][0]["text"]
+
+
+err, out = call("create_doc", name="memo1", title="Test memo", template="memo")
+check("create_doc from the memo template", not err and out["doc"] == "memo1")
+folder = os.path.join(ws, "decks", "memo1")
+check("doc.html built", os.path.isfile(os.path.join(folder, "doc.html")))
+check("history has a created entry and a snapshot", any(e["action"] == "created" and e["snap"] for e in history.entries(folder)))
+err, out = call("check_doc", doc="memo1")
+check("starter TODOs are reported", out["counts"]["warn"] >= 3)
+err, out = call("add_block", doc="memo1", after="banner", block={"type": "paragraph", "html": "Hello"})
+check("add_block", not err)
+spec = json.load(open(os.path.join(folder, "doc.json")))
+ids = [b["id"] for b in spec["blocks"]]
+new = ids[ids.index("banner") + 1]
+check("block lands after its anchor", spec["blocks"][ids.index(new)]["html"] == "Hello")
+err, out = call("update_block", doc="memo1", block_id=new, block={"type": "paragraph", "html": "Changed"})
+check("update_block keeps the id", not err and new in [b["id"] for b in json.load(open(os.path.join(folder, "doc.json")))["blocks"]])
+err, out = call("move_block", doc="memo1", block_id=new, before="table")
+check("move_block to the top", json.load(open(os.path.join(folder, "doc.json")))["blocks"][0]["id"] == new)
+err, out = call("add_block", doc="memo1", block={"type": "nope"})
+check("unknown block type is refused, nothing written", err is False and "unknown block type" in json.dumps(out) or err)
+before = open(os.path.join(folder, "doc.json")).read()
+err, out = call("add_block", doc="memo1", block={"type": "table", "rows": []})
+check("a block that cannot render is refused and the file is untouched", open(os.path.join(folder, "doc.json")).read() == before)
+err, out = call("delete_block", doc="memo1", block_id=new)
+check("delete_block", new not in [b["id"] for b in json.load(open(os.path.join(folder, "doc.json")))["blocks"]])
+err, out = call("list_docs")
+check("list_docs", out and out[0]["name"] == "memo1")
+err, out = call("set_doc_meta", doc="memo1", title="Renamed", author="Osborne")
+check("set_doc_meta", json.load(open(os.path.join(folder, "doc.json")))["meta"]["title"] == "Renamed")
+agent = [e for e in history.entries(folder) if e["action"] == "blocks"]
+check("agent block changes are in history", len(agent) >= 2)
+first = [e for e in history.entries(folder) if e["snap"]][0]
+history.restore(folder, first["id"], "tester", "person")
+check("restore puts the starter back", json.load(open(os.path.join(folder, "doc.json")))["meta"]["title"] == "Test memo")
+lib = library.scan(os.path.join(ws, "decks"))
+check("library lists it as a Doc", lib["items"][0]["kind"] == "doc" and lib["items"][0]["open"] == "memo1/doc.html")
+for t in ("doc-blank", "report", "research-note"):
+    call("create_doc", name="x-" + t, title=t, template=t)
+check("all starter templates build", all(os.path.isfile(os.path.join(ws, "decks", "x-" + t, "doc.html")) for t in ("doc-blank", "report", "research-note")))
+check("templates are listed with kind doc", {"memo", "report", "research-note", "doc-blank"} <= {t["name"] for t in call("list_templates")[1] if t["kind"] == "doc"})
+check("table with a pagebreak and heading keeps pages", "data-pagebreak" in open(os.path.join(ws, "decks", "x-report", "doc.html")).read())
+print(f"all passed ({ok})")

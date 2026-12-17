@@ -45,7 +45,7 @@ def host_main(argv):
         return 1
     from . import history
     for n in os.listdir(decks):  # give every deck a first version, so the state before tracking can be restored
-        if os.path.isfile(os.path.join(decks, n, "deck.json")) and not n.startswith("."):
+        if (os.path.isfile(os.path.join(decks, n, "deck.json")) or os.path.isfile(os.path.join(decks, n, "doc.json"))) and not n.startswith("."):
             history.ensure_baseline(os.path.join(decks, n))
     port = int(opt(argv, "--port", "STUDIO_PORT", "8780"))
     srv = http.server.ThreadingHTTPServer((bind, port), make_handler(decks, library=True, guard=guard, mcp_server=Server(ws, guard=guard), quiet=True))

@@ -15,7 +15,8 @@ import os
 import threading
 import time
 
-SNAP_FILES = ("deck.json", "edits.json", "sources.json")
+SNAP_FILES = ("deck.json", "doc.json", "edits.json", "sources.json")
+MAIN = ("deck.json", "doc.json")
 KEEP_SNAPSHOTS = 80
 MERGE_SECONDS = 600
 _LOCK = threading.RLock()
@@ -96,7 +97,7 @@ def record(folder, actor, via, action, detail="", snap=True, merge=False):
 def ensure_baseline(folder):
     """Give a deck that predates tracking a first version to go back to. Who made it is not known, so it says so."""
     with _LOCK:
-        if not entries(folder) and os.path.isfile(os.path.join(folder, "deck.json")):
+        if not entries(folder) and any(os.path.isfile(os.path.join(folder, m)) for m in MAIN):
             record(folder, "unknown", "system", "baseline", "The deck as it was when history started")
 
 
@@ -119,9 +120,16 @@ def listing(folder, limit=60):
     return list(reversed(items))[:limit]
 
 
+def _rebuild(folder):
+    if os.path.isfile(os.path.join(folder, "doc.json")):
+        from . import docs
+        return docs.build(folder)
+    from . import build as B
+    return B.build(folder)
+
+
 def restore(folder, eid, actor, via="person"):
     """Put deck.json, edits.json and sources.json back to how they were after entry eid, and rebuild."""
-    from . import build as B
     with _LOCK:
         items = entries(folder)
         e = next((x for x in items if x["id"] == eid), None)
@@ -134,9 +142,10 @@ def restore(folder, eid, actor, via="person"):
             if os.path.isfile(p):
                 with gzip.open(p, "rb") as g:
                     loaded[name] = g.read()
-        if "deck.json" not in loaded:
-            raise ValueError("that version has no deck.json")
-        json.loads(loaded["deck.json"])
+        main = next((m for m in MAIN if m in loaded), None)
+        if not main:
+            raise ValueError("that version has no deck.json or doc.json")
+        json.loads(loaded[main])
         record(folder, actor, via, "before-restore", f"Saved before going back to {time.strftime('%d %b %H:%M', time.gmtime(e['ts']))} UTC")
         for name, data in loaded.items():
             tmp = os.path.join(folder, name + ".tmp")
@@ -144,7 +153,7 @@ def restore(folder, eid, actor, via="person"):
                 f.write(data)
             os.replace(tmp, os.path.join(folder, name))
         try:
-            n, _ = B.build(folder)
+            n, _ = _rebuild(folder)
         except Exception:  # put back what was there, so a bad version cannot leave the deck unbuildable
             last = entries(folder)[-1]
             restore_files = os.path.join(_dir(folder), last["id"])

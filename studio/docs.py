@@ -1,0 +1,346 @@
+"""Docs: A4 documents made of blocks that flow across pages.
+
+A doc is a folder with doc.json:
+
+    {"meta": {"title", "subtitle", "author", "date", "theme", "output": "doc.html"},
+     "blocks": [{"id": "intro", "type": "heading", "level": 1, "html": "..."}, {"id": "p1", "type": "paragraph", "html": "..."}, ...]}
+
+Any block a slide can use (table, chart, diagram, cards, banner, image ...) works here too, plus the text blocks in this file.
+The browser measures each block and flows it onto A4 pages (the same page you print or save as PDF). Blocks never split across
+pages; a `pagebreak` block forces a new page. Edit operations mirror the slide ones in structure.py:
+add / replace / move / dup / delete, and `meta`.
+"""
+import copy
+import html
+import json
+import os
+import re
+
+from . import blocks as K, components, history
+from .blocks import block, _st
+from .build import HERE, load_theme, theme_root, _share_tags
+
+
+class OpError(Exception):
+    pass
+
+
+# ------------------------------------------------------------------ text blocks only docs use
+@block("heading", doc="Heading. level 1 (section), 2 (sub-section) or 3 (small heading).", props={"level": "1|2|3", "html": "html"}, group="doc")
+def heading(b, ctx):
+    lv = min(3, max(1, int(b.get("level", 2))))
+    return f'<h{lv + 1} class="dh dh{lv}">{b["html"]}</h{lv + 1}>'
+
+
+@block("paragraph", doc="A paragraph of body text. Inline <b>, <i>, <a> allowed.", props={"html": "html"}, group="doc")
+def paragraph(b, ctx):
+    return f'<p class="dp">{b["html"]}</p>'
+
+
+@block("numbered", doc="Numbered list.", props={"items": "[html]"}, group="doc")
+def numbered(b, ctx):
+    return '<ol class="dol">' + "".join(f"<li>{x}</li>" for x in b["items"]) + "</ol>"
+
+
+@block("quote", doc="Pull quote with an optional attribution.", props={"html": "html", "by": "attribution (optional)"}, group="doc")
+def quote(b, ctx):
+    by = f'<div class="dqby">{b["by"]}</div>' if b.get("by") else ""
+    return f'<blockquote class="dq"><p>{b["html"]}</p>{by}</blockquote>'
+
+
+@block("rule", doc="A thin horizontal line.", props={}, group="doc")
+def rule(b, ctx):
+    return '<hr class="drule">'
+
+
+@block("pagebreak", doc="Start a new page here.", props={}, group="doc")
+def pagebreak(b, ctx):
+    return '<div class="dpb" data-pagebreak="1"></div>'
+
+
+EDITABLE = {"heading": "html", "paragraph": "html", "quote": "html", "note": "html", "lead": "html", "banner": "html"}
+LISTS = {"bullets", "numbered"}
+
+# What "+ Add" creates, and what an agent can copy. Every one is valid as written.
+STARTERS = {
+    "heading": {"type": "heading", "level": 2, "html": "New heading"},
+    "paragraph": {"type": "paragraph", "html": "Write here."},
+    "bullets": {"type": "bullets", "items": ["First point", "Second point"]},
+    "numbered": {"type": "numbered", "items": ["First step", "Second step"]},
+    "quote": {"type": "quote", "html": "A sentence worth pulling out.", "by": ""},
+    "callout": {"type": "banner", "html": "The one thing to take away."},
+    "note": {"type": "note", "html": "Source or footnote."},
+    "table": {"type": "table", "columns": ["Item", "Value"], "rows": [["First", "1"], ["Second", "2"]]},
+    "chart": {"type": "chart", "chart": "bar", "categories": ["A", "B", "C"], "series": [{"name": "Series", "values": [3, 5, 4]}], "source": "Source: ..."},
+    "diagram": {"type": "diagram", "diagram": "process", "steps": [{"label": "Step one", "sub": ""}, {"label": "Step two", "sub": ""}]},
+    "rule": {"type": "rule"},
+    "pagebreak": {"type": "pagebreak"},
+}
+
+
+# ------------------------------------------------------------------ a document's content
+def is_doc(folder):
+    return os.path.isfile(os.path.join(folder, "doc.json"))
+
+
+def slug(text, fallback="block"):
+    s = re.sub(r"[^a-z0-9]+", "-", re.sub(r"<[^>]+>", "", str(text)).lower()).strip("-")[:30]
+    return s or fallback
+
+
+def _ids(blocks):
+    return [b.get("id") for b in blocks]
+
+
+def _new_id(blocks, base):
+    base, n, have = slug(base), 2, set(_ids(blocks))
+    cand = base
+    while cand in have:
+        cand, n = f"{base}-{n}", n + 1
+    return cand
+
+
+def ensure_ids(spec):
+    seen = set()
+    for b in spec["blocks"]:
+        if not b.get("id") or b["id"] in seen:
+            b["id"] = _new_id([x for x in spec["blocks"] if x is not b and x.get("id")], b.get("type", "block"))
+        seen.add(b["id"])
+    return spec
+
+
+def _idx(blocks, bid):
+    for i, b in enumerate(blocks):
+        if b.get("id") == bid:
+            return i
+    raise OpError(f"no block with id '{bid}'")
+
+
+def _valid(b):
+    if not isinstance(b, dict) or b.get("type") not in K.BLOCKS:
+        raise OpError(f"unknown block type '{b.get('type') if isinstance(b, dict) else b}'. Available: {', '.join(sorted(K.BLOCKS))}")
+
+
+def apply_to_spec(spec, ops):
+    bl = spec["blocks"]
+    for o in ops:
+        kind = o.get("op")
+        if kind == "meta":
+            for k, v in (o.get("meta") or {}).items():
+                if k in ("title", "subtitle", "author", "date", "description"):
+                    spec["meta"][k] = str(v)
+        elif kind == "replace":
+            i = _idx(bl, o["id"])
+            _valid(o["block"])
+            new = copy.deepcopy(o["block"])
+            new["id"] = bl[i]["id"]
+            bl[i] = new
+        elif kind == "add":
+            _valid(o["block"])
+            new = copy.deepcopy(o["block"])
+            new["id"] = _new_id(bl, new.get("id") or new.get("html") or new["type"])
+            at = 0 if o.get("after") in (None, "", "start") else _idx(bl, o["after"]) + 1
+            bl.insert(at, new)
+        elif kind == "move":
+            i = _idx(bl, o["id"])
+            side = "after" if "after" in o else "before"
+            if o.get(side) == o["id"]:
+                continue
+            b = bl.pop(i)
+            j = _idx(bl, o[side])
+            bl.insert(j + (1 if side == "after" else 0), b)
+        elif kind == "dup":
+            i = _idx(bl, o["id"])
+            c = copy.deepcopy(bl[i])
+            c["id"] = _new_id(bl, o["id"] + "-copy")
+            bl.insert(i + 1, c)
+        elif kind == "delete":
+            bl.pop(_idx(bl, o["id"]))
+        else:
+            raise OpError(f"unknown operation '{kind}'")
+    return spec
+
+
+def apply(folder, ops):
+    """Apply ops to doc.json, validating by building a copy first. Raises OpError with a plain reason; nothing is written on failure."""
+    path = os.path.join(folder, "doc.json")
+    spec = json.load(open(path, encoding="utf-8"))
+    spec = apply_to_spec(ensure_ids(spec), ops)
+    render_html(spec, folder)  # raises if any block fails to render
+    bak = path + ".bak"
+    if os.path.exists(path):
+        os.replace(path, bak)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(spec, f, indent=1, ensure_ascii=False)
+    build(folder)
+    return {"blocks": _ids(spec["blocks"])}
+
+
+# ------------------------------------------------------------------ rendering
+class Ctx:
+    def __init__(self, deck_dir):
+        self.deck_dir, self.current, self.warnings = deck_dir, "doc", []
+
+    def warn(self, msg):
+        self.warnings.append(msg)
+
+
+def render_html(spec, folder, errors=None):
+    """The whole doc as one HTML page. With `errors` (a list), a block that fails renders as a red box and is reported instead of raising."""
+    meta = spec["meta"]
+    theme = load_theme(meta.get("theme", "default"), folder)
+    components.configure(theme)
+    ctx = Ctx(folder)
+    ensure_ids(spec)
+    parts = []
+    for b in spec["blocks"]:
+        try:
+            _valid(b)
+            inner = K.BLOCKS[b["type"]]["fn"](b, ctx)
+        except Exception as e:  # noqa: BLE001
+            if errors is None:
+                raise OpError(f"block '{b.get('id')}': {type(e).__name__}: {e}")
+            errors.append((b.get("id"), f"{type(e).__name__}: {e}"))
+            inner = '<div style="color:#990000;font-size:20px">This block failed to render</div>'
+        ed = EDITABLE.get(b.get("type"), "")
+        parts.append(f'<div class="blk" data-bid="{html.escape(str(b["id"]))}" data-type="{b["type"]}" data-ed="{ed}">{inner}</div>')
+    css = open(os.path.join(HERE, "engine", "style.css"), encoding="utf-8").read().replace("/*{{THEME_ROOT}}*/", theme_root(theme))
+    css += open(os.path.join(HERE, "engine", "doc.css"), encoding="utf-8").read()
+    js = open(os.path.join(HERE, "engine", "viz.js"), encoding="utf-8").read() + open(os.path.join(HERE, "engine", "doc.js"), encoding="utf-8").read()
+    data = json.dumps({"spec": spec, "starters": STARTERS, "editable": EDITABLE, "lists": sorted(LISTS), "footer": theme["chrome"]["footer"]}, ensure_ascii=False).replace("</", "<\\/")
+    q = lambda t: html.escape(re.sub(r"<[^>]+>", "", str(t)), quote=True)
+    return "\n".join([
+        f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{q(meta["title"])}</title>',
+        '<meta name="viewport" content="width=device-width,initial-scale=1">',
+        _share_tags({"title": meta["title"], "description": meta.get("description") or meta.get("subtitle") or "A document"}, 0).replace("0 slides", "document"),
+        f'<link rel="preconnect" href="https://fonts.googleapis.com"><link href="{theme["fonts_href"]}" rel="stylesheet">',
+        f"<style>{css}</style></head><body class='doc'>",
+        '<div id="bar"></div><div id="flow">' + "".join(parts) + '</div><div id="pages"></div><div id="toast"></div>',
+        f"<script>const DOCDATA={data};{js}</script></body></html>"])
+
+
+def build(folder):
+    spec = json.load(open(os.path.join(folder, "doc.json"), encoding="utf-8"))
+    out = spec["meta"].get("output", "doc.html")
+    html_text = render_html(spec, folder)
+    with open(os.path.join(folder, out), "w", encoding="utf-8") as f:
+        f.write(html_text)
+    return len(spec["blocks"]), os.path.join(folder, out)
+
+
+# ------------------------------------------------------------------ checks (static: what is knowable without a browser)
+def check(folder):
+    spec = json.load(open(os.path.join(folder, "doc.json"), encoding="utf-8"))
+    errors, findings = [], []
+    render_html(spec, folder, errors)
+    for bid, msg in errors:
+        findings.append({"block": bid, "severity": "error", "rule": "render", "message": msg})
+    for b in spec["blocks"]:
+        text = json.dumps(b, ensure_ascii=False)
+        if "TODO" in text:
+            findings.append({"block": b["id"], "severity": "warn", "rule": "todo", "message": "still contains TODO text"})
+        if b["type"] == "chart" and not b.get("source"):
+            findings.append({"block": b["id"], "severity": "warn", "rule": "chart-source", "message": "chart has no source line"})
+    heads = [b for b in spec["blocks"] if b["type"] == "heading"]
+    if not heads:
+        findings.append({"block": "*", "severity": "info", "rule": "headings", "message": "no headings: long documents are easier to scan with some"})
+    if not (spec["meta"].get("title") or "").strip() or "TODO" in spec["meta"].get("title", ""):
+        findings.append({"block": "*", "severity": "warn", "rule": "title", "message": "the document has no real title"})
+    c = {s: sum(1 for f in findings if f["severity"] == s) for s in ("error", "warn", "info")}
+    return {"counts": c, "findings": findings}
+
+
+# ------------------------------------------------------------------ starting a doc
+def H(level, text):
+    return {"type": "heading", "level": level, "html": text}
+
+
+def P(text):
+    return {"type": "paragraph", "html": text}
+
+
+LAYOUTS = {
+    "doc-blank": [H(1, "TODO: first heading"), P("TODO: write here.")],
+    "memo": [
+        {"type": "table", "columns": ["Memo", ""], "cols": "1fr 4fr", "align": ["left", "left"], "rows": [["To", "TODO: recipient"], ["From", "TODO: author"], ["Date", "TODO: date"], ["Subject", "TODO: one line"]]},
+        {"type": "banner", "html": "TODO: the decision or action this memo asks for, in one sentence"},
+        H(2, "Background"), P("TODO: why this is on the table now."),
+        H(2, "Recommendation"), {"type": "bullets", "items": ["TODO: first recommendation", "TODO: second recommendation"]},
+        H(2, "Next steps"), {"type": "numbered", "items": ["TODO: who does what by when"]}],
+    "research-note": [
+        {"type": "banner", "html": "TODO: the finding in one sentence"},
+        H(1, "Summary"), P("TODO: three or four sentences a busy reader can stop at."),
+        H(1, "What we looked at"), P("TODO: question, scope and sources used."),
+        H(1, "Findings"), {"type": "bullets", "items": ["TODO: finding one", "TODO: finding two"]},
+        H(1, "What it means"), P("TODO: implications, caveats and open questions."),
+        {"type": "note", "html": "TODO: sources"}],
+    "report": [
+        H(1, "Executive summary"), P("TODO: the answer first, then the three things behind it."),
+        H(1, "Background"), P("TODO: context the reader needs."),
+        H(1, "Analysis"), P("TODO: the work, with a table or chart where numbers help."),
+        {"type": "pagebreak"},
+        H(1, "Recommendations"), {"type": "numbered", "items": ["TODO: recommendation one", "TODO: recommendation two"]},
+        H(1, "Appendix"), {"type": "note", "html": "TODO: sources and detail"}],
+}
+TEMPLATES = {
+    "doc-blank": ("Blank doc", "An A4 document with a title and one section."),
+    "memo": ("Memo", "A one-page memo: to, from, date, subject, the ask, background, recommendation, next steps."),
+    "research-note": ("Research note", "A research note: the finding first, then scope, findings and what it means."),
+    "report": ("Report", "A multi-page report: summary, background, analysis, recommendations, appendix."),
+}
+DOC_INSTRUCTIONS = ("Follow the studio guide (resource studio://guide), section 'Docs'. Ask for the reader, what they must decide or do after reading, "
+                    "the length, and the facts and files you may use. Invent nothing: where a fact is missing, ask. Fill the starter blocks with add_block / update_block, "
+                    "remove what is not needed, replace every TODO, then run check_doc and tell the user what is still open.")
+
+
+def scaffold(name, title, items_root, layout="doc-blank", theme="default"):
+    folder = os.path.join(items_root, name)
+    if os.path.exists(folder):
+        raise FileExistsError(f"{name} already exists; pick another name")
+    if layout not in LAYOUTS:
+        raise ValueError(f"unknown doc layout '{layout}'. Available: {', '.join(LAYOUTS)}")
+    title = title or name.replace("-", " ").replace("_", " ").title()
+    spec = {"meta": {"title": title, "subtitle": "", "author": "", "date": "", "theme": theme, "output": "doc.html"},
+            "blocks": copy.deepcopy(LAYOUTS[layout])}
+    ensure_ids(spec)
+    os.makedirs(os.path.join(folder, "assets"))
+    with open(os.path.join(folder, "doc.json"), "w", encoding="utf-8") as f:
+        json.dump(spec, f, indent=1, ensure_ascii=False)
+    for fn, empty in (("comments.json", "[]"),):
+        with open(os.path.join(folder, fn), "w") as f:
+            f.write(empty)
+    try:
+        build(folder)
+    except Exception:
+        import shutil
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
+    return folder
+
+
+def describe(folder):
+    from . import check as KC
+    spec = json.load(open(os.path.join(folder, "doc.json"), encoding="utf-8"))
+    out = spec["meta"].get("output", "doc.html")
+    p = os.path.join(folder, "doc.json")
+    h = os.path.join(folder, out)
+    if not os.path.exists(h) or os.path.getmtime(h) < max(os.path.getmtime(p), os.path.getmtime(os.path.join(HERE, "engine", "doc.js")), os.path.getmtime(os.path.join(HERE, "engine", "doc.css"))):
+        build(folder)
+    text = []
+    heads = [KC._text(b.get("html", "")) for b in spec["blocks"] if b["type"] == "heading"]
+    for b in spec["blocks"]:
+        text.append({"anchor": 0, "label": KC._text(b.get("html", "")) or b["type"], "text": KC._text(json.dumps(b, ensure_ascii=False))})
+    r = check(folder)
+    srcp = os.path.join(folder, "sources.json")
+    try:
+        sources = json.load(open(srcp, encoding="utf-8"))
+    except (OSError, ValueError):
+        sources = None
+    try:
+        comments = json.load(open(os.path.join(folder, "comments.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        comments = []
+    return {"title": KC._text(spec["meta"]["title"]), "summary": f'{len(spec["blocks"])} blocks' + (f', {len(heads)} headings' if heads else ""),
+            "search": text, "color": "#073763", "open": out, "thumb": None, "sources": sources, "modified": os.path.getmtime(p),
+            "stats": {"blocks": len(spec["blocks"]), "open_comments": sum(1 for c in comments if c.get("status") != "done"),
+                      "errors": r["counts"]["error"], "warnings": r["counts"]["warn"]}}

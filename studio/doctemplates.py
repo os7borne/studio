@@ -20,6 +20,9 @@ BUILTIN = {
     "deck-blank": {"kind": "deck", "label": "Blank deck", "description": "Cover, contents and one placeholder slide per section.",
                    "instructions": "Follow the studio guide (resource studio://guide). Ask for the audience, the decision the deck should drive, the sections, the facts and files you may use. Show an outline of one-sentence claims for approval before building. Record every file, link and answer in sources with add_source."},
 }
+from . import docs as _docs  # noqa: E402  (the built-in doc templates live next to the doc code)
+for _n, (_label, _desc) in _docs.TEMPLATES.items():
+    BUILTIN[_n] = {"kind": "doc", "label": _label, "description": _desc, "instructions": _docs.DOC_INSTRUCTIONS}
 
 
 def _dir(root):
@@ -103,12 +106,16 @@ def create(root, items_root, template, name, title=None):
         from .scaffold import scaffold
         scaffold(name, title, None, "default", items_root)
         folder = os.path.join(items_root, name)
+    elif t["kind"] == "doc" and not t["starter"]:
+        folder = _docs.scaffold(name, title, items_root, template if template in _docs.LAYOUTS else "doc-blank")
     else:
         os.makedirs(folder)
         sd = os.path.join(_dir(root), template, "starter")
         if os.path.isdir(sd):
             shutil.copytree(sd, folder, dirs_exist_ok=True)
-        if t["kind"] == "deck" and os.path.exists(os.path.join(folder, "deck.json")):
+        if t["kind"] == "doc" and os.path.exists(os.path.join(folder, "doc.json")):
+            _docs.build(folder)
+        elif t["kind"] == "deck" and os.path.exists(os.path.join(folder, "deck.json")):
             from . import build as B
             os.makedirs(os.path.join(folder, "assets"), exist_ok=True)
             for fn, empty in (("edits.json", "{}"), ("comments.json", "[]")):

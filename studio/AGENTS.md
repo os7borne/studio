@@ -183,6 +183,16 @@ If studio is connected over MCP to a shared server, other people use it too.
 - A read-only token cannot change anything. If a change is refused, say so; do not look for another way.
 - Never put credentials (tokens, Client IDs or Secrets) in a deck, a source note, a comment reply or any file.
 
+## Docs (A4 documents)
+
+A doc is `doc.json` (`meta` + a flat list of `blocks`, each with an `id`) in its own folder, built to `doc.html`. The browser flows the blocks onto A4 pages (a block never splits; a `pagebreak` block forces a new page), and Print / PDF gives the same pages.
+
+- Start: `create_doc` (templates `doc-blank`, `memo`, `research-note`, `report`) or `studio new-doc <name> --template memo`. Ask first: who reads it, what they should decide or do, how long, and which facts and files you may use. Invent nothing.
+- Text blocks: `heading` (level 1-3), `paragraph`, `bullets`, `numbered`, `quote`, `note` (source line), `banner` (callout), `rule`, `pagebreak`. Every slide block also works: `table`, `chart` (needs a `source`), `diagram`, `cards`, `image`, `panels`.
+- Change with `read_doc`, then `add_block` (after an id), `update_block`, `move_block`, `delete_block`, `set_doc_meta` (title, subtitle, author, date). One block at a time; never rewrite a whole doc for a small change.
+- Finish with `check_doc` (or `studio check <folder>`): fix every error, replace every TODO, and tell the user what is still open.
+- People edit docs in the browser (Edit: type in place, move, duplicate, delete, add, or edit a block's settings) and every change lands in History, which can restore it. Comments on docs are not supported yet. Sheets are not supported yet.
+
 ## Do not
 
 - Do not edit `deck.html`. It is rebuilt from `deck.json` every time.

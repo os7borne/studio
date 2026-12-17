@@ -11,6 +11,10 @@ from .security import LOCAL, same_origin
 _LOCK = threading.Lock()
 
 
+def _is_item(folder):
+    return os.path.isfile(os.path.join(folder, "deck.json")) or os.path.isfile(os.path.join(folder, "doc.json"))
+
+
 def make_handler(root, overrides=None, quiet=False, library=False, guard=None, mcp_server=None):
     overrides = overrides or {}
 
@@ -113,7 +117,7 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 if not self._allow(segs[2], 1, "history"):
                     return
                 folder = os.path.join(root, segs[2])
-                if not os.path.isfile(os.path.join(folder, "deck.json")):
+                if not _is_item(folder):
                     return self._deny(404, "no such deck")
                 Hist.ensure_baseline(folder)
                 return self._json({"deck": segs[2], "entries": Hist.listing(folder), "can_restore": (not guard) or self._who().level(segs[2]) >= 3})
@@ -149,7 +153,7 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             parts = name.strip("/").split("/")
             if library:  # /<deck>/edits.json, only inside a folder that holds a deck.json
                 ok = (len(parts) == 2 and parts[1] in ("edits.json", "comments.json") and not parts[0].startswith(".")
-                      and os.path.isfile(os.path.join(root, parts[0], "deck.json")))
+                      and _is_item(os.path.join(root, parts[0])))
             else:
                 ok = name in ("/edits.json", "/comments.json")
             if not ok:
@@ -194,19 +198,24 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 folder = os.path.join(root, parts[0]) if len(parts) == 2 and parts[1] == "apply-ops" and not parts[0].startswith(".") else None
             else:
                 folder = root if parts == ["apply-ops"] else None
-            if not folder or not os.path.isfile(os.path.join(folder, "deck.json")):
+            if not folder or not _is_item(folder):
                 self.send_error(403)
                 return
             if library and not self._allow(parts[0], 3, "change slides"):
                 return
             try:
                 ops = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))["ops"]
-                from . import structure
+                from . import structure, docs
+                is_doc = docs.is_doc(folder)
                 with _LOCK:
                     Hist.ensure_baseline(folder)
-                    out, code = structure.apply(folder, ops), 200
+                    try:
+                        out, code = (docs.apply(folder, ops) if is_doc else structure.apply(folder, ops)), 200
+                    except docs.OpError as e:
+                        raise ValueError(str(e))
                     who = self._who()
-                    Hist.record(folder, who.actor, who.kind, "slides", ", ".join(sorted({str(o.get("op")) for o in ops})) + " slides")
+                    Hist.record(folder, who.actor, who.kind, "blocks" if is_doc else "slides", ", ".join(sorted({str(o.get("op")) for o in ops})) + (" blocks" if is_doc else " slides"),
+                                merge=bool(is_doc and all(o.get("op") == "replace" for o in ops)))
             except Exception as e:  # noqa: BLE001
                 out, code = {"error": str(e).strip("'") or type(e).__name__}, 409
             if guard:
@@ -237,7 +246,7 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             if not self._allow(deck, 3, "restore"):
                 return
             folder = os.path.join(root, deck)
-            if not os.path.isfile(os.path.join(folder, "deck.json")):
+            if not _is_item(folder):
                 return self._deny(404, "no such deck")
             try:
                 eid = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))["id"]
@@ -303,8 +312,8 @@ def serve(root, port=None, open_browser=False):
             return
         while not free(port):
             port += 1
-    is_deck = os.path.isfile(os.path.join(root, "deck.json"))
-    url = f"http://localhost:{port}/" + ("deck.html" if is_deck else "")
+    is_deck = os.path.isfile(os.path.join(root, "deck.json")) or os.path.isfile(os.path.join(root, "doc.json"))
+    url = f"http://localhost:{port}/" + (("doc.html" if os.path.isfile(os.path.join(root, "doc.json")) else "deck.html") if is_deck else "")
     print(f"{'Deck' if is_deck else 'Library'}: {url}   (Ctrl+C to stop)")
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), make_handler(root, library=not is_deck))
     if open_browser:

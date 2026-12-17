@@ -25,24 +25,29 @@ NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 INSTRUCTIONS = (
-    "studio makes editable decks (and other documents) that people review and comment on, with every change recorded. Read the resource studio://guide before doing anything: it holds the rules. "
+    "studio makes editable decks, A4 docs (flowing pages, for memos, reports and notes) and other documents that people review and comment on, with every change recorded. Read the resource studio://guide before doing anything: it holds the rules. "
     "To start, ask the user whether they want to create a template or a document (a deck, memo, research note, or something else); list_templates shows what exists, and the prompts new-deck, new-template and new-<name> guide each. "
     "The rules that matter most: never invent facts (every number, name, date and quote must come from the user's brief, files or answers; ask when something is missing); "
     "do not enlarge text to fill space; never overwrite edits or comments (use resolve_comment to close one, only after acting on it); "
     "record every file, link and answer the user gives you with add_source, so the Context panel lists everything it was built from; "
     "run check_deck and fix every error before telling the user a deck is done; "
+    "a doc is built from blocks: create_doc (templates doc-blank, memo, research-note, report), read_doc, then add_block / update_block / move_block / delete_block, and check_doc until no TODO is left; "
     "change one slide with update_slide, never rebuild a whole deck for a small change; never put credentials in any file."
 )
 
 
-WRITE_TOOLS = {"update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template"}
+WRITE_TOOLS = {"update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
+               "create_doc", "set_doc_meta", "add_block", "update_block", "move_block", "delete_block", "build_doc"}
 
 
 # tool -> (action, what to write in the history). snap: keep a restorable copy of the deck.
 HISTORY = {"update_slide": ("edit", "Rewrote slide {slide_id}", True), "add_slide": ("slides", "Added a slide after {after}", True),
            "move_slide": ("slides", "Moved slide {slide_id}", True), "delete_slide": ("slides", "Deleted slide {slide_id}", True),
            "add_source": ("sources", "Added source: {name}", True), "resolve_comment": ("comment", "Resolved comment {comment_id}", False),
-           "create_deck": ("created", "Created the deck", True), "create_from_template": ("created", "Created from template {template}", True)}
+           "create_deck": ("created", "Created the deck", True),
+           "create_doc": ("created", "Created the doc", True), "set_doc_meta": ("edit", "Changed the doc's title or details", True),
+           "add_block": ("blocks", "Added a block", True), "update_block": ("edit", "Rewrote block {block_id}", True),
+           "move_block": ("blocks", "Moved block {block_id}", True), "delete_block": ("blocks", "Deleted block {block_id}", True), "create_from_template": ("created", "Created from template {template}", True)}
 
 
 class ToolError(Exception):
@@ -59,6 +64,14 @@ class Server:
         self._register()
 
     # ------------------------------------------------------------ helpers
+    def doc_dir(self, name):
+        if not isinstance(name, str) or not NAME.match(name):
+            raise ToolError("a doc name is lower case letters, digits, - or _")
+        d = os.path.join(self.decks, name)
+        if not os.path.isfile(os.path.join(d, "doc.json")):
+            raise ToolError(f"no doc named '{name}'. list_docs shows the docs.")
+        return d
+
     def deck_dir(self, name):
         if not isinstance(name, str) or not NAME.match(name):
             raise ToolError("a deck name is lower case letters, digits, - or _")
@@ -218,6 +231,76 @@ class Server:
                 raise ToolError(str(e))
             return {"ok": True, "deck": os.path.basename(folder)}
 
+        # ---- docs: A4 documents made of blocks
+        from . import docs as DC
+
+        @self.tool("list_docs", "List every doc (A4 document): name, title, block count, open comments.", {})
+        def list_docs():
+            out = []
+            for n in sorted(os.listdir(s.decks)) if os.path.isdir(s.decks) else []:
+                p = os.path.join(s.decks, n, "doc.json")
+                if os.path.isfile(p):
+                    spec = s._load(p, {})
+                    cm = s._load(os.path.join(s.decks, n, "comments.json"), [])
+                    out.append({"name": n, "title": spec.get("meta", {}).get("title"), "blocks": len(spec.get("blocks", [])),
+                                "open_comments": sum(1 for c in cm if c.get("status") != "done")})
+            return out
+
+        @self.tool("read_doc", "A doc's metadata and every block with its id. Read this before changing a doc.", {"doc": STR}, ["doc"])
+        def read_doc(doc):
+            return s._load(os.path.join(s.doc_dir(doc), "doc.json"), {})
+
+        def doc_apply(doc, ops):
+            d = s.doc_dir(doc)
+            try:
+                DC.apply(d, ops)
+            except (DC.OpError, KeyError, ValueError) as e:
+                raise ToolError(f"not changed: {str(e).strip(chr(39))}")
+            return {"ok": True, "note": "Saved and rebuilt. Run check_doc before finishing."}
+
+        @self.tool("create_doc", "Create a doc. template: doc-blank, memo, research-note or report (their starter blocks hold TODOs: replace every one). Ask the user for the reader, the purpose and the facts first.",
+                   {"name": STR, "title": STR, "template": STR}, ["name", "title"])
+        def create_doc(name, title, template="doc-blank"):
+            if not NAME.match(name):
+                raise ToolError("a doc name is lower case letters, digits, - or _")
+            try:
+                folder = DC.scaffold(name, title, s.decks, template)
+            except (FileExistsError, ValueError) as e:
+                raise ToolError(str(e))
+            return {"ok": True, "doc": os.path.basename(folder), "next": "read_doc, then update_block / add_block until no TODO is left"}
+
+        @self.tool("set_doc_meta", "Set a doc's title, subtitle, author, date or description.", {"doc": STR, "title": STR, "subtitle": STR, "author": STR, "date": STR, "description": STR}, ["doc"])
+        def set_doc_meta(doc, **meta):
+            return doc_apply(doc, [{"op": "meta", "meta": meta}])
+
+        @self.tool("add_block", "Add a block to a doc after another block (after omitted or 'start' puts it first). block is {type, ...}: heading, paragraph, bullets, numbered, quote, note, banner, table, chart, diagram, cards, image, pagebreak, ... (list_blocks).",
+                   {"doc": STR, "block": OBJ, "after": STR}, ["doc", "block"])
+        def add_block(doc, block, after=None):
+            return doc_apply(doc, [{"op": "add", "after": after, "block": block}])
+
+        @self.tool("update_block", "Replace one block's content. Its id stays.", {"doc": STR, "block_id": STR, "block": OBJ}, ["doc", "block_id", "block"])
+        def update_block(doc, block_id, block):
+            return doc_apply(doc, [{"op": "replace", "id": block_id, "block": block}])
+
+        @self.tool("move_block", "Move a block after or before another one.", {"doc": STR, "block_id": STR, "after": STR, "before": STR}, ["doc", "block_id"])
+        def move_block(doc, block_id, after=None, before=None):
+            if bool(after) == bool(before):
+                raise ToolError("give exactly one of after or before")
+            return doc_apply(doc, [{"op": "move", "id": block_id, **({"after": after} if after else {"before": before})}])
+
+        @self.tool("delete_block", "Delete a block. Only when the user asked; History can bring it back.", {"doc": STR, "block_id": STR}, ["doc", "block_id"])
+        def delete_block(doc, block_id):
+            return doc_apply(doc, [{"op": "delete", "id": block_id}])
+
+        @self.tool("build_doc", "Rebuild doc.html from doc.json.", {"doc": STR}, ["doc"])
+        def build_doc(doc):
+            n, path = DC.build(s.doc_dir(doc))
+            return {"blocks": n, "output": os.path.relpath(path, s.ws)}
+
+        @self.tool("check_doc", "Check a doc: render errors, leftover TODO text, charts without a source, missing title.", {"doc": STR}, ["doc"])
+        def check_doc(doc):
+            return DC.check(s.doc_dir(doc))
+
         @self.tool("list_templates", "Templates for new items: deck layouts and other kinds of document.", {})
         def list_templates():
             return T.list_templates(s.ws)
@@ -321,15 +404,15 @@ class Server:
         """Record an agent's change in the deck's history. Never lets a logging problem fail the change itself."""
         try:
             action, text, snap = hist
-            name = targs.get("deck") or (out.get("deck") if isinstance(out, dict) else None) or targs.get("name")
+            name = targs.get("deck") or targs.get("doc") or (out.get("doc") if isinstance(out, dict) else None) or (out.get("deck") if isinstance(out, dict) else None) or targs.get("name")
             folder = os.path.join(self.decks, name) if name else None
             if tname == "create_from_template" and isinstance(out, dict) and out.get("folder"):
                 folder = os.path.join(self.ws, out["folder"])
             if not folder or not os.path.isdir(folder):
                 return
             actor, via = (ident.actor, ident.kind) if ident is not None else ("agent (local)", "agent")
-            fmt = {k: targs.get(k, "") for k in ("slide_id", "after", "name", "comment_id", "template")}
-            Hy.record(folder, actor, via, action, text.format(**fmt), snap=snap and os.path.isfile(os.path.join(folder, "deck.json")))
+            fmt = {k: targs.get(k, "") for k in ("slide_id", "block_id", "after", "name", "comment_id", "template")}
+            Hy.record(folder, actor, via, action, text.format(**fmt), snap=snap and (os.path.isfile(os.path.join(folder, "deck.json")) or os.path.isfile(os.path.join(folder, "doc.json"))))
         except Exception:  # noqa: BLE001
             pass
 
@@ -352,16 +435,17 @@ class Server:
                 if not t:
                     return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32602, "message": f"unknown tool '{params.get('name')}'"}}
                 tname, targs = params.get("name"), params.get("arguments") or {}
-                target = str(targs.get("deck") or targs.get("name") or targs.get("template") or "")
+                target = str(targs.get("deck") or targs.get("doc") or targs.get("name") or targs.get("template") or "")
                 if ident is not None and tname in WRITE_TOOLS and not ident.can_write:
                     if self.guard:
                         self.guard.audit(ident, "tool:" + tname, target, False, "read-only token")
                     return {"jsonrpc": "2.0", "id": mid, "result": {"content": [{"type": "text", "text": "This token is read-only. Ask for a write token to change anything."}], "isError": True}}
                 try:
                     hist = HISTORY.get(tname)
-                    if hist and targs.get("deck") and NAME.match(str(targs["deck"])):
-                        d0 = os.path.join(self.decks, targs["deck"])
-                        if os.path.isfile(os.path.join(d0, "deck.json")):
+                    nm0 = targs.get("deck") or targs.get("doc")
+                    if hist and nm0 and NAME.match(str(nm0)):
+                        d0 = os.path.join(self.decks, nm0)
+                        if os.path.isfile(os.path.join(d0, "deck.json")) or os.path.isfile(os.path.join(d0, "doc.json")):
                             Hy.ensure_baseline(d0)  # so the state before the first change can be restored
                     out = t["fn"](**targs)
                     if hist:
