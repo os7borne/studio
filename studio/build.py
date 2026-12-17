@@ -87,7 +87,7 @@ def render(deck_dir, collect_errors=False):
     components.configure(theme)
     deck = Deck(spec, deck_dir)
     css = open(os.path.join(HERE, "engine", "style.css"), encoding="utf-8").read().replace("/*{{THEME_ROOT}}*/", theme_root(theme))
-    js = open(os.path.join(HERE, "engine", "viz.js"), encoding="utf-8").read() + open(os.path.join(HERE, "engine", "runtime.js"), encoding="utf-8").read()
+    js = "".join(open(os.path.join(HERE, "engine", f), encoding="utf-8").read() for f in ("viz.js", "pill.js", "runtime.js"))
     meta = spec["meta"]
     errors = []
     cover = deck.resolve(layouts.render(spec["cover"]["layout"], spec["cover"]["props"], deck))

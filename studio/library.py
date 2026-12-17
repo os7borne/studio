@@ -57,7 +57,7 @@ def _describe_deck(folder):
     out = spec["meta"].get("output", "deck.html")
     html = os.path.join(folder, out)
     deck_json = os.path.join(folder, "deck.json")
-    if not os.path.exists(html) or os.path.getmtime(html) < max(os.path.getmtime(deck_json), os.path.getmtime(os.path.join(B.HERE, "engine", "runtime.js"))):
+    if not os.path.exists(html) or os.path.getmtime(html) < max(os.path.getmtime(deck_json), os.path.getmtime(os.path.join(B.HERE, "engine", "runtime.js")), os.path.getmtime(os.path.join(B.HERE, "engine", "pill.js"))):
         B.build(folder)  # keep the page the library opens in step with deck.json
     r = B.render(folder, collect_errors=True)
     findings = []

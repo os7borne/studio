@@ -213,3 +213,7 @@ Step by step, with Docker and systemd files: `deploy/DEPLOY.md`. Test it with `p
 ### People and history (hosted)
 
 `studio user add EMAIL --role viewer|commenter|editor|admin [--decks deck=role]` decides what each signed-in person may do. The library shows who created each deck and the last change (person or agent), and keeps a version history you can restore. See `deploy/DEPLOY.md`.
+
+### One bottom bar for every document type
+
+Decks, docs and any future kind use the same dark pill at the bottom of the page. It is built by one shared file, `engine/pill.js` (`StudioPill.build`, `StudioPill.setLabel`, one icon set), and styled by the `.edtb` rules in `engine/style.css`. A new kind of document should call `StudioPill.build` and add its own buttons, not draw a bar of its own.

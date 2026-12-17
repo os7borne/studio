@@ -66,8 +66,10 @@ addEventListener('resize',fit);
 // ---- the bar
 const bar=$('#bar');
 const plain=s=>String(s).replace(/<[^>]+>/g,'');
-const IC={ed:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',cm:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',pr:'<svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5v-7h14v7h-2M7 14h10v6H7z"/></svg>',ad:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'};
-bar.innerHTML=(lib&&!/[?&]embed/.test(location.search)?'<a class="bk" href="/" id="bk" title="Back to the studio library"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Studio</a><i class="sep"></i>':'')+'<span class="pgs"></span><button id="addst" style="display:none" title="Add a block at the start">'+IC.ad+'Add at start</button><button id="ed" title="Edit text, move and delete blocks">'+IC.ed+'<span class="lb">Edit</span></button><button id="cm" title="Comment on a block">'+IC.cm+'<span class="lb">Comment</span><span class="badge" style="display:none"></span></button><button id="pr" title="Print or save as PDF">'+IC.pr+'Print / PDF</button>';
+StudioPill.build(bar,{back:lib&&!/[?&]embed/.test(location.search),items:['<span class="pgs"></span>',
+ {id:'addst',label:'Add at start',icon:'ad',hidden:1,title:'Add a block at the start'},{id:'ed',label:'Edit',icon:'ed',title:'Edit text, move and delete blocks'},
+ {id:'cm',label:'Comment',icon:'cm',title:'Comment on a block'},{id:'pr',label:'Print / PDF',icon:'pr',title:'Print or save as PDF'}]});
+$('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 $('#pr').onclick=()=>print();
 $('#ed').onclick=()=>setEdit(!EDIT);
 $('#cm').onclick=()=>setCommenting(!COMMENTING);
@@ -76,7 +78,7 @@ $('#addst').onclick=e=>menu(e.currentTarget,null);
 function setEdit(on){
  if(on&&!CAN){toast('You can view this document but not edit it');return;}
  if(on&&COMMENTING)setCommenting(false);
- EDIT=on;document.body.classList.toggle('editing',on);$('#ed').classList.toggle('on',on);$('#ed .lb').textContent=on?'Done':'Edit';$('#addst').style.display=on?'':'none';
+ EDIT=on;document.body.classList.toggle('editing',on);$('#ed').classList.toggle('on',on);StudioPill.setLabel($('#ed'),on?'Done':'Edit');$('#addst').style.display=on?'':'none';
  $$('.blk',flow).concat($$('.blk',$('#pages'))).forEach(b=>wire(b,on));
  paginate();
 }

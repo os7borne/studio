@@ -206,7 +206,7 @@ def render_html(spec, folder, errors=None):
         parts.append(f'<div class="blk" data-bid="{html.escape(str(b["id"]))}" data-type="{b["type"]}" data-ed="{ed}">{inner}</div>')
     css = open(os.path.join(HERE, "engine", "style.css"), encoding="utf-8").read().replace("/*{{THEME_ROOT}}*/", theme_root(theme))
     css += open(os.path.join(HERE, "engine", "doc.css"), encoding="utf-8").read()
-    js = open(os.path.join(HERE, "engine", "viz.js"), encoding="utf-8").read() + open(os.path.join(HERE, "engine", "doc.js"), encoding="utf-8").read()
+    js = "".join(open(os.path.join(HERE, "engine", f), encoding="utf-8").read() for f in ("viz.js", "pill.js", "doc.js"))
     data = json.dumps({"spec": spec, "starters": STARTERS, "editable": EDITABLE, "lists": sorted(LISTS), "footer": theme["chrome"]["footer"]}, ensure_ascii=False).replace("</", "<\\/")
     q = lambda t: html.escape(re.sub(r"<[^>]+>", "", str(t)), quote=True)
     return "\n".join([
@@ -331,7 +331,7 @@ def describe(folder):
     out = spec["meta"].get("output", "doc.html")
     p = os.path.join(folder, "doc.json")
     h = os.path.join(folder, out)
-    if not os.path.exists(h) or os.path.getmtime(h) < max(os.path.getmtime(p), os.path.getmtime(os.path.join(HERE, "engine", "doc.js")), os.path.getmtime(os.path.join(HERE, "engine", "doc.css"))):
+    if not os.path.exists(h) or os.path.getmtime(h) < max(os.path.getmtime(p), os.path.getmtime(os.path.join(HERE, "engine", "doc.js")), os.path.getmtime(os.path.join(HERE, "engine", "pill.js")), os.path.getmtime(os.path.join(HERE, "engine", "doc.css"))):
         build(folder)
     text = []
     heads = [KC._text(b.get("html", "")) for b in spec["blocks"] if b["type"] == "heading"]

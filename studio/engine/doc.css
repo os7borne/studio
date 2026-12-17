@@ -52,7 +52,6 @@ body.doc #bar.edtb{display:flex}
 #bar .pgs{font-weight:400;font-size:14px;padding:0 6px 0 4px}
 #bar #ed,#bar #cm,#bar #pr{border-color:#3a404b}
 #bar .badge{margin-left:2px}
-#bar button .lb{pointer-events:none}
 #pages{padding-bottom:120px}
 @page{size:A4;margin:0}
 @media print{

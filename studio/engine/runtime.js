@@ -32,9 +32,15 @@ slides.forEach((sl,si)=>{let n=0;const sid=sl.dataset.sid||String(si);sl.querySe
  const k=sid+':'+(n++);el.dataset.ed=k;ORIG[k]=el.innerHTML;EDS.push(el);});
  let mi=0,vi=0;sl.querySelectorAll('img,svg,.viz').forEach(el=>{const vz=el.closest('.viz');if((el.parentElement&&el.parentElement.closest('svg'))||el.closest('[data-ed]')||(vz&&vz!==el))return;el.dataset.el=sid+(el.classList.contains('viz')?':v'+(vi++):':m'+(mi++));ORIGM[el.dataset.el]=medSig(el);});});
 const tb=document.createElement('div');tb.className='edtb';
-const IC={ed:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',cm:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',pl:'<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg>',sv:'<svg viewBox="0 0 24 24"><path d="M5 4h12l2 2v14H5zM8 4v5h7V4M8 20v-6h8v6"/></svg>',rs:'<svg viewBox="0 0 24 24"><path d="M4 9h10a5 5 0 010 10H8M4 9l4-4M4 9l4 4"/></svg>',sl:'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',ct:'<svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 015.5 4H11v16H5.5A1.5 1.5 0 014 18.5zM20 5.5A1.5 1.5 0 0018.5 4H13v16h5.5a1.5 1.5 0 001.5-1.5z"/></svg>'};
-const BACK=!VIEW_ONLY&&/^\/[^\/]+\/(deck\.html)?$/.test(location.pathname)?'<a class="bk" href="/" title="Back to the studio library"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Studio</a><i class="sep"></i>':'';
-tb.innerHTML=BACK+'<span id="edst"></span><button id="edsave" style="display:none" title="Save changes (Cmd+S)">'+IC.sv+'Save</button><button id="edundo" style="display:none" title="Bring back the last deleted text box">'+IC.rs+'Undo delete</button><button id="edreset" style="display:none" title="Discard all saved text edits">'+IC.rs+'Reset edits</button><button id="dlbtn" style="display:none" title="Download your edits and comments as one file">Download changes</button><button id="imbtn" style="display:none" title="Load a changes file">Import changes</button><i class="sep"></i><button id="edbtn" title="Edit text, move and resize (E)">'+IC.ed+'Edit</button><button id="cmbtn" title="Add comments (C)">'+IC.cm+'Comment</button><button id="slbtn" title="Reorder, duplicate, delete and add slides">'+IC.sl+'Slides</button>'+(typeof SOURCES!=='undefined'&&SOURCES&&!VIEW_ONLY?'<button id="ctbtn" title="Everything this deck was built from">'+IC.ct+'Context</button>':'')+'<i class="sep"></i><button id="pmbtn" title="Switch to presentation mode (M)">'+IC.pl+'Present</button>';
+const IC=StudioPill.ICONS;
+const BACK=!VIEW_ONLY&&/^\/[^\/]+\/(deck\.html)?$/.test(location.pathname);
+StudioPill.build(tb,{back:BACK,items:['<span id="edst"></span>',
+ {id:'edsave',label:'Save',icon:'sv',hidden:1,title:'Save changes (Cmd+S)'},{id:'edundo',label:'Undo delete',icon:'rs',hidden:1,title:'Bring back the last deleted text box'},
+ {id:'edreset',label:'Reset edits',icon:'rs',hidden:1,title:'Discard all saved text edits'},{id:'dlbtn',label:'Download changes',hidden:1,title:'Download your edits and comments as one file'},
+ {id:'imbtn',label:'Import changes',hidden:1,title:'Load a changes file'},'sep',
+ {id:'edbtn',label:'Edit',icon:'ed',title:'Edit text, move and resize (E)'},{id:'cmbtn',label:'Comment',icon:'cm',title:'Add comments (C)'},{id:'slbtn',label:'Slides',icon:'sl',title:'Reorder, duplicate, delete and add slides'},
+ typeof SOURCES!=='undefined'&&SOURCES&&!VIEW_ONLY&&{id:'ctbtn',label:'Context',icon:'ct',title:'Everything this deck was built from'},'sep',
+ {id:'pmbtn',label:'Present',icon:'pl',title:'Switch to presentation mode (M)'}]});
 document.body.appendChild(tb);
 const st=t=>{document.getElementById('edst').textContent=t||'';};
 let saveT=null,serverOK=false;
