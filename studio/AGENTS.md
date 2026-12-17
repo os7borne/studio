@@ -178,7 +178,7 @@ Then make one test item with `create_from_template`, show the user what it produ
 
 If studio is connected over MCP to a shared server, other people use it too.
 - Their comments are the instructions. Work only the comments `get_open_comments` returns, and close each with `resolve_comment` and a one-line reply after the change is made and checked. Do not resolve a comment you did not act on.
-- Every change you make is recorded in the deck's history as an agent change, with your token's name, and can be restored by an editor. So make changes that are small enough to understand, and say in the reply what you changed.
+- Every change you make is recorded in the deck's history as an agent change, with your token's name (or, if you signed in, your client's name and the person you act for), and can be restored by an editor. So make changes that are small enough to understand, and say in the reply what you changed.
 - Do not delete slides, sections or decks unless asked. Do not replace a whole deck when one slide needs changing (`update_slide`, not a rebuild).
 - A read-only token cannot change anything. If a change is refused, say so; do not look for another way.
 - Never put credentials (tokens, Client IDs or Secrets) in a deck, a source note, a comment reply or any file.

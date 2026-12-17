@@ -9,6 +9,7 @@ After=network-online.target
 User=studio
 Environment=STUDIO_CF_TEAM=myteam
 Environment=STUDIO_CF_AUD=paste-the-application-aud-tag
+Environment=STUDIO_PUBLIC_URL=https://studio.example.com
 ExecStart=/opt/studio/venv/bin/studio host --workspace /srv/studio --port 8780
 Restart=on-failure
 NoNewPrivileges=true

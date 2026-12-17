@@ -27,11 +27,18 @@ def host_main(argv):
     team, aud = opt(argv, "--cf-team", "STUDIO_CF_TEAM"), opt(argv, "--cf-aud", "STUDIO_CF_AUD")
     guard = Guard(ws, team, aud, jwks_url=os.environ.get("STUDIO_CF_JWKS_URL"), issuer=os.environ.get("STUDIO_CF_ISSUER"),
                   admins=opt(argv, "--admins", "STUDIO_ADMINS", "").split(","))
+    public = (opt(argv, "--public-url", "STUDIO_PUBLIC_URL") or "").rstrip("/")
+    if public:
+        if not public.startswith("https://"):
+            print("studio host will not start: --public-url must be the https address people use, e.g. https://studio.example.com", file=sys.stderr)
+            return 1
+        from .oauth import OAuth
+        guard.oauth = OAuth(guard, public)  # agents may sign in with a browser instead of pasting tokens
     problems = []
     if not guard.cf_required:
         problems.append("Cloudflare Access is not set up: pass --cf-team and --cf-aud (or STUDIO_CF_TEAM and STUDIO_CF_AUD). It is how people log in. For local use run `studio open`.")
-    if not guard.tokens():
-        problems.append("there is no agent token yet: run `studio token add <name> --scope write`")
+    if not guard.tokens() and not guard.oauth:
+        problems.append("agents have no way in: set STUDIO_PUBLIC_URL so they can sign in with a browser, or run `studio token add <name> --scope write`")
     bind = opt(argv, "--bind", None, "127.0.0.1")
     if bind not in ("127.0.0.1", "localhost", "::1") and "--allow-public-bind" not in argv:
         problems.append(f"refusing to listen on {bind}: keep it on 127.0.0.1 and reach it through the tunnel (or pass --allow-public-bind if a firewall already limits it)")

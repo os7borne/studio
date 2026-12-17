@@ -22,10 +22,12 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
         def __init__(self, *a, **k):
             super().__init__(*a, directory=root, **k)
 
-        def _deny(self, code, why):
+        def _deny(self, code, why, headers=None):
             body = json.dumps({"error": why}).encode()
             self.send_response(code)
             self.send_header("Content-Type", "application/json")
+            for k, v in (headers or {}).items():
+                self.send_header(k, v)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -66,6 +68,8 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             ip = self.headers.get("CF-Connecting-IP") or self.client_address[0]
             ident, err = guard.authenticate(self.headers, mcp=mcp, client_ip=ip)
             if not ident:
+                if mcp and err[0] == 401 and guard.oauth:  # tells an agent where to sign in (MCP authorization discovery)
+                    return self._deny(*err, headers={"WWW-Authenticate": guard.oauth.www_authenticate()}) or None
                 self._deny(*err)
                 return None
             if write and not same_origin(self.headers):
@@ -87,8 +91,72 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             if self._gate():
                 super().do_HEAD()
 
+        def _page(self, code, html_text, headers=None):
+            body = html_text.encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Content-Security-Policy", "frame-ancestors 'none'; default-src 'none'; style-src 'unsafe-inline'")
+            for k, v in (headers or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _cors_json(self, obj, code=200):
+            body = json.dumps(obj).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_OPTIONS(self):
+            self.send_response(204)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, MCP-Protocol-Version")
+            self.send_header("Access-Control-Max-Age", "600")
+            self.end_headers()
+
+        def _form(self):
+            raw = self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 20000)).decode("utf-8", "replace")
+            if "json" in (self.headers.get("Content-Type") or ""):
+                try:
+                    b = json.loads(raw)
+                    return b if isinstance(b, dict) else {}
+                except ValueError:
+                    return {}
+            from urllib.parse import parse_qsl
+            return dict(parse_qsl(raw, keep_blank_values=True))
+
+        def _oauth_get(self, path):
+            """Discovery documents (public) and the consent page (behind Cloudflare Access: whoever is signed in is who the agent acts as)."""
+            oa = guard.oauth
+            if path in ("/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"):
+                return self._cors_json(oa.protected_resource()) or True
+            if path in ("/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/mcp", "/.well-known/openid-configuration"):
+                return self._cors_json(oa.server_metadata()) or True
+            if path == "/oauth/authorize":
+                if not self._gate():
+                    return True
+                me = self._who()
+                if not me.email:
+                    self._page(403, oa._page("Sign in as a person", "Agents cannot approve connections. Open this link in your browser."))
+                    return True
+                from urllib.parse import parse_qsl, urlsplit
+                kind, page = oa.start(dict(parse_qsl(urlsplit(self.path).query)), me.email)
+                self._page(200 if kind == "page" else 400, page)
+                return True
+            return False
+
         def do_GET(self):
             path = self.path.split("?")[0]
+            if guard and guard.oauth and (path.startswith("/.well-known/") or path == "/oauth/authorize") and self._oauth_get(path):
+                return
             if path == "/health":
                 body = b'{"ok":true}'
                 self.send_response(200)
@@ -113,6 +181,10 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 if not self._allow(None, 4, "users"):
                     return
                 return self._json({"users": guard.users.listing() if guard else [], "roles": ["viewer", "commenter", "editor", "admin"]})
+            if library and path == "/api/connections":
+                if not self._allow(None, 4, "connections"):
+                    return
+                return self._json({"connections": guard.oauth.connections() if guard and guard.oauth else []})
             if library and path.startswith("/api/history/") and len(segs) == 3 and not segs[2].startswith("."):
                 if not self._allow(segs[2], 1, "history"):
                     return
@@ -189,9 +261,13 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             """POST apply-ops: change the slide structure in deck.json, rebuild, answer with the new slide order."""
             if mcp_server is not None and self.path.split("?")[0] == "/mcp":
                 return self._mcp()
+            if guard and guard.oauth and self.path.split("?")[0] in ("/oauth/register", "/oauth/token", "/oauth/authorize"):
+                return self._oauth_post(self.path.split("?")[0])
             if not self._gate(write=True):
                 return
             parts = self.path.split("?")[0].strip("/").split("/")
+            if library and parts == ["api", "connections"]:
+                return self._connections_post()
             if library and parts == ["api", "users"]:
                 return self._users_post()
             if library and parts == ["api", "new"]:
@@ -230,6 +306,47 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+
+        def _oauth_post(self, path):
+            oa = guard.oauth
+            ip = self.headers.get("CF-Connecting-IP") or self.client_address[0]
+            if path == "/oauth/authorize":  # the Approve / Deny click: a signed-in person, from this site
+                if not self._gate(write=True):
+                    return
+                me = self._who()
+                if not me.email:
+                    return self._deny(403, "only a signed-in person can approve")
+                kind, out = oa.decide(self._form(), me.email)
+                guard.audit(me, "oauth-approve" if kind == "redirect" and "code=" in out else "oauth-decision", "", kind == "redirect")
+                if kind == "redirect":
+                    self.send_response(302)
+                    self.send_header("Location", out)
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("Content-Length", "0")
+                    return self.end_headers()
+                return self._page(400, out)
+            if guard._throttled(ip):
+                return self._cors_json({"error": "slow_down"}, 429)
+            form = self._form()
+            if path == "/oauth/register":
+                code, out = oa.register(form, ip)
+            else:
+                code, out = oa.token(form)
+                if code != 200:
+                    guard._fail(ip)
+            self._cors_json(out, code)
+
+        def _connections_post(self):
+            """An admin disconnects an agent that signed in."""
+            if not self._allow(None, 4, "connections"):
+                return
+            try:
+                gid = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0)))).get("revoke")
+                guard.oauth.revoke(gid)
+                guard.audit(self.ident, "oauth-revoke", str(gid))
+            except (ValueError, KeyError, AttributeError) as e:
+                return self._json({"error": str(e).strip("'")}, 400)
+            self._json({"connections": guard.oauth.connections()})
 
         def _new(self):
             """Create a deck, doc or other item from a template. Needs the editor role."""

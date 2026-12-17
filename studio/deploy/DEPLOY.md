@@ -125,3 +125,11 @@ Admins can also do this from the library: the People button. Add the same email 
 - Agents obey instructions; the server checks structure, not truth. Read the audit log and the `.bak` files if an agent behaves oddly.
 - Anyone you add to the People policy can edit every deck.
 - Sources and comments may name private files; keep them out of any view-only export you share.
+
+## Let agents sign in (OAuth)
+
+Set `STUDIO_PUBLIC_URL=https://your.host` and restart. Agents can then connect with only the address (`claude mcp add --transport http studio https://your.host/mcp`): a browser opens, the person signs in through Cloudflare Access and presses Approve.
+
+Cloudflare Access must let the agent reach the token endpoints without a login. Add one Access application, policy action **Bypass**, Include **Everyone**, for these paths on your host: `/mcp`, `/oauth/token`, `/oauth/register`, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`. Do **not** bypass `/oauth/authorize`: it must stay behind the person login, because the person who signs in there is who the agent acts as. These paths protect themselves: `/mcp` needs a studio token (`stuo_` from signing in, or the pasted `stu_`), registration is rate limited, and tokens are random, hashed at rest and short lived.
+
+One consequence: with `/mcp` open at the edge, a pasted `stu_` token no longer needs the Cloudflare service token as a second lock. If you want both locks for pasted tokens, do not bypass `/mcp` and use sign-in only for agents that can send the Cloudflare headers.

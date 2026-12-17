@@ -75,6 +75,7 @@ class Guard:
         self.cf_team, self.cf_aud = cf_team, cf_aud
         self.issuer = issuer or (f"https://{cf_team}.cloudflareaccess.com" if cf_team else None)
         self.jwks_url = jwks_url or (f"{self.issuer}/cdn-cgi/access/certs" if self.issuer else None)
+        self.oauth = None  # set by host when STUDIO_PUBLIC_URL is given: agents may then sign in instead of pasting tokens
         self._jwks, self._jwks_at = {}, 0.0
         self._fails = {}
         self._lock = threading.Lock()
@@ -181,19 +182,34 @@ class Guard:
         """Returns (Identity, None) or (None, (http status, reason))."""
         if self._throttled(client_ip):
             return None, (429, "too many failed attempts; wait a few minutes")
+        auth = headers.get("Authorization", "")
+        bearer = auth[7:] if auth.startswith("Bearer ") else ""
+        if mcp and self.oauth and bearer.startswith("stuo_"):  # an agent that signed in: it acts as the person who approved it
+            v = self.oauth.verify(bearer)
+            if not v:
+                self._fail(client_ip)
+                return None, (401, "this sign-in has expired or was disconnected; connect again")
+            grant, u = v
+            name = grant["email"].split("@")[0]
+            ident = Identity(f"{grant['client_name']} for {name}", WRITE if u["role"] in ("editor", "admin") else READ, "oauth", u["role"], u.get("decks"))
+            return ident, None
         cf = None
         if self.cf_required:
             jwt = headers.get("Cf-Access-Jwt-Assertion", "")
-            if not jwt:
+            if not jwt and mcp and self.oauth and bearer.startswith("stu_") and self._match_token(bearer):
+                jwt = None  # /mcp is open at the edge when sign-in is on; a valid studio token is then the credential
+            if jwt is None:
+                pass
+            elif not jwt:
                 self._fail(client_ip)
-                return None, (401, "sign in through Cloudflare Access")
-            try:
-                cf = self.verify_jwt(jwt)
-            except (ValueError, OSError) as e:
-                self._fail(client_ip)
-                return None, (401, f"access token rejected: {e}")
-        auth = headers.get("Authorization", "")
-        tok = self._match_token(auth[7:]) if auth.startswith("Bearer ") else None
+                return None, (401, "sign in through Cloudflare Access" if not mcp else "a valid bearer token is required for MCP")
+            else:
+                try:
+                    cf = self.verify_jwt(jwt)
+                except (ValueError, OSError) as e:
+                    self._fail(client_ip)
+                    return None, (401, f"access token rejected: {e}")
+        tok = self._match_token(bearer) if bearer else None
         who = (cf or {}).get("email") or (cf or {}).get("common_name") or ""
         if mcp:
             if not tok:
