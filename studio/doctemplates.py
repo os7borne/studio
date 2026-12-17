@@ -72,6 +72,36 @@ def get_template(root, name):
     return {"name": name, "kind": m.get("kind", "document"), "label": m.get("label", name), "description": m.get("description", ""), "instructions": ins, "starter": sorted(files)}
 
 
+def _trash(root, src, label):
+    """Never delete outright: move into <workspace>/.trash/<time>-<label>, so a mistake can be put back by hand."""
+    import time
+    t = os.path.join(root, ".trash")
+    os.makedirs(t, mode=0o700, exist_ok=True)
+    dst = os.path.join(t, time.strftime("%Y%m%d-%H%M%S") + "-" + label)
+    shutil.move(src, dst)
+    return os.path.relpath(dst, root)
+
+
+def delete_template(root, name):
+    """Remove a custom template (built-ins cannot be removed). Items already made from it are not touched."""
+    check_name(name)
+    if name in BUILTIN and not os.path.isdir(os.path.join(_dir(root), name)):
+        raise ValueError(f"'{name}' is built in and cannot be deleted")
+    d = os.path.join(_dir(root), name)
+    if not os.path.isdir(d):
+        raise ValueError(f"no template named '{name}'")
+    return _trash(root, d, "template-" + name)
+
+
+def delete_item(root, name):
+    """Remove one item (a deck, doc or other document) from the library."""
+    check_name(name)
+    d = os.path.join(root, "decks", name)
+    if not os.path.isdir(d) or not any(os.path.isfile(os.path.join(d, f)) for f in ("deck.json", "doc.json", "studio.json")):
+        raise ValueError(f"no item named '{name}'")
+    return _trash(root, d, "item-" + name)
+
+
 def add_template(root, name, kind, label, description, instructions, starter_files=None):
     """starter_files: {relative path: text}. Never overwrites an existing template."""
     check_name(name)

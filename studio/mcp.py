@@ -38,7 +38,7 @@ INSTRUCTIONS = (
 
 
 WRITE_TOOLS = {"update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
-               "create_doc", "set_doc_meta", "add_block", "update_block", "move_block", "delete_block", "build_doc"}
+               "create_doc", "set_doc_meta", "add_block", "update_block", "move_block", "delete_block", "build_doc", "delete_template", "delete_item"}
 
 
 # tool -> (action, what to write in the history). snap: keep a restorable copy of the deck.
@@ -328,6 +328,24 @@ class Server:
             except (ValueError, FileExistsError) as e:
                 raise ToolError(str(e))
             return {"ok": True, "prompt": f"new-{name}"}
+
+        @self.tool("delete_template", "Delete a custom template (for example to redo it, since add_template will not overwrite). Built-in templates cannot be deleted. Items already made from it stay. It is moved to the workspace .trash folder, not erased.",
+                   {"name": STR}, ["name"])
+        def delete_template(name):
+            try:
+                return {"ok": True, "moved_to": T.delete_template(s.ws, name)}
+            except ValueError as e:
+                raise ToolError(str(e))
+
+        @self.tool("delete_item", "Delete one deck, doc or other item from the library. Only when the user asked for it. confirm must repeat the item's name. It is moved to the workspace .trash folder with its history, not erased.",
+                   {"name": STR, "confirm": STR}, ["name", "confirm"])
+        def delete_item(name, confirm):
+            if confirm != name:
+                raise ToolError("confirm must repeat the item's name exactly, to be sure you mean it")
+            try:
+                return {"ok": True, "moved_to": T.delete_item(s.ws, name)}
+            except ValueError as e:
+                raise ToolError(str(e))
 
         @self.tool("create_from_template", "Make a new item from a template. A deck template builds a deck; another kind makes a folder the library lists, with its own sources.",
                    {"template": STR, "name": STR, "title": STR}, ["template", "name"])
