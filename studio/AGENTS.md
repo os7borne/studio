@@ -191,7 +191,7 @@ A doc is `doc.json` (`meta` + a flat list of `blocks`, each with an `id`) in its
 - Text blocks: `heading` (level 1-3), `paragraph`, `bullets`, `numbered`, `quote`, `note` (source line), `banner` (callout), `rule`, `pagebreak`. Every slide block also works: `table`, `chart` (needs a `source`), `diagram`, `cards`, `image`, `panels`.
 - Change with `read_doc`, then `add_block` (after an id), `update_block`, `move_block`, `delete_block`, `set_doc_meta` (title, subtitle, author, date). One block at a time; never rewrite a whole doc for a small change.
 - Finish with `check_doc` (or `studio check <folder>`): fix every error, replace every TODO, and tell the user what is still open.
-- People edit docs in the browser (Edit: type in place, move, duplicate, delete, add, or edit a block's settings) and every change lands in History, which can restore it. Comments on docs are not supported yet. Sheets are not supported yet.
+- People edit docs in the browser (Edit: type in place, move, duplicate, delete, add, or edit a block's settings) and every change lands in History, which can restore it. Reviewers comment on a block (the Comment button): `get_open_comments` returns them with a `blockId`; act on each, run `check_doc`, then `resolve_comment` with a one-line reply. Sheets are not supported yet.
 
 ## Do not
 

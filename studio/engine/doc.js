@@ -4,7 +4,7 @@ const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).queryS
 const PW=1240,PH=1754,PADT=110,PADB=110,GAP=18,FOOT=50,AVAIL=PH-PADT-PADB-FOOT;
 const base=location.pathname.replace(/[^\/]*$/,''),api=base+'apply-ops';
 const lib=(location.pathname.match(/^\/([^\/]+)\/[^\/]*$/)||[])[1];
-let EDIT=false,CAN=true;
+let EDIT=false,CAN=true,CANC=true,COMMENTING=false,COMMENTS=[],cmPop=null,cmHot=null;
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600);}
 const blockOf=id=>spec.blocks.find(b=>b.id===id);
@@ -56,6 +56,7 @@ function paginate(){
  const all=$$('.sheet',pages);
  all.forEach((s,i)=>{const f=document.createElement('div');f.className='foot';f.innerHTML='<span>'+(D.footer||'')+'</span><span>Page '+(i+1)+' of '+all.length+'</span>';s.appendChild(f);});
  fit();
+ if(typeof renderPins==='function'&&COMMENTS.length)renderPins();
  const n=$('#bar .pgs');if(n)n.textContent=all.length+(all.length===1?' page':' pages');
  const tall=BLKS.filter(b=>b.dataset.tall).length;if(tall&&EDIT)toast(tall+' block(s) are taller than a page and will be cut off');
 }
@@ -65,13 +66,15 @@ addEventListener('resize',fit);
 // ---- the bar
 const bar=$('#bar');
 const plain=s=>String(s).replace(/<[^>]+>/g,'');
-bar.innerHTML=(lib&&!/[?&]embed/.test(location.search)?'<a href="/" id="bk">&larr; Studio</a>':'')+'<span class="ttl">'+esc(plain(M.title))+'</span><span class="sp"></span><span class="pgs" style="opacity:.7"></span><button id="ed">Edit</button><button id="addst" style="display:none">+ Add at start</button><button id="pr">Print / PDF</button>';
+bar.innerHTML=(lib&&!/[?&]embed/.test(location.search)?'<a href="/" id="bk">&larr; Studio</a>':'')+'<span class="ttl">'+esc(plain(M.title))+'</span><span class="sp"></span><span class="pgs" style="opacity:.7"></span><button id="cm">Comment<span class="badge" style="display:none"></span></button><button id="ed">Edit</button><button id="addst" style="display:none">+ Add at start</button><button id="pr">Print / PDF</button>';
 $('#pr').onclick=()=>print();
 $('#ed').onclick=()=>setEdit(!EDIT);
+$('#cm').onclick=()=>setCommenting(!COMMENTING);
 $('#addst').onclick=e=>menu(e.target,null);
 
 function setEdit(on){
  if(on&&!CAN){toast('You can view this document but not edit it');return;}
+ if(on&&COMMENTING)setCommenting(false);
  EDIT=on;document.body.classList.toggle('editing',on);$('#ed').classList.toggle('on',on);$('#ed').textContent=on?'Done':'Edit';$('#addst').style.display=on?'':'none';
  $$('.blk',flow).concat($$('.blk',$('#pages'))).forEach(b=>wire(b,on));
  paginate();
@@ -130,12 +133,66 @@ document.addEventListener('click',e=>{
  else if(a==='json')jsonEditor(spec.blocks[i]);
 });
 
+
+// ---- comments: pinned to a block, saved to comments.json (same file and shape the deck uses; agents read them with get_open_comments)
+const TYPES=['Edit text','Add something','Delete something','Restructure','Other'];
+function pageOf(b){const sh=b.closest('.sheet');return sh?$$('.sheet',$('#pages')).indexOf(sh)+1:1;}
+function excerpt(b){const c=b.cloneNode(true);$$('.ctl,.cpin',c).forEach(x=>x.remove());return (c.textContent||'').trim().replace(/\s+/g,' ').slice(0,120);}
+function cmPersist(){return fetch(base+'comments.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(COMMENTS,null,1)}).then(r=>{if(!r.ok)throw new Error(r.status===403?'You can view this document but not comment on it':'Not saved ('+r.status+')');toast('Comment saved');}).catch(e=>toast(e.message));}
+function cmBlock(c){return c.blockId==='title'?title:$$('.blk',$('#pages')).concat($$('.blk',flow)).find(b=>b.dataset.bid===c.blockId)||null;}
+function renderPins(){
+ $$('.cpin').forEach(p=>p.remove());const cnt=new Map();let drift=false;
+ COMMENTS.forEach(c=>{let b=cmBlock(c);const orphan=!b;if(orphan){b=title;c.orphan=true;}else if(c.orphan){delete c.orphan;drift=true;}
+  const k=(cnt.get(b)||0);cnt.set(b,k+1);
+  const pg=pageOf(b);if(c.page!==pg&&!orphan){c.page=pg;drift=true;}
+  const p=document.createElement('div');p.className='cpin'+(c.status==='done'?' done':'');p.textContent=c.status==='done'?'✓':(k+1);
+  p.style.top=(15+k*34)+'px';p.title=(orphan?'(original block was removed) ':'')+(c.status==='done'&&c.reply?'Implemented: '+c.reply+' | ':'')+c.text;
+  p.addEventListener('click',e=>{e.stopPropagation();cmOpen(c,e.clientX,e.clientY);});b.appendChild(p);});
+ const n=COMMENTS.filter(c=>c.status!=='done').length,bd=$('#cm .badge');bd.textContent=n;bd.style.display=n?'':'none';
+ if(drift&&CANC&&COMMENTS.length)cmPersist();
+}
+function cmClose(){if(cmPop){cmPop.remove();cmPop=null;}}
+function cmOpen(c,cx,cy){
+ cmClose();const pop=document.createElement('div');pop.className='cmpop';
+ pop.style.cssText='left:'+Math.max(8,Math.min(cx+16,innerWidth-356))+'px;top:'+Math.max(8,Math.min(cy+16,innerHeight-330))+'px';
+ pop.innerHTML='<div class="hd">Comment <span>'+(c.orphan?'original block removed':'page '+(c.page||1))+(c.target&&c.target.kind?' &middot; '+esc(c.target.kind):'')+'</span></div>'
+  +'<select>'+TYPES.map(t=>'<option'+(t===c.type?' selected':'')+'>'+t+'</option>').join('')+'</select>'
+  +'<textarea rows="4" placeholder="What should change? Be as specific as you like."></textarea>'
+  +'<div class="bt"><button data-a="x">Cancel</button>'+(c.isNew?'':'<button class="dg" data-a="d">Delete</button><button data-a="m">'+(c.status==='done'?'Reopen':'Mark done')+'</button>')+'<button class="pri" data-a="s">Save</button></div>';
+ if(c.reply){const rp=document.createElement('div');rp.className='rp';const lb=document.createElement('b');lb.textContent=(c.status==='done'?'IMPLEMENTED':'REPLY')+(c.replyAt?' · '+c.replyAt:'');rp.appendChild(lb);rp.appendChild(document.createTextNode(c.reply));pop.querySelector('.hd').after(rp);}
+ const ta=pop.querySelector('textarea'),sel=pop.querySelector('select');ta.value=c.text;
+ pop.addEventListener('click',e=>{e.stopPropagation();const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
+  if(a==='s'){if(!ta.value.trim()){ta.focus();return;}c.text=ta.value.trim();c.type=sel.value;delete c.isNew;if(!COMMENTS.includes(c))COMMENTS.push(c);}
+  else if(a==='d'){COMMENTS=COMMENTS.filter(x=>x!==c);}
+  else if(a==='m'){c.status=c.status==='done'?'open':'done';}
+  if(a!=='x'){cmPersist();renderPins();}cmClose();});
+ document.body.appendChild(pop);cmPop=pop;ta.focus();
+}
+function setCommenting(v){
+ if(v&&!CANC){toast('You can view this document but not comment on it');return;}
+ if(v&&EDIT)setEdit(false);
+ COMMENTING=v;document.body.classList.toggle('commenting',v);$('#cm').classList.toggle('on',v);
+ if(!v){cmClose();if(cmHot){cmHot.classList.remove('cmhot');cmHot=null;}}
+ toast(v?'Click a block to comment on it. Esc to finish':'');
+}
+$('#pages').addEventListener('mouseover',e=>{if(!COMMENTING)return;const b=e.target.closest('.blk');if(cmHot&&cmHot!==b)cmHot.classList.remove('cmhot');cmHot=b;if(b)b.classList.add('cmhot');});
+$('#pages').addEventListener('click',e=>{
+ if(!COMMENTING||e.target.closest('.cpin'))return;const b=e.target.closest('.blk');if(!b)return;e.preventDefault();
+ const sel=String(getSelection()||'').trim().slice(0,200);const isT=b.dataset.type==='title',id=isT?'title':b.dataset.bid;
+ const kind=b.querySelector('.viz')?'chart or diagram':(isT?'title block':b.dataset.type);
+ const tg={kind:kind,text:excerpt(b)};if(sel)tg.selection=sel;
+ cmOpen({id:Date.now().toString(36),blockId:id,title:excerpt(b).slice(0,80),page:pageOf(b),type:['paragraph','heading','quote','note','banner','bullets','numbered'].includes(b.dataset.type)||isT?'Edit text':'Other',text:'',target:tg,status:'open',isNew:true},e.clientX,e.clientY);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&COMMENTING&&!cmPop)setCommenting(false);else if(e.key==='Escape'&&cmPop)cmClose();});
+fetch(base+'comments.json',{credentials:'same-origin'}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(j=>{COMMENTS=Array.isArray(j)?j:[];renderPins();});
+
 // ---- go
 (async()=>{
- try{const r=await fetch('/api/me'+(lib?'?deck='+encodeURIComponent(lib):''),{credentials:'same-origin'});if(r.ok){const j=await r.json();if(j&&j.role&&!['editor','admin'].includes(j.role))CAN=false;}}catch(e){}
+ try{const r=await fetch('/api/me'+(lib?'?deck='+encodeURIComponent(lib):''),{credentials:'same-origin'});if(r.ok){const j=await r.json();if(j&&j.role){CAN=['editor','admin'].includes(j.role);CANC=CAN||j.role==='commenter';}}}catch(e){}
  if(!CAN)$('#ed').style.display='none';
+ if(!CANC)$('#cm').style.display='none';
 })();
-const go=()=>{try{VIZ.renderAll();}catch(e){}paginate();const y=+sessionStorage.getItem('docY');if(y){sessionStorage.removeItem('docY');scrollTo(0,y);}};
+const go=()=>{try{VIZ.renderAll();}catch(e){}paginate();renderPins();const y=+sessionStorage.getItem('docY');if(y){sessionStorage.removeItem('docY');scrollTo(0,y);}};
 go();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(paginate);
 addEventListener('load',paginate);

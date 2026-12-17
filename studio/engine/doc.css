@@ -50,10 +50,15 @@ body.editing [contenteditable]:empty:before{content:attr(data-ph);color:#9aa7ba}
 .modal button{background:#2f6fed;color:#fff;border:none;border-radius:6px;padding:7px 16px;font:700 14px Calibri,Carlito,sans-serif;cursor:pointer}.modal button.x{background:#8a97ab}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1b2330;color:#fff;border-radius:8px;padding:9px 16px;font:700 14px Calibri,Carlito,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80}
 #toast.on{opacity:1}
+.blk .cpin{left:calc(100% + 45px);margin:0;transform:translateX(-50%)}
+.blk .cpin:hover{transform:translateX(-50%) scale(1.12)}
+body.commenting .blk{cursor:crosshair}
+.cmhot{cursor:pointer}
+#bar .badge{background:#2f6fed;color:#fff;border-radius:9px;font-size:11px;padding:0 6px;line-height:16px;margin-left:6px}
 @page{size:A4;margin:0}
 @media print{
  html,body{background:#fff;overflow:visible}
- #bar,#toast,.ctl,.menu,.modal,.dpb{display:none!important}
+ #bar,#toast,.ctl,.menu,.modal,.dpb,.cpin,.cmpop{display:none!important}
  #pages{zoom:.6403!important;padding:0;gap:0;display:block}
  .sheet{box-shadow:none;break-after:page;page-break-after:always;margin:0}
  .sheet:last-child{break-after:auto;page-break-after:auto}

@@ -66,4 +66,13 @@ for t in ("doc-blank", "report", "research-note"):
 check("all starter templates build", all(os.path.isfile(os.path.join(ws, "decks", "x-" + t, "doc.html")) for t in ("doc-blank", "report", "research-note")))
 check("templates are listed with kind doc", {"memo", "report", "research-note", "doc-blank"} <= {t["name"] for t in call("list_templates")[1] if t["kind"] == "doc"})
 check("table with a pagebreak and heading keeps pages", "data-pagebreak" in open(os.path.join(ws, "decks", "x-report", "doc.html")).read())
+cm = [{"id": "c1", "blockId": "banner", "page": 1, "type": "Edit text", "text": "Shorter please", "target": {"kind": "banner", "text": "TODO"}, "status": "open"}]
+json.dump(cm, open(os.path.join(folder, "comments.json"), "w"))
+err, out = call("get_open_comments", deck="memo1")
+check("get_open_comments works on a doc and shows blockId", not err and out[0]["blockId"] == "banner")
+err, out = call("check_doc", doc="memo1")
+check("check_doc reports open comments", any(f["rule"] == "open-comments" for f in out["findings"]))
+err, out = call("resolve_comment", deck="memo1", comment_id="c1", reply="Shortened")
+check("resolve_comment works on a doc", not err and json.load(open(os.path.join(folder, "comments.json")))[0]["status"] == "done")
+check("resolved comment disappears from the open list", call("get_open_comments", deck="memo1")[1] == [])
 print(f"all passed ({ok})")

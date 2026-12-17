@@ -246,6 +246,13 @@ def check(folder):
         findings.append({"block": "*", "severity": "info", "rule": "headings", "message": "no headings: long documents are easier to scan with some"})
     if not (spec["meta"].get("title") or "").strip() or "TODO" in spec["meta"].get("title", ""):
         findings.append({"block": "*", "severity": "warn", "rule": "title", "message": "the document has no real title"})
+    try:
+        cm = json.load(open(os.path.join(folder, "comments.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        cm = []
+    open_cm = [c for c in cm if c.get("status") != "done"]
+    if open_cm:
+        findings.append({"block": "*", "severity": "info", "rule": "open-comments", "message": f"{len(open_cm)} open comment(s) on: " + ", ".join(sorted({str(c.get('blockId')) for c in open_cm}))})
     c = {s: sum(1 for f in findings if f["severity"] == s) for s in ("error", "warn", "info")}
     return {"counts": c, "findings": findings}
 

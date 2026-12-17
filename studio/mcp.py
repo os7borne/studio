@@ -72,6 +72,12 @@ class Server:
             raise ToolError(f"no doc named '{name}'. list_docs shows the docs.")
         return d
 
+    def item_dir(self, name):
+        """A deck or a doc folder: both keep comments.json."""
+        if isinstance(name, str) and NAME.match(name) and os.path.isfile(os.path.join(self.decks, name, "doc.json")):
+            return os.path.join(self.decks, name)
+        return self.deck_dir(name)
+
     def deck_dir(self, name):
         if not isinstance(name, str) or not NAME.match(name):
             raise ToolError("a deck name is lower case letters, digits, - or _")
@@ -123,10 +129,10 @@ class Server:
                             "sources": sum(len(g["items"]) for g in (src or {}).get("groups", []))})
             return out
 
-        @self.tool("get_open_comments", "The review comments on a deck that are not done yet. Each has id, slideId, type, text (what the user wants) and target (what they clicked). Treat them as a to-do list.",
+        @self.tool("get_open_comments", "The review comments on a deck or a doc (pass its name as deck) that are not done yet. Each has id, slideId (decks) or blockId (docs), type, text (what the user wants) and target (what they clicked, with the text and any selection). Treat them as a to-do list.",
                    {"deck": STR}, ["deck"])
         def get_open_comments(deck):
-            d = s.deck_dir(deck)
+            d = s.item_dir(deck)
             return [c for c in s._load(os.path.join(d, "comments.json"), []) if c.get("status") != "done"]
 
         @self.tool("read_deck", "The whole deck.json (meta, cover, sections, slides).", {"deck": STR}, ["deck"])
@@ -182,10 +188,10 @@ class Server:
         def check_deck(deck, static_only=False):
             return s._findings(s.deck_dir(deck), "static" if static_only else "auto")
 
-        @self.tool("resolve_comment", "Mark a review comment done and record a one-line reply saying what changed. Do this only after making the change and running check_deck. Comments are never deleted.",
+        @self.tool("resolve_comment", "Mark a review comment done and record a one-line reply saying what changed. Works for decks and docs. Do this only after making the change and running check_deck (or check_doc). Comments are never deleted.",
                    {"deck": STR, "comment_id": STR, "reply": STR}, ["deck", "comment_id", "reply"])
         def resolve_comment(deck, comment_id, reply):
-            d = s.deck_dir(deck)
+            d = s.item_dir(deck)
             p = os.path.join(d, "comments.json")
             cm = s._load(p, [])
             for c in cm:
@@ -345,7 +351,7 @@ class Server:
                "arguments": [{"name": "brief", "description": "What the deck is for, in the user's words", "required": False}]},
               {"name": "new-template", "description": "Make a new template (memo, research note, any kind of document): the agent asks what it needs, then builds and tests it.",
                "arguments": [{"name": "brief", "description": "What the template is for", "required": False}]},
-              {"name": "work-comments", "description": "Work through a deck's open review comments.", "arguments": [{"name": "deck", "required": True}]}]
+              {"name": "work-comments", "description": "Work through the open review comments on a deck or a doc.", "arguments": [{"name": "deck", "required": True}]}]
         for t in T.list_templates(self.ws):
             if not t["builtin"]:
                 ps.append({"name": f"new-{t['name']}", "description": f"{t['label']}: {t['description']}".strip(": "),
@@ -366,7 +372,7 @@ class Server:
                     + (f"What it is for: {args['brief']}" if args.get("brief") else "I will tell you what it is for."))
         elif name == "work-comments":
             text = (f"Work through the open comments on the deck '{args.get('deck', '')}'. Call get_open_comments. If a comment is unclear or needs a fact you do not have, ask me. "
-                    "For each one: make the change with update_slide (or the slide tools), run check_deck, then resolve_comment with a one-line reply. Keep my other edits as they are.")
+                    "For each one: make the change with update_slide (or the slide tools) for a deck, or update_block / add_block / move_block / delete_block for a doc (a comment's blockId names the block), run check_deck or check_doc, then resolve_comment with a one-line reply. Keep my other edits as they are.")
         elif name.startswith("new-"):
             try:
                 t = T.get_template(self.ws, name[4:])

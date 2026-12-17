@@ -182,7 +182,7 @@ A deck template builds a deck. For another kind, give the starter an `index.html
 
 ## Docs (A4 documents)
 
-Besides decks, studio makes **docs**: A4 documents (memos, research notes, reports) made of blocks that flow across pages. Make one with `studio new-doc <name> --template memo|research-note|report|doc-blank`, or ask your agent ("create a memo"). Open it from the library, click **Edit** to type in place, move, duplicate, delete or add blocks, and **Print / PDF** for the A4 pages. Agents use the MCP tools `create_doc`, `read_doc`, `add_block`, `update_block`, `move_block`, `delete_block`, `check_doc`. Every change is recorded in History. Sheets and comments on docs are not built yet.
+Besides decks, studio makes **docs**: A4 documents (memos, research notes, reports) made of blocks that flow across pages. Make one with `studio new-doc <name> --template memo|research-note|report|doc-blank`, or ask your agent ("create a memo"). Open it from the library, click **Edit** to type in place, move, duplicate, delete or add blocks, and **Print / PDF** for the A4 pages. Agents use the MCP tools `create_doc`, `read_doc`, `add_block`, `update_block`, `move_block`, `delete_block`, `check_doc`. Every change is recorded in History. Reviewers click **Comment**, then a block, to pin a note; agents read and resolve them with `get_open_comments` and `resolve_comment`, exactly as for decks. Sheets are not built yet.
 
 ## Hosting online
 
