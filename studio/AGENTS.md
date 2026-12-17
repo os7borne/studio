@@ -215,6 +215,8 @@ A sheet is `sheets/<name>/sheet.json`: tabs, and cells addressed like `B3`. A ce
 - Comments on a sheet work like on decks and docs: `get_open_comments(deck=<sheet name>)`, change the cells, then `resolve_comment` with a one-line reply.
 - A sheet can be a template: `template_from_item` copies its structure and formatting; people then make new sheets from it.
 
+Venture templates: `sheet-cap-table` (shareholding pattern plus a new-round calculator) and `sheet-returns` (bear/base/bull exit scenarios to MOIC and IRR, plus a sensitivity table). Shaded cells are inputs and everything else is a formula, so change inputs only.
+
 ## Do not
 
 - Do not edit `deck.html`. It is rebuilt from `deck.json` every time.

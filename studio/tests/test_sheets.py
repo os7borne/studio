@@ -282,4 +282,18 @@ check("widths and freeze apply", t0_["cols"]["A"]["w"] == 150 and t0_["freeze"] 
 check("removing a tab sends back every view", len(sheet.apply_ops(d4, [{"op": "remove_tab", "name": "Big numbers"}])["views"]) == 1)
 check("the saved page has the grid and is rebuilt", "SHEETDATA" in open(os.path.join(d4, "sheet.html"), encoding="utf-8").read())
 
+
+# ---- venture layouts
+from studio import sheetlayouts as VL
+for lay, tabs in (("sheet-cap-table", ["Cap table", "New round"]), ("sheet-returns", ["Returns", "Sensitivity"])):
+    d5 = sheet.scaffold("lay-" + lay, "T", items, lay)
+    sp5 = sheet.load(d5)
+    check(f"{lay}: tabs, no errors, and empty inputs calculate without errors", [t["name"] for t in sp5["tabs"]] == tabs and sheet.check_spec(sp5)["errors"] == []
+          and not any(c.get("e") for t in sheet.view(sp5)["tabs"] for c in t["cells"].values()))
+dm = sheet.view(VL.demo())
+cv = {t["name"]: t["cells"] for t in dm["tabs"]}
+check("the demo cap table adds up", cv["Cap table"]["G12"]["t"] == "100.0%" and cv["Cap table"]["B14"]["t"].startswith("OK"))
+check("the demo round and returns flow through", cv["New round"]["B9"]["t"] == "20.0%" and cv["Returns"]["B19"]["t"].startswith("OK") and cv["Returns"]["C14"]["t"] == "3.85x"
+      and not any(c.get("e") for cells in cv.values() for c in cells.values()))
+
 print(f"all passed ({ok})")

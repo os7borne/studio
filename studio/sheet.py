@@ -408,6 +408,10 @@ def _blank(title):
 
 LAYOUTS = {"sheet-blank": _blank}
 
+from . import sheetlayouts as _L  # noqa: E402  (venture layouts; they use this module)
+LAYOUTS["sheet-cap-table"] = _L.cap_table
+LAYOUTS["sheet-returns"] = _L.returns
+
 
 def format_range(spec, tab, rng, fmt=None, style=None, clear_style=False):
     """Apply a number format and/or style to every cell in a range (including empty ones), keeping their values."""
