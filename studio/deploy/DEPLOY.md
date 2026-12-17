@@ -87,7 +87,8 @@ If an agent cannot send custom headers, use SSH instead: `ssh vps docker compose
 
 ```
 curl -i https://studio.yourdomain.com/                    # expect a redirect to the Access login, not the library
-curl -i https://studio.yourdomain.com/mcp -d '{}'          # expect 302/401/403
+curl -i https://studio.yourdomain.com/mcp -d '{}'          # expect 401 (with sign-in on it carries a WWW-Authenticate pointer) or 302/403
+curl -i https://studio.yourdomain.com/oauth/authorize      # expect a redirect to the Access login
 curl -i https://studio.yourdomain.com/health               # health may answer; it reveals nothing
 ```
 Then sign in in a browser (library and editor work), and run `list_decks` from the agent.
