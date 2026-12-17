@@ -159,6 +159,15 @@ Other agents take the same URL and the same three headers in their MCP settings 
 Check it worked by asking the agent to "list my decks". Keep the credentials in the agent's own settings, never in a repository. The admin can cut one agent off with `studio token revoke <agent-name>`.
 (`studio mcp --http` is a simpler HTTP server for a trusted network only. For the internet use `studio host`, below.)
 
+### How agents learn to use studio
+
+An agent gets its instructions from three places, so it works whichever way it connects:
+- **In the workspace:** `studio init` writes `AGENTS.md` (read by opencode, Codex and most agents) and `CLAUDE.md` plus a skill (Claude Code).
+- **Over MCP:** the server sends short instructions when the agent connects, and the full guide is the resource `studio://guide`. The prompts `new-deck`, `new-template`, `work-comments` and one `new-<name>` per template start a guided task.
+- **Rules every agent follows:** never invent facts, record every source, check before saying done, never overwrite edits or comments. They are the same text in all three places (`AGENTS.md` is the source).
+
+An agent that only has MCP and no workspace files (a remote agent) still gets the rules and the guide.
+
 Tools: `list_decks`, `get_open_comments`, `read_deck`, `read_slide`, `update_slide`, `add_slide`, `move_slide`, `delete_slide`, `build_deck`,
 `check_deck`, `resolve_comment`, `add_source`, `create_deck`, `list_templates`, `get_template`, `add_template`, `create_from_template`, `list_layouts`, `list_blocks`.
 Prompts: `new-deck`, `work-comments`, and `new-<template>` for every template you add. Resources: `studio://guide`, `studio://catalog`, `studio://template/<name>`.

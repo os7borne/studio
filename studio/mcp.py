@@ -25,11 +25,13 @@ NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 INSTRUCTIONS = (
-    "studio builds editable decks from a deck.json. Read the resource studio://guide before building anything: it holds the rules. "
+    "studio makes editable decks (and other documents) that people review and comment on, with every change recorded. Read the resource studio://guide before doing anything: it holds the rules. "
+    "To start, ask the user whether they want to create a template or a document (a deck, memo, research note, or something else); list_templates shows what exists, and the prompts new-deck, new-template and new-<name> guide each. "
     "The rules that matter most: never invent facts (every number, name, date and quote must come from the user's brief, files or answers; ask when something is missing); "
-    "do not enlarge text to fill space; never overwrite edits or comments (use resolve_comment to close one); "
-    "record every file, link and answer the user gives you with add_source, so the deck's Context panel lists everything it was built from; "
-    "run check_deck and fix every error before telling the user a deck is done."
+    "do not enlarge text to fill space; never overwrite edits or comments (use resolve_comment to close one, only after acting on it); "
+    "record every file, link and answer the user gives you with add_source, so the Context panel lists everything it was built from; "
+    "run check_deck and fix every error before telling the user a deck is done; "
+    "change one slide with update_slide, never rebuild a whole deck for a small change; never put credentials in any file."
 )
 
 
@@ -258,6 +260,8 @@ class Server:
     def prompts(self):
         ps = [{"name": "new-deck", "description": "Build a new deck from a brief: intake, outline for approval, build, check.",
                "arguments": [{"name": "brief", "description": "What the deck is for, in the user's words", "required": False}]},
+              {"name": "new-template", "description": "Make a new template (memo, research note, any kind of document): the agent asks what it needs, then builds and tests it.",
+               "arguments": [{"name": "brief", "description": "What the template is for", "required": False}]},
               {"name": "work-comments", "description": "Work through a deck's open review comments.", "arguments": [{"name": "deck", "required": True}]}]
         for t in T.list_templates(self.ws):
             if not t["builtin"]:
@@ -272,6 +276,11 @@ class Server:
                     "Do not write slides until I answer. Then show me an outline (section names and a one-sentence claim per slide) and wait for my yes. "
                     "Build with create_deck and update_slide, record every source I give you with add_source, run check_deck and fix every error. Do not invent any fact.\n\n"
                     + (f"My brief: {args['brief']}" if args.get("brief") else "I will give you the brief now."))
+        elif name == "new-template":
+            text = ("Make a new studio template with me. Read studio://guide, the section 'Other documents, and making a template'. Ask me, one step at a time and waiting for each answer: "
+                    "what kind of document it is and who reads it; its sections and what each must contain; what you must ask a user for before writing, and the tone. "
+                    "Then call add_template with specific instructions and starter files, make a test item with create_from_template, show me the result, and fix the template until I am happy. Do not invent anything about my work.\n\n"
+                    + (f"What it is for: {args['brief']}" if args.get("brief") else "I will tell you what it is for."))
         elif name == "work-comments":
             text = (f"Work through the open comments on the deck '{args.get('deck', '')}'. Call get_open_comments. If a comment is unclear or needs a fact you do not have, ask me. "
                     "For each one: make the change with update_slide (or the slide tools), run check_deck, then resolve_comment with a one-line reply. Keep my other edits as they are.")

@@ -159,6 +159,30 @@ page 22  network-depth
 ## Changing the order of slides
 Do not renumber or reorder by hand-editing page numbers. Reorder the `slides` list in `deck.json` (page numbers, contents and summary follow), or run `studio slides decks/<name> move ID --after ID`, `dup ID`, `delete ID`, `add --after ID --title "..."`. A slide takes the section of the slide it is placed next to; slides of one section must stay together. If the user sends a `deck-changes.json` (downloaded from a deck opened from disk), run `studio import decks/<name> deck-changes.json`, then handle any new comments. To share a copy with the user's edits shown and editing switched off: `studio export decks/<name> --view`.
 
+## Other documents, and making a template
+
+A deck is one kind of document. A memo, a research note or any other kind is made from a **template**. `list_templates` shows what exists; `create_from_template` makes an item from one; the library lists it under its kind with a Sources button.
+
+When the user asks for a **new template**, do not guess its shape. Ask, in this order, and wait for each answer:
+1. What kind of document is it, and who reads it?
+2. What sections does it have, and what must each one contain (and what must it never contain)?
+3. What must you ask the user for before writing (facts, files, numbers), and what is the tone?
+4. Does it need a page the library can open, or is the sources list and structure enough?
+
+Then call `add_template` with: `name` (lower case, `-` or `_`), `kind`, `label`, `description`, `instructions` and `starter_files`.
+- `instructions` is what a future agent will follow. Write it as steps: the intake questions, the sections in order with what each holds, the rules (never invent facts, record sources with `add_source`), and how to know it is done. Make it specific enough that two different agents would produce the same structure.
+- `starter_files` maps a path to its text. For a deck template, give a `deck.json`. For another kind, give whatever the item starts from, and an `index.html` if the library should open it.
+Then make one test item with `create_from_template`, show the user what it produced, and fix the template if it is wrong. The prompt `new-template` walks through this. Without MCP, the same thing is a folder `templates/<name>/` holding `template.json`, `instructions.md` and `starter/`.
+
+## On a hosted studio
+
+If studio is connected over MCP to a shared server, other people use it too.
+- Their comments are the instructions. Work only the comments `get_open_comments` returns, and close each with `resolve_comment` and a one-line reply after the change is made and checked. Do not resolve a comment you did not act on.
+- Every change you make is recorded in the deck's history as an agent change, with your token's name, and can be restored by an editor. So make changes that are small enough to understand, and say in the reply what you changed.
+- Do not delete slides, sections or decks unless asked. Do not replace a whole deck when one slide needs changing (`update_slide`, not a rebuild).
+- A read-only token cannot change anything. If a change is refused, say so; do not look for another way.
+- Never put credentials (tokens, Client IDs or Secrets) in a deck, a source note, a comment reply or any file.
+
 ## Do not
 
 - Do not edit `deck.html`. It is rebuilt from `deck.json` every time.
