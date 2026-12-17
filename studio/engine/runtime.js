@@ -249,7 +249,7 @@ loadComments();
 /* ---- presentation mode (clean, default) vs edit mode (all controls) ---- */
 let mode='present';
 const pb=document.createElement('div');pb.className='pbar';
-pb.innerHTML=BACK+'<button class="nv" data-p="prev" title="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="cur"></span><div class="trk" data-p="seek"><b></b></div><span class="tot"></span><button class="nv" data-p="next" title="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><i class="sp"></i><button class="tx" data-p="sec">Sections<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="nv" data-p="fs" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>';
+StudioPill.buildPresent(pb,{back:BACK,menuLabel:'Sections'});
 document.body.appendChild(pb);
 const pm=document.createElement('div');pm.className='pmenu';
 const PM=[['Cover',1,1,''],['Summary and contents',2,2,'']].concat(SECS.map((s,k)=>[s[0],s[1],s[2],k+1])).concat([['Annexure',slides.length,slides.length,'']]);

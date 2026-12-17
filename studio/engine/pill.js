@@ -25,7 +25,9 @@ window.StudioPill=(function(){
   pv:I('M15 5l-7 7 7 7'),
   nx:I('M9 5l7 7-7 7'),
   fs:I('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'),
-  x:I('M6 6l12 12M18 6L6 18')
+  x:I('M6 6l12 12M18 6L6 18'),
+  ey:I('M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z'),
+  up:I('M6 15l6-6 6 6')
  };
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  function item(x){
@@ -36,9 +38,19 @@ window.StudioPill=(function(){
  }
  function build(el,o){
   el.classList.add('edtb');
-  el.innerHTML=(o.back?'<a class="bk" id="bk" href="/" title="Back to the studio library">'+ICONS.back+'Studio</a><i class="sep"></i>':'')+o.items.map(item).join('');
+  el.innerHTML=(o.back?'<a class="bk" href="/" title="Back to the studio library">'+ICONS.back+'Studio</a><i class="sep"></i>':'')+o.items.map(item).join('');
+  return el;
+ }
+ /* The view bar every document opens with (the "present" bar): Studio, previous, 01, a track, 12, next, a menu, full screen.
+    o: {back, menuLabel, extras: [{p, icon, title}]}  extras are buttons specific to a kind of document (for a doc, Print). */
+ function buildPresent(el,o){
+  const b=(p,t,ic)=>'<button class="nv" data-p="'+p+'" title="'+esc(t)+'">'+ICONS[ic]+'</button>';
+  el.innerHTML=(o.back?'<a class="bk" href="/" title="Back to the studio library">'+ICONS.back+'Studio</a><i class="sep"></i>':'')
+   +b('prev','Previous','pv')+'<span class="cur"></span><div class="trk" data-p="seek"><b></b></div><span class="tot"></span>'+b('next','Next','nx')
+   +'<i class="sp"></i><button class="tx" data-p="sec">'+esc(o.menuLabel||'Sections')+ICONS.up+'</button>'+b('fs','Full screen (F)','fs')
+   +(o.extras||[]).map(x=>b(x.p,x.title,x.icon)).join('');
   return el;
  }
  function setLabel(btn,t){const n=Array.from(btn.childNodes).find(n=>n.nodeType===3&&n.nodeValue.trim());if(n)n.nodeValue=t;}
- return {ICONS:ICONS,build:build,setLabel:setLabel};
+ return {ICONS:ICONS,build:build,buildPresent:buildPresent,setLabel:setLabel};
 })();

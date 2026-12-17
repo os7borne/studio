@@ -214,9 +214,11 @@ Step by step, with Docker and systemd files: `deploy/DEPLOY.md`. Test it with `p
 
 `studio user add EMAIL --role viewer|commenter|editor|admin [--decks deck=role]` decides what each signed-in person may do. The library shows who created each deck and the last change (person or agent), and keeps a version history you can restore. See `deploy/DEPLOY.md`.
 
-### Docs: view and edit
+### Docs: the same bars as decks
 
-A doc opens in view mode: a clean page, with Edit, Comment and Print / PDF in the bar. Press **Edit** (or `E` / `M`) to edit: the bar then shows Add at start, a status line and Done, and each block gets its controls. `C` comments, `Esc` leaves a mode. **Read** (or `R`) opens full-screen reading: one page at a time fitted to the screen on a dark background, the bar fades until you move the pointer, and the arrow keys, space, Page Up/Down or a click on either side turn pages. `Esc` or Exit leaves it. The bar has a page flipper (`‹ 2 / 5 ›`, or the Left and Right arrow keys) that follows the scroll. A viewer sees no Edit; a commenter sees Comment only.
+A doc works like a deck. It opens in **view mode**, with the same bottom bar as a deck: Studio, previous, `01`, a progress track, `03`, next, a **Contents** menu (the title and every heading with its page), full screen, and Print (specific to docs). The Contents menu is the doc's version of a deck's Sections menu.
+
+Press **M** to switch to **edit mode**, which has the deck's edit bar: Studio, Add at start, Edit, Comment and **View** (back to view mode). Inside edit mode, **E** toggles text editing and **C** toggles commenting. Other keys match decks too: **F** full screen (for a doc: one page at a time, fitted to the screen on a dark background), the arrow keys turn pages, **Esc** leaves a mode. A viewer cannot enter edit mode; a commenter can comment but not edit.
 
 ### One bottom bar for every document type
 
