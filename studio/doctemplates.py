@@ -161,6 +161,37 @@ def add_template(root, name, kind, label, description, instructions, starter_fil
     return d
 
 
+SKIP_COPY = {".history", "comments.json", "sources.json", ".trash"}
+
+
+def template_from_item(root, items_root, item, name, label="", description="", instructions="", actor="agent", via="agent"):
+    """Make a template from an existing deck or doc: its structure, wording, styling and assets become the starter. Its comments,
+    sources and history are left behind. The original is not touched."""
+    check_name(name)
+    check_name(item)
+    src = os.path.join(items_root, item)
+    kind = "deck" if os.path.isfile(os.path.join(src, "deck.json")) else "doc" if os.path.isfile(os.path.join(src, "doc.json")) else None
+    if not kind:
+        raise ValueError(f"'{item}' is not a deck or a doc (sheets and other kinds cannot be turned into templates yet)")
+    d = _tdir(root, name)
+    if os.path.exists(d) or name in BUILTIN:
+        raise FileExistsError(f"a template named '{name}' already exists")
+    dst = os.path.join(d, "starter")
+    os.makedirs(d)
+    try:
+        def ignore(folder, names):
+            out = [n for n in names if n in SKIP_COPY or n.endswith(".html") and folder == src]
+            return out
+        shutil.copytree(src, dst, ignore=ignore)
+        json.dump({"name": name, "kind": kind, "label": label or name.replace("-", " ").title(), "description": description or f"Made from {item}"}, open(os.path.join(d, "template.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+        open(os.path.join(d, "instructions.md"), "w", encoding="utf-8").write(instructions or f"Start from the structure and styling of the original ({item}). Replace its content with the new subject: ask the user what the new one is about, and keep the layout and tone.")
+    except Exception:
+        shutil.rmtree(d, ignore_errors=True)
+        raise
+    Hist.record(d, actor, via, "created", f"Made from {kind} {item}")
+    return d
+
+
 def create(root, items_root, template, name, title=None):
     """Make a new item from a template inside items_root (the decks folder). Returns (folder, template dict)."""
     check_name(name)
@@ -179,6 +210,15 @@ def create(root, items_root, template, name, title=None):
         sd = os.path.join(_dir(root), template, "starter")
         if os.path.isdir(sd):
             shutil.copytree(sd, folder, dirs_exist_ok=True)
+        for jf in ("doc.json", "deck.json"):
+            jp = os.path.join(folder, jf)
+            if title and os.path.exists(jp):
+                try:
+                    spec = json.load(open(jp, encoding="utf-8"))
+                    spec.setdefault("meta", {})["title"] = title
+                    json.dump(spec, open(jp, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+                except (OSError, ValueError):
+                    pass
         if t["kind"] == "doc" and os.path.exists(os.path.join(folder, "doc.json")):
             _docs.build(folder)
         elif t["kind"] == "deck" and os.path.exists(os.path.join(folder, "deck.json")):

@@ -7,7 +7,7 @@ The server speaks plain JSON-RPC 2.0 and needs no packages. Over HTTP a bearer t
 only on 127.0.0.1 and no token is set. The token comes from --token or the STUDIO_MCP_TOKEN environment variable.
 
 Tools: list_decks, get_open_comments, read_deck, read_slide, update_slide, add_slide, move_slide, delete_slide, build_deck,
-check_deck, resolve_comment, add_source, create_deck, list_templates, update_template, reset_template, get_template, add_template, delete_template, create_from_template,
+check_deck, resolve_comment, add_source, create_deck, list_templates, template_from_item, update_template, reset_template, get_template, add_template, delete_template, create_from_template,
 delete_item, list_layouts, list_blocks; for A4 docs: list_docs, read_doc, create_doc, set_doc_meta, add_block, update_block, move_block,
 delete_block, build_doc, check_doc.
 Prompts: new-deck, work-comments, and one new-<name> per template. Resources: studio://guide, studio://catalog, studio://template/<name>.
@@ -35,12 +35,12 @@ INSTRUCTIONS = (
     "run check_deck and fix every error before telling the user a deck is done; "
     "a doc is built from blocks: create_doc (templates doc-blank, memo, research-note, report), read_doc, then add_block / update_block / move_block / delete_block, and check_doc until no TODO is left; "
     "you act as the person who signed you in, with their role: if a change is refused you are read-only, say so and do not look for another way; "
-    "to change a template (built-ins too) use update_template, and read its open comments with get_open_comments(template=name) and close each with resolve_comment(template=name) after making the change; delete things only when the user asks: delete_template and delete_item move them to .trash; "
+    "to turn an existing deck or doc into a template use template_from_item, to change a template (built-ins too) use update_template, and read its open comments with get_open_comments(template=name) and close each with resolve_comment(template=name) after making the change; delete things only when the user asks: delete_template and delete_item move them to .trash; "
     "change one slide with update_slide, never rebuild a whole deck for a small change; never put credentials in any file."
 )
 
 
-WRITE_TOOLS = {"update_template", "reset_template", "update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
+WRITE_TOOLS = {"template_from_item", "update_template", "reset_template", "update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
                "create_doc", "set_doc_meta", "add_block", "update_block", "move_block", "delete_block", "build_doc", "delete_template", "delete_item"}
 
 
@@ -349,6 +349,16 @@ class Server:
             except (ValueError, FileExistsError) as e:
                 raise ToolError(str(e))
             return {"ok": True, "prompt": f"new-{name}"}
+
+        @self.tool("template_from_item", "Make a template from an existing deck or doc the user points at: its structure, wording, styling and assets become the starter, and its comments, sources and history are left behind. The original is not changed. Give the template a name, a label and a description, and instructions saying what to ask for and what to keep or replace when someone uses it. Works for decks and docs only (not sheets).",
+                   {"item": STR, "name": STR, "label": STR, "description": STR, "instructions": STR}, ["item", "name"])
+        def template_from_item(item, name, label="", description="", instructions=""):
+            who = getattr(s._tl, "ident", None)
+            try:
+                T.template_from_item(s.ws, s.decks, item, name, label, description, instructions, *(((who.actor, who.kind)) if who is not None else ("agent (local)", "agent")))
+            except (ValueError, FileExistsError) as e:
+                raise ToolError(str(e))
+            return {"ok": True, "template": name}
 
         @self.tool("update_template", "Change a template: its label, description, instructions (what an agent must ask and follow when filling it in) and starter files. Works on built-in templates too: the first change copies the built-in into the workspace and the original is kept as the first version. Only what you pass changes. starter_files maps a relative path to its full text (adds or replaces); remove_files lists starter files to delete. Every change is recorded in the template's history.",
                    {"name": STR, "label": STR, "description": STR, "instructions": STR, "starter_files": {"type": "object", "additionalProperties": STR},

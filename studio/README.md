@@ -226,6 +226,10 @@ The library shows your work as **icons** (tiles with a thumbnail) or as a **list
 
 Under **People** (admins) the **Connected agents** list shows every agent with access: those that signed in with a browser and those given a pasted token, with when each was last used and a Disconnect or Revoke button.
 
+### Make a template from something you already made
+
+Give your agent a deck or doc and say "make a template from this". The agent calls `template_from_item`: the structure, wording, styling and assets become the starter, while comments, sources and history stay behind, and the original is untouched. Decks and docs only; sheets are not supported yet.
+
 ### Logo and favicon
 
 The studio mark (a serif s on a blueprint grid) is `studio/engine/logo.svg` and is the favicon of the library, every deck and every doc.
