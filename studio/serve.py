@@ -195,7 +195,7 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             if library and path == "/api/connections":
                 if not self._allow(None, 4, "connections"):
                     return
-                return self._json({"connections": guard.oauth.connections() if guard and guard.oauth else []})
+                return self._json({"connections": guard.oauth.connections() if guard and guard.oauth else [], "tokens": guard.token_listing() if guard else []})
             if library and path.startswith("/api/history/") and len(segs) == 3 and not segs[2].startswith("."):
                 if not self._allow(segs[2], 1, "history"):
                     return
@@ -366,12 +366,16 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             if not self._allow(None, 4, "connections"):
                 return
             try:
-                gid = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0)))).get("revoke")
-                guard.oauth.revoke(gid)
-                guard.audit(self.ident, "oauth-revoke", str(gid))
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                if body.get("revoke_token"):
+                    guard.revoke_token(body["revoke_token"])
+                    guard.audit(self.ident, "token-revoke", str(body["revoke_token"]))
+                else:
+                    guard.oauth.revoke(body.get("revoke"))
+                    guard.audit(self.ident, "oauth-revoke", str(body.get("revoke")))
             except (ValueError, KeyError, AttributeError) as e:
                 return self._json({"error": str(e).strip("'")}, 400)
-            self._json({"connections": guard.oauth.connections()})
+            self._json({"connections": guard.oauth.connections() if guard.oauth else [], "tokens": guard.token_listing()})
 
         def _new(self):
             """Create a deck, doc or other item from a template. Needs the editor role."""

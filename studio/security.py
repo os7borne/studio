@@ -134,6 +134,31 @@ class Guard:
         with open(self._tokens_path(), "w") as f:
             json.dump(keep, f, indent=1)
 
+    def touch_token(self, name):
+        """Note that a pasted token was used (at most once every 5 minutes), so People can show which agents are really connected."""
+        try:
+            rows = self.tokens()
+            now = time.time()
+            for t in rows:
+                if t["name"] == name:
+                    if now - t.get("last_used", 0) < 300:
+                        return
+                    t["last_used"] = now
+                    break
+            else:
+                return
+            p = self._tokens_path()
+            fd = os.open(p + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w") as f:
+                json.dump(rows, f, indent=1)
+            os.replace(p + ".tmp", p)
+            keep_owner(p)
+        except OSError:
+            pass
+
+    def token_listing(self):
+        return [{"name": t["name"], "scope": t["scope"], "created": t.get("created", ""), "last_used": t.get("last_used")} for t in self.tokens()]
+
     def _match_token(self, presented):
         h = hashlib.sha256(presented.encode()).hexdigest()
         found = None
@@ -235,6 +260,7 @@ class Guard:
                 return None, (401, "a valid bearer token is required for MCP")
             ident = Identity(tok["name"], tok["scope"], "token")
             ident.service = who  # the Cloudflare client behind it: for the audit log, not shown to people
+            self.touch_token(tok["name"])
             return ident, None
         if cf and cf.get("email"):
             u = self.users.get(cf["email"])

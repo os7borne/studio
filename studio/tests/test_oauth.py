@@ -247,8 +247,15 @@ try:
     tok = run("token", "add", "legacy", "--scope", "write", "--workspace", ws).stdout.split()
     TW = next(x for x in tok if x.startswith("stu_"))
     SV = {"Cf-Access-Jwt-Assertion": jwt({"email": None, "common_name": "svc"})}
+    rpc_legacy = lambda tok: (lambda r: (r[0], r[1]))(req("/mcp", "POST", b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}', {**J_, **SV, "Authorization": "Bearer " + tok}))
     s, b, _ = req("/mcp", "POST", b'{"jsonrpc":"2.0","id":1,"method":"tools/list"}', {**J_, **SV, "Authorization": "Bearer " + TW})
     ok("pasted studio token + Cloudflare service token still works", s == 200)
+    s, b, _ = req("/api/connections", headers=P("admin@example.com"))
+    tk = {t["name"]: t for t in json.loads(b)["tokens"]}
+    ok("pasted tokens are listed with when they were last used", s == 200 and "legacy" in tk and tk["legacy"]["scope"] == "write" and tk["legacy"]["last_used"] and "sha256" not in json.dumps(tk))
+    ok("an editor cannot revoke a token from the panel", req("/api/connections", "POST", json.dumps({"revoke_token": "legacy"}).encode(), {**P("ed@example.com"), **J_})[0] == 403)
+    ok("an admin can revoke a pasted token from the panel", req("/api/connections", "POST", json.dumps({"revoke_token": "legacy"}).encode(), {**P("admin@example.com"), **J_})[0] == 200
+       and rpc_legacy(TW)[0] == 401)
     ok("the web UI still needs the Access login", req("/")[0] == 401 and req("/", headers={"Authorization": "Bearer " + TW})[0] == 401)
 finally:
     srv.terminate()

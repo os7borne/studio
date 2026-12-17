@@ -220,6 +220,12 @@ A doc works like a deck. It opens in **view mode**, with the same bottom bar as 
 
 Press **M** to switch to **edit mode**, which has the deck's edit bar: Studio, Add at start, Edit, Comment and **View** (back to view mode). Inside edit mode, **E** toggles text editing and **C** toggles commenting. Other keys match decks too: **F** full screen (for a doc: one page at a time, fitted to the screen on a dark background), the arrow keys turn pages, **Esc** leaves a mode. A viewer cannot enter edit mode; a commenter can comment but not edit.
 
+### The library: icon view and list view
+
+The library shows your work as **icons** (tiles with a thumbnail) or as a **list** (a compact table with type, when it changed, who changed it last, and links to Sources and History). The toggle at the right of the search bar remembers your choice. Click a thumbnail or title to open an item.
+
+Under **People** (admins) the **Connected agents** list shows every agent with access: those that signed in with a browser and those given a pasted token, with when each was last used and a Disconnect or Revoke button.
+
 ### One bottom bar for every document type
 
 Decks, docs and any future kind use the same dark pill at the bottom of the page. It is built by one shared file, `engine/pill.js` (`StudioPill.build`, `StudioPill.setLabel`, one icon set), and styled by the `.edtb` rules in `engine/style.css`. A new kind of document should call `StudioPill.build` and add its own buttons, not draw a bar of its own.
