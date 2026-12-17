@@ -3,13 +3,15 @@
 :root{--navy:#073763;--blue:#0049C7;--ink:#0F2038;--grey:#5B6B80;--line:#DCE2EA;--bg:#F5F7FA;--serif:"Newsreader","DM Serif Text",Georgia,serif;--sans:"Hanken Grotesk",Calibri,Carlito,system-ui,Arial,sans-serif}
 *{box-sizing:border-box}body{margin:0;font-family:var(--sans);background:var(--bg);color:var(--ink)}
 button{font-family:inherit}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 40px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 40px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .brand{display:flex;align-items:baseline;gap:12px}.brand b{font-family:var(--serif);font-size:26px;font-weight:600;color:var(--navy);letter-spacing:-.01em}.brand span{font-size:14px;color:var(--grey)}
 .layout{display:flex;flex-wrap:wrap;align-items:stretch;min-height:calc(100vh - 80px)}
 main{flex:999 1 560px;min-width:0;padding:40px 40px 56px;display:flex;flex-direction:column;gap:28px}
 h1{margin:0;font-family:var(--serif);font-weight:600;font-size:32px;line-height:1.15;letter-spacing:-.015em;max-width:720px;text-wrap:balance}
 .lede{margin:8px 0 0;font-size:17px;line-height:1.5;color:var(--grey);max-width:720px}
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.bar{position:sticky;top:var(--toph,72px);z-index:20;background:var(--bg,#F5F7FA);padding:12px 0;display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+.list.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}.list.tpls .lede{grid-column:1/-1}
+.list.tpls .tcard{text-align:left;justify-content:flex-start;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:20px;flex-wrap:nowrap}.tcard h2{margin:0;font-family:var(--serif);font-weight:600;font-size:22px;text-align:left}.tcard h2 a{color:var(--ink);text-decoration:none}.tcard h2 a:hover{text-decoration:underline}.tcard .facts{justify-content:flex-start}.tcard .desc{font-size:15px;line-height:1.45;color:var(--grey);flex:1}.tcard .tbtns{display:flex;gap:8px;margin-top:6px}.tcard .tbtns .btn{height:38px;padding:0 16px;font-size:14px;flex:none}
 #q{flex:1 1 320px;max-width:520px;height:48px;padding:0 16px;border:1px solid #C5CED9;border-radius:10px;background:#fff;font:inherit;font-size:16px;color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{height:40px;padding:0 16px;border-radius:20px;border:1px solid #C5CED9;background:#fff;color:var(--ink);font-size:14px;font-weight:600;cursor:pointer}
@@ -129,13 +131,16 @@ function tplView(q){const T=((DATA&&DATA.templates)||[]).filter(t=>!q||(t.label+
  const kl=t=>t.reference?'Slide designs':t.kind==='deck'?'Deck':t.kind==='doc'?'Doc (A4)':t.kind.replace(/[-_]/g,' ');
  const canView=!EMBED&&!!(DATA&&DATA.templates);
  $('#list').className='list';
- $('#list').innerHTML='<p class="lede" style="margin:0 0 4px">Starting points for new work. View one to read it, edit it or leave comments for your agent. Or ask your agent: &ldquo;make a new template for &hellip;&rdquo;. The gallery is a reference of slide designs your agent builds slides from.</p>'+(T.length?T.map(t=>'<div class="row"><div class="mid"><h2>'+(t.reference||!canView?esc(t.label):'<a href="#" data-viewtpl="'+esc(t.name)+'">'+esc(t.label)+'</a>')+'</h2><div class="facts"><span>'+esc(t.description||'No description')+'</span></div><div class="facts"><span class="pill">'+esc(kl(t))+'</span><span class="pill">'+(t.reference?'Reference':t.builtin?(t.edited?'Built in, edited':'Built in'):'Custom')+'</span>'+(t.open_comments?'<span class="pill warn">'+t.open_comments+' open comment'+(t.open_comments>1?'s':'')+'</span>':'')+'</div></div>'
-  +(t.reference?(t.open?'<div class="acts"><a class="btn pri" href="'+esc(t.open)+'">Open</a></div>':''):'<div class="acts">'+(canNew()?'<button class="btn pri" data-usetpl="'+esc(t.name)+'">Use this</button>':'')+(canView?'<button class="btn sec" data-viewtpl="'+esc(t.name)+'">View</button>':'')+'</div>')+'</div>').join(''):'<div class="empty"><b>No templates match</b></div>');
+ $('#list').className='list tpls';
+ $('#list').innerHTML='<p class="lede" style="margin:0 0 4px">Starting points for new work. View one to read it, edit it or leave comments for your agent. Or ask your agent: &ldquo;make a new template for &hellip;&rdquo;. The gallery is a reference of slide designs your agent builds slides from.</p>'+(T.length?T.map(t=>'<div class="row tcard"><div class="facts"><span class="pill">'+esc(kl(t))+'</span><span class="pill">'+(t.reference?'Reference':t.builtin?(t.edited?'Built in, edited':'Built in'):'Custom')+'</span>'+(t.open_comments?'<span class="pill warn">'+t.open_comments+' open comment'+(t.open_comments>1?'s':'')+'</span>':'')+'</div><h2>'+(t.reference||!canView?esc(t.label):'<a href="#" data-viewtpl="'+esc(t.name)+'">'+esc(t.label)+'</a>')+'</h2><div class="desc">'+esc(t.description||'No description')+'</div>'
+  +(t.reference?(t.open?'<div class="tbtns"><a class="btn pri" href="'+esc(t.open)+'">Open</a></div>':''):'<div class="tbtns">'+(canNew()?'<button class="btn pri" data-usetpl="'+esc(t.name)+'">Use this</button>':'')+(canView?'<button class="btn sec" data-viewtpl="'+esc(t.name)+'">View</button>':'')+'</div>')+'</div>').join(''):'<div class="empty"><b>No templates match</b></div>');
  if(!(MODE==='tpl'&&OPEN==='__tpl'))$('#drawer').hidden=true;else drawer();}
 const VT={icons:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg>',list:'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'};
 function vt(){$('#vt').style.display=KIND==='__templates'?'none':'';$('#vt').innerHTML=[['icons','Icon view'],['list','List view']].map(([k,t])=>'<button data-view="'+k+'" class="'+(VIEW===k?'on':'')+'" title="'+t+'" aria-label="'+t+'" aria-pressed="'+(VIEW===k)+'">'+VT[k]+'</button>').join('');}
 function shortWho(a){return String(a||'').replace(/\s*\([^)]*\)\s*$/,'')||a;}
-function render(){const q=$('#q').value.trim();vt();if(KIND==='__templates'){tplView(q);return;}const items=DATA.items.filter(i=>KIND==='all'||i.kind===KIND);
+function fixTop(){const t=document.querySelector('.top');if(t)document.documentElement.style.setProperty('--toph',t.offsetHeight+'px');}
+addEventListener('resize',fixTop);
+function render(){fixTop();const q=$('#q').value.trim();vt();if(KIND==='__templates'){tplView(q);return;}const items=DATA.items.filter(i=>KIND==='all'||i.kind===KIND);
  const res=items.map(i=>({i,m:match(i,q)})).filter(x=>x.m).sort((a,b)=>b.m.score-a.m.score||b.i.modified-a.i.modified);
  const grid=VIEW==='icons',L=$('#list');L.className='list '+(grid?'grid':'rows');
  const cell=({i,m})=>{const s=i.stats||{},href=i.open?esc(i.open):'#',n=srcN(i),sel=OPEN===i.id,isd=(i.kind==='deck'||i.kind==='doc');
