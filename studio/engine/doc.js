@@ -66,9 +66,9 @@ addEventListener('resize',fit);
 // ---- the bar
 const bar=$('#bar');
 const plain=s=>String(s).replace(/<[^>]+>/g,'');
-StudioPill.build(bar,{back:lib&&!/[?&]embed/.test(location.search),items:['<span class="pgs"></span>',
- {id:'addst',label:'Add at start',icon:'ad',hidden:1,title:'Add a block at the start'},{id:'ed',label:'Edit',icon:'ed',title:'Edit text, move and delete blocks'},
- {id:'cm',label:'Comment',icon:'cm',title:'Comment on a block'},{id:'pr',label:'Print / PDF',icon:'pr',title:'Print or save as PDF'}]});
+StudioPill.build(bar,{back:lib&&!/[?&]embed/.test(location.search),items:['<span class="pgs"></span><span id="edst"></span>',
+ {id:'addst',label:'Add at start',icon:'ad',hidden:1,title:'Add a block at the start'},{id:'ed',label:'Edit',icon:'ed',title:'Edit text, move and delete blocks (E)'},
+ {id:'cm',label:'Comment',icon:'cm',title:'Comment on a block (C)'},{id:'pr',label:'Print / PDF',icon:'pr',title:'Print or save as PDF'}]});
 $('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 $('#pr').onclick=()=>print();
 $('#ed').onclick=()=>setEdit(!EDIT);
@@ -78,7 +78,7 @@ $('#addst').onclick=e=>menu(e.currentTarget,null);
 function setEdit(on){
  if(on&&!CAN){toast('You can view this document but not edit it');return;}
  if(on&&COMMENTING)setCommenting(false);
- EDIT=on;document.body.classList.toggle('editing',on);$('#ed').classList.toggle('on',on);StudioPill.setLabel($('#ed'),on?'Done':'Edit');$('#addst').style.display=on?'':'none';
+ EDIT=on;document.body.classList.toggle('editing',on);$('#ed').classList.toggle('on',on);StudioPill.setLabel($('#ed'),on?'Done':'Edit');$('#addst').style.display=on?'':'none';$('#pr').style.display=on?'none':'';$('#edst').textContent=on?'Editing. Changes save as you go':'';
  $$('.blk',flow).concat($$('.blk',$('#pages'))).forEach(b=>wire(b,on));
  paginate();
 }
@@ -185,6 +185,14 @@ $('#pages').addEventListener('click',e=>{
  const kind=b.querySelector('.viz')?'chart or diagram':(isT?'title block':b.dataset.type);
  const tg={kind:kind,text:excerpt(b)};if(sel)tg.selection=sel;
  cmOpen({id:Date.now().toString(36),blockId:id,title:excerpt(b).slice(0,80),page:pageOf(b),type:['paragraph','heading','quote','note','banner','bullets','numbered'].includes(b.dataset.type)||isT?'Edit text':'Other',text:'',target:tg,status:'open',isNew:true},e.clientX,e.clientY);
+});
+document.addEventListener('keydown',e=>{ // keys, as on a deck: E or M edit, C comment, Esc leaves a mode
+ const t=e.target,typing=t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+ if(typing||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('.modal'))return;
+ const k=e.key.toLowerCase();
+ if((k==='e'||k==='m')&&CAN){setEdit(!EDIT);e.preventDefault();}
+ else if(k==='c'&&CANC&&!cmPop){setCommenting(!COMMENTING);e.preventDefault();}
+ else if(e.key==='Escape'&&EDIT&&!document.querySelector('.menu'))setEdit(false);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&COMMENTING&&!cmPop)setCommenting(false);else if(e.key==='Escape'&&cmPop)cmClose();});
 fetch(base+'comments.json',{credentials:'same-origin'}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(j=>{COMMENTS=Array.isArray(j)?j:[];renderPins();});
