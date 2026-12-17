@@ -215,7 +215,7 @@ def render_html(spec, folder, errors=None):
         _share_tags({"title": meta["title"], "description": meta.get("description") or meta.get("subtitle") or "A document"}, 0).replace("0 slides", "document"),
         f'<link rel="preconnect" href="https://fonts.googleapis.com"><link href="{theme["fonts_href"]}" rel="stylesheet">',
         f"<style>{css}</style></head><body class='doc'>",
-        '<div id="bar"></div><div id="flow">' + "".join(parts) + '</div><div id="pages"></div><div id="toast"></div>',
+        '<div id="bar" class="edtb"></div><div id="flow">' + "".join(parts) + '</div><div id="pages"></div><div id="toast"></div>',
         f"<script>const DOCDATA={data};{js}</script></body></html>"])
 
 

@@ -66,16 +66,17 @@ addEventListener('resize',fit);
 // ---- the bar
 const bar=$('#bar');
 const plain=s=>String(s).replace(/<[^>]+>/g,'');
-bar.innerHTML=(lib&&!/[?&]embed/.test(location.search)?'<a href="/" id="bk">&larr; Studio</a>':'')+'<span class="ttl">'+esc(plain(M.title))+'</span><span class="sp"></span><span class="pgs" style="opacity:.7"></span><button id="cm">Comment<span class="badge" style="display:none"></span></button><button id="ed">Edit</button><button id="addst" style="display:none">+ Add at start</button><button id="pr">Print / PDF</button>';
+const IC={ed:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',cm:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',pr:'<svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5v-7h14v7h-2M7 14h10v6H7z"/></svg>',ad:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>'};
+bar.innerHTML=(lib&&!/[?&]embed/.test(location.search)?'<a class="bk" href="/" id="bk" title="Back to the studio library"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Studio</a><i class="sep"></i>':'')+'<span class="pgs"></span><button id="addst" style="display:none" title="Add a block at the start">'+IC.ad+'Add at start</button><button id="ed" title="Edit text, move and delete blocks">'+IC.ed+'<span class="lb">Edit</span></button><button id="cm" title="Comment on a block">'+IC.cm+'<span class="lb">Comment</span><span class="badge" style="display:none"></span></button><button id="pr" title="Print or save as PDF">'+IC.pr+'Print / PDF</button>';
 $('#pr').onclick=()=>print();
 $('#ed').onclick=()=>setEdit(!EDIT);
 $('#cm').onclick=()=>setCommenting(!COMMENTING);
-$('#addst').onclick=e=>menu(e.target,null);
+$('#addst').onclick=e=>menu(e.currentTarget,null);
 
 function setEdit(on){
  if(on&&!CAN){toast('You can view this document but not edit it');return;}
  if(on&&COMMENTING)setCommenting(false);
- EDIT=on;document.body.classList.toggle('editing',on);$('#ed').classList.toggle('on',on);$('#ed').textContent=on?'Done':'Edit';$('#addst').style.display=on?'':'none';
+ EDIT=on;document.body.classList.toggle('editing',on);$('#ed').classList.toggle('on',on);$('#ed .lb').textContent=on?'Done':'Edit';$('#addst').style.display=on?'':'none';
  $$('.blk',flow).concat($$('.blk',$('#pages'))).forEach(b=>wire(b,on));
  paginate();
 }
@@ -96,7 +97,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('focusout',async e=>{
  const el=e.target;if(!EDIT||!el.isContentEditable)return;
  const clean=h=>h.replace(/<br\s*\/?>\s*$/i,'').replace(/&nbsp;/g,' ').trim();
- if(el.dataset.m){const k=el.dataset.m,v=clean(el.innerHTML);if(v===(M[k]||''))return;if(await send([{op:'meta',meta:{[k]:v}}])){M[k]=v;if(k==='title')$('#bar .ttl').textContent=plain(v);toast('Saved');}return;}
+ if(el.dataset.m){const k=el.dataset.m,v=clean(el.innerHTML);if(v===(M[k]||''))return;if(await send([{op:'meta',meta:{[k]:v}}])){M[k]=v;toast('Saved');}return;}
  const b=el.closest('.blk');if(!b||!b.dataset.bid)return;const cur=blockOf(b.dataset.bid);if(!cur)return;
  let nb=JSON.parse(JSON.stringify(cur));
  if(D.lists.includes(cur.type)){nb.items=$$('li',b).map(li=>clean(li.innerHTML)).filter(Boolean);if(JSON.stringify(nb.items)===JSON.stringify(cur.items))return;if(!nb.items.length){toast('A list needs at least one item. Use × to delete it.');return;}}
@@ -111,9 +112,9 @@ function menu(anchor,after){
  closeMenu();const m=document.createElement('div');m.className='menu';
  Object.keys(D.starters).forEach(k=>{const bt=document.createElement('button');bt.textContent=k==='callout'?'Callout':k[0].toUpperCase()+k.slice(1);bt.onclick=()=>{closeMenu();send([{op:'add',after:after,block:D.starters[k]}],true);};m.appendChild(bt);});
  const r=anchor.getBoundingClientRect();document.body.appendChild(m);
- m.style.left=Math.max(8,Math.min(innerWidth-300,r.left))+'px';m.style.top=Math.min(innerHeight-260,r.bottom+6)+'px';
+ m.style.left=Math.max(8,Math.min(innerWidth-300,r.left))+'px';m.style.top=(r.top>innerHeight/2?Math.max(8,r.top-m.offsetHeight-8):Math.min(innerHeight-260,r.bottom+6))+'px';
 }
-document.addEventListener('click',e=>{if(!e.target.closest('.menu')&&!e.target.closest('[data-a=add]')&&e.target.id!=='addst')closeMenu();});
+document.addEventListener('click',e=>{if(!e.target.closest('.menu')&&!e.target.closest('[data-a=add]')&&!e.target.closest('#addst'))closeMenu();});
 function jsonEditor(b){
  const {id,...rest}=b;const ov=document.createElement('div');ov.className='modal';
  ov.innerHTML='<div><span>Edit this block ('+esc(b.type)+'). Change the settings, then Save.</span><textarea spellcheck="false"></textarea><span class="er" style="color:#c0392b"></span><span class="row"><button class="x">Cancel</button><button class="ok">Save</button></span></div>';

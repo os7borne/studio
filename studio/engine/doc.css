@@ -2,12 +2,6 @@
 /* ---- docs: A4 pages (1240 x 1754 px = 794 x 1123 px at 96 dpi once printed at .6403) ---- */
 html,body{height:auto;overflow:auto;background:#e9edf3}
 body.doc{font-family:var(--font-body);color:var(--ink)}
-#bar{position:sticky;top:0;z-index:30;display:flex;gap:8px;align-items:center;padding:8px 16px;background:#1b2330;color:#fff;font:700 13px Calibri,Carlito,sans-serif}
-#bar .sp{flex:1}
-#bar button,#bar a{font:700 13px Calibri,Carlito,sans-serif;background:#2b3648;color:#fff;border:1px solid #3d4a62;border-radius:6px;padding:5px 11px;cursor:pointer;text-decoration:none}
-#bar button:hover,#bar a:hover{background:#3a4862}
-#bar button.on{background:#2f6fed;border-color:#2f6fed}
-#bar .ttl{font-weight:400;opacity:.8;margin-left:6px;max-width:40vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #flow{position:absolute;left:-99999px;top:0;width:1060px;visibility:hidden}
 #pages{zoom:var(--z,1);padding:24px 0 60px;display:flex;flex-direction:column;align-items:center;gap:24px}
 .sheet{position:relative;flex:none;width:1240px;height:1754px;background:#fff;box-shadow:0 2px 16px rgba(0,0,0,.28);padding:110px 90px;overflow:hidden}
@@ -48,13 +42,18 @@ body.editing [contenteditable]:empty:before{content:attr(data-ph);color:#9aa7ba}
 .modal textarea{height:46vh;font:13px ui-monospace,Menlo,monospace;padding:10px;border:1px solid #cbd3df;border-radius:6px}
 .modal .row{display:flex;gap:8px;justify-content:flex-end;flex-direction:row}
 .modal button{background:#2f6fed;color:#fff;border:none;border-radius:6px;padding:7px 16px;font:700 14px Calibri,Carlito,sans-serif;cursor:pointer}.modal button.x{background:#8a97ab}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1b2330;color:#fff;border-radius:8px;padding:9px 16px;font:700 14px Calibri,Carlito,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80}
+#toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);background:#1b2330;color:#fff;border-radius:8px;padding:9px 16px;font:700 14px Calibri,Carlito,sans-serif;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80}
 #toast.on{opacity:1}
 .blk .cpin{left:calc(100% + 45px);margin:0;transform:translateX(-50%)}
 .blk .cpin:hover{transform:translateX(-50%) scale(1.12)}
 body.commenting .blk{cursor:crosshair}
 .cmhot{cursor:pointer}
-#bar .badge{background:#2f6fed;color:#fff;border-radius:9px;font-size:11px;padding:0 6px;line-height:16px;margin-left:6px}
+body.doc #bar.edtb{display:flex}
+#bar .pgs{font-weight:400;font-size:14px;padding:0 6px 0 4px}
+#bar #ed,#bar #cm,#bar #pr{border-color:#3a404b}
+#bar .badge{margin-left:2px}
+#bar button .lb{pointer-events:none}
+#pages{padding-bottom:120px}
 @page{size:A4;margin:0}
 @media print{
  html,body{background:#fff;overflow:visible}
