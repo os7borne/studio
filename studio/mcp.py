@@ -7,8 +7,9 @@ The server speaks plain JSON-RPC 2.0 and needs no packages. Over HTTP a bearer t
 only on 127.0.0.1 and no token is set. The token comes from --token or the STUDIO_MCP_TOKEN environment variable.
 
 Tools: list_decks, get_open_comments, read_deck, read_slide, update_slide, add_slide, move_slide, delete_slide, build_deck,
-check_deck, resolve_comment, add_source, create_deck, list_templates, get_template, add_template, create_from_template,
-list_layouts, list_blocks.
+check_deck, resolve_comment, add_source, create_deck, list_templates, get_template, add_template, delete_template, create_from_template,
+delete_item, list_layouts, list_blocks; for A4 docs: list_docs, read_doc, create_doc, set_doc_meta, add_block, update_block, move_block,
+delete_block, build_doc, check_doc.
 Prompts: new-deck, work-comments, and one new-<name> per template. Resources: studio://guide, studio://catalog, studio://template/<name>.
 """
 import hmac
@@ -33,6 +34,7 @@ INSTRUCTIONS = (
     "run check_deck and fix every error before telling the user a deck is done; "
     "a doc is built from blocks: create_doc (templates doc-blank, memo, research-note, report), read_doc, then add_block / update_block / move_block / delete_block, and check_doc until no TODO is left; "
     "you act as the person who signed you in, with their role: if a change is refused you are read-only, say so and do not look for another way; "
+    "to redo a template delete it first with delete_template (add_template never overwrites), and delete things only when the user asks: delete_template and delete_item move them to .trash; "
     "change one slide with update_slide, never rebuild a whole deck for a small change; never put credentials in any file."
 )
 

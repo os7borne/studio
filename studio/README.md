@@ -188,7 +188,9 @@ An agent gets its instructions from three places, so it works whichever way it c
 An agent that only has MCP and no workspace files (a remote agent) still gets the rules and the guide.
 
 Tools: `list_decks`, `get_open_comments`, `read_deck`, `read_slide`, `update_slide`, `add_slide`, `move_slide`, `delete_slide`, `build_deck`,
-`check_deck`, `resolve_comment`, `add_source`, `create_deck`, `list_templates`, `get_template`, `add_template`, `create_from_template`, `list_layouts`, `list_blocks`.
+`check_deck`, `resolve_comment`, `add_source`, `create_deck`, `list_templates`, `get_template`, `add_template`, `delete_template`, `create_from_template`, `delete_item`, `list_layouts`, `list_blocks`.
+For A4 docs: `list_docs`, `read_doc`, `create_doc`, `set_doc_meta`, `add_block`, `update_block`, `move_block`, `delete_block`, `build_doc`, `check_doc`.
+`delete_template` and `delete_item` move things to the workspace `.trash` folder instead of erasing them, and `delete_item` needs its `confirm` argument to repeat the name. Built-in templates cannot be deleted.
 Prompts: `new-deck`, `work-comments`, and `new-<template>` for every template you add. Resources: `studio://guide`, `studio://catalog`, `studio://template/<name>`.
 Slide changes are validated by building the deck first, and nothing is written if that fails.
 
