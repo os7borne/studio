@@ -52,6 +52,15 @@ body.doc #bar.edtb{display:flex}
 #bar #pgp,#bar #pgn{padding:0 11px}
 #bar button[disabled]{opacity:.3;pointer-events:none}
 .sheet{scroll-margin-top:14px}
+/* full-screen reading mode: one A4 page, fitted to the screen, dark surround, the bar fades */
+body.reading{background:#0f1115;overflow:hidden}
+body.reading #pages{padding:0;height:calc(100vh / var(--z,1));justify-content:center;gap:0}
+body.reading .sheet{display:none}
+body.reading .sheet.cur{display:block}
+body.reading .cpin,body.reading .ctl,body.reading #toast{display:none!important}
+body.reading #bar #bk,body.reading #bar .sep,body.reading #bar #ed,body.reading #bar #cm,body.reading #bar #pr,body.reading #bar #rd,body.reading #bar #addst,body.reading #bar #edst{display:none}
+body.reading #bar #rx{display:flex!important}
+#bar{transition:opacity .6s ease}#bar.idle{opacity:.12}#bar.idle:hover,#bar:hover{opacity:1;transition-duration:.15s}
 #bar .pgs{font-weight:400;font-size:14px;padding:0 6px 0 4px}
 #bar #ed,#bar #cm,#bar #pr{border-color:#3a404b}
 #bar .badge{margin-left:2px}

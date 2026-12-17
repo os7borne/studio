@@ -4,7 +4,7 @@ const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).queryS
 const PW=1240,PH=1754,PADT=110,PADB=110,GAP=18,FOOT=50,AVAIL=PH-PADT-PADB-FOOT;
 const base=location.pathname.replace(/[^\/]*$/,''),api=base+'apply-ops';
 const lib=(location.pathname.match(/^\/([^\/]+)\/[^\/]*$/)||[])[1];
-let CUR=1,EDIT=false,CAN=true,CANC=true,COMMENTING=false,COMMENTS=[],cmPop=null,cmHot=null;
+let CUR=1,READ=false,EDIT=false,CAN=true,CANC=true,COMMENTING=false,COMMENTS=[],cmPop=null,cmHot=null;
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600);}
 const blockOf=id=>spec.blocks.find(b=>b.id===id);
@@ -60,7 +60,7 @@ function paginate(){
  CUR=Math.min(CUR,all.length);updPg();
  const tall=BLKS.filter(b=>b.dataset.tall).length;if(tall&&EDIT)toast(tall+' block(s) are taller than a page and will be cut off');
 }
-function fit(){document.documentElement.style.setProperty('--z',Math.min(1,(innerWidth-32)/PW).toFixed(4));}
+function fit(){document.documentElement.style.setProperty('--z',(READ?Math.min((innerWidth-24)/PW,(innerHeight-24)/PH):Math.min(1,(innerWidth-32)/PW)).toFixed(4));}
 addEventListener('resize',fit);
 
 // ---- the bar
@@ -68,14 +68,30 @@ const bar=$('#bar');
 const plain=s=>String(s).replace(/<[^>]+>/g,'');
 StudioPill.build(bar,{back:lib&&!/[?&]embed/.test(location.search),items:[{id:'pgp',icon:'pv',label:'',title:'Previous page (Left arrow)'},'<span class="pgs"></span>',{id:'pgn',icon:'nx',label:'',title:'Next page (Right arrow)'},'<span id="edst"></span>',
  {id:'addst',label:'Add at start',icon:'ad',hidden:1,title:'Add a block at the start'},{id:'ed',label:'Edit',icon:'ed',title:'Edit text, move and delete blocks (E)'},
- {id:'cm',label:'Comment',icon:'cm',title:'Comment on a block (C)'},{id:'pr',label:'Print / PDF',icon:'pr',title:'Print or save as PDF'}]});
+ {id:'cm',label:'Comment',icon:'cm',title:'Comment on a block (C)'},{id:'rd',label:'Read',icon:'fs',title:'Full-screen reading mode (R)'},{id:'pr',label:'Print / PDF',icon:'pr',title:'Print or save as PDF'},{id:'rx',label:'Exit',icon:'x',hidden:1,title:'Leave reading mode (Esc)'}]});
 $('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 $('#pr').onclick=()=>print();
 // page flipper, as on a deck: previous / next, "2 / 5", and it follows the scroll
 const pageCount=()=>$$('.sheet',$('#pages')).length;
 function updPg(){const t=pageCount();$('#bar .pgs').textContent=CUR+' / '+t;$('#pgp').disabled=CUR<=1;$('#pgn').disabled=CUR>=t;}
-function goPage(n){const s=$$('.sheet',$('#pages'))[Math.max(1,Math.min(pageCount(),n))-1];if(s)s.scrollIntoView({behavior:'smooth',block:'start'});}
-function trackPage(){const mid=innerHeight*.4;let best=1,bd=1e9;$$('.sheet',$('#pages')).forEach((s,i)=>{const r=s.getBoundingClientRect(),d=(r.top<=mid&&r.bottom>=mid)?0:Math.min(Math.abs(r.top-mid),Math.abs(r.bottom-mid));if(d<bd){bd=d;best=i+1;}});if(best!==CUR){CUR=best;updPg();}}
+function showSheet(){$$('.sheet',$('#pages')).forEach((s,i)=>s.classList.toggle('cur',i===CUR-1));}
+function goPage(n){if(READ){CUR=Math.max(1,Math.min(pageCount(),n));showSheet();updPg();return;}const s=$$('.sheet',$('#pages'))[Math.max(1,Math.min(pageCount(),n))-1];if(s)s.scrollIntoView({behavior:'smooth',block:'start'});}
+function trackPage(){if(READ)return;const mid=innerHeight*.4;let best=1,bd=1e9;$$('.sheet',$('#pages')).forEach((s,i)=>{const r=s.getBoundingClientRect(),d=(r.top<=mid&&r.bottom>=mid)?0:Math.min(Math.abs(r.top-mid),Math.abs(r.bottom-mid));if(d<bd){bd=d;best=i+1;}});if(best!==CUR){CUR=best;updPg();}}
+// full-screen reading mode: one page at a time, fitted to the screen, the bar fades until the pointer moves
+let idleT;
+function wake(){const b=$('#bar');b.classList.remove('idle');clearTimeout(idleT);if(READ)idleT=setTimeout(()=>b.classList.add('idle'),2200);}
+function setRead(on){
+ if(on===READ)return;
+ if(on){if(EDIT)setEdit(false);if(COMMENTING)setCommenting(false);closeMenu();}
+ READ=on;document.body.classList.toggle('reading',on);
+ if(on){showSheet();scrollTo(0,0);try{const r=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+ else{try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}$$('.sheet',$('#pages')).forEach(s=>s.classList.toggle('cur',false));const s=$$('.sheet',$('#pages'))[CUR-1];if(s)s.scrollIntoView({block:'start'});}
+ fit();wake();
+}
+$('#rd').onclick=()=>setRead(true);$('#rx').onclick=()=>setRead(false);
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&READ)setRead(false);});
+document.addEventListener('mousemove',()=>{if(READ)wake();});
+document.addEventListener('click',e=>{if(!READ||e.target.closest('#bar'))return;goPage(CUR+(e.clientX<innerWidth*.3?-1:1));});
 $('#pgp').onclick=()=>goPage(CUR-1);$('#pgn').onclick=()=>goPage(CUR+1);
 addEventListener('scroll',trackPage,{passive:true});
 $('#ed').onclick=()=>setEdit(!EDIT);
@@ -85,7 +101,7 @@ $('#addst').onclick=e=>menu(e.currentTarget,null);
 function setEdit(on){
  if(on&&!CAN){toast('You can view this document but not edit it');return;}
  if(on&&COMMENTING)setCommenting(false);
- EDIT=on;document.body.classList.toggle('editing',on);$('#ed').classList.toggle('on',on);StudioPill.setLabel($('#ed'),on?'Done':'Edit');$('#addst').style.display=on?'':'none';$('#pr').style.display=on?'none':'';$('#edst').textContent=on?'Editing. Changes save as you go':'';
+ $('#rd').style.display=on?'none':'';EDIT=on;document.body.classList.toggle('editing',on);$('#ed').classList.toggle('on',on);StudioPill.setLabel($('#ed'),on?'Done':'Edit');$('#addst').style.display=on?'':'none';$('#pr').style.display=on?'none':'';$('#edst').textContent=on?'Editing. Changes save as you go':'';
  $$('.blk',flow).concat($$('.blk',$('#pages'))).forEach(b=>wire(b,on));
  paginate();
 }
@@ -197,8 +213,12 @@ document.addEventListener('keydown',e=>{ // keys, as on a deck: E or M edit, C c
  const t=e.target,typing=t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
  if(typing||e.metaKey||e.ctrlKey||e.altKey||document.querySelector('.modal'))return;
  const k=e.key.toLowerCase();
- if((k==='e'||k==='m')&&CAN){setEdit(!EDIT);e.preventDefault();}
- else if(k==='c'&&CANC&&!cmPop){setCommenting(!COMMENTING);e.preventDefault();}
+ if((k==='e'||k==='m')&&CAN&&!READ){setEdit(!EDIT);e.preventDefault();}
+ else if(k==='r'){setRead(!READ);e.preventDefault();}
+ else if(READ&&(e.key===' '||e.key==='PageDown'||e.key==='ArrowDown')){goPage(CUR+1);e.preventDefault();}
+ else if(READ&&(e.key==='PageUp'||e.key==='ArrowUp')){goPage(CUR-1);e.preventDefault();}
+ else if(READ&&e.key==='Escape'){setRead(false);}
+ else if(k==='c'&&CANC&&!cmPop&&!READ){setCommenting(!COMMENTING);e.preventDefault();}
  else if(e.key==='ArrowRight'&&!cmPop){goPage(CUR+1);e.preventDefault();}
  else if(e.key==='ArrowLeft'&&!cmPop){goPage(CUR-1);e.preventDefault();}
  else if(e.key==='Escape'&&EDIT&&!document.querySelector('.menu'))setEdit(false);
