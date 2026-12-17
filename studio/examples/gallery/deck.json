@@ -3,7 +3,9 @@
   "title": "studio gallery: every chart, diagram and table",
   "theme": "default",
   "home": "cover",
-  "output": "deck.html"
+  "output": "deck.html",
+  "template": true,
+  "description": "Every slide layout, chart and diagram, with sample data. Agents copy designs from here to build slides."
  },
  "cover": {
   "layout": "cover",

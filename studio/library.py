@@ -69,6 +69,7 @@ def _describe_deck(folder):
     bg = spec["cover"]["props"].get("background", {})
     sources = _read(os.path.join(folder, "sources.json"), None)
     return {"title": K._text(spec["meta"]["title"]), "summary": f'{len(r.slides) + 1} slides, {len(spec["sections"])} sections',
+            "reference": bool(spec["meta"].get("template")), "description": K._text(str(spec["meta"].get("description") or "")),
             "search": search, "color": bg.get("color", "#073763"), "open": out, "thumb": _thumb(folder, out, bg), "sources": sources,
             "cover_title": K._text(str(spec["cover"]["props"].get("title", ""))),
             "modified": os.path.getmtime(deck_json),
@@ -134,7 +135,10 @@ def scan(root):
             items.append(item)
             break
     items.sort(key=lambda i: -i["modified"])
-    return {"generated": time.time(), "kinds": {k: v["label"] for k, v in KINDS.items()}, "items": items}
+    # references (for example the slide-design gallery) are starting points for agents, so they live in the Templates view, not the home list
+    refs = [i for i in items if i.get("reference")]
+    items = [i for i in items if not i.get("reference")]
+    return {"generated": time.time(), "kinds": {k: v["label"] for k, v in KINDS.items()}, "items": items, "references": refs}
 
 
 PAGE = os.path.join(os.path.dirname(__file__), "engine", "studio.html")

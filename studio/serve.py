@@ -218,6 +218,8 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 data["me"] = self._me()
                 from . import doctemplates as T
                 data["templates"] = [{k: t[k] for k in ("name", "kind", "label", "description", "builtin")} for t in T.list_templates(os.path.dirname(os.path.abspath(root)))]
+                data["templates"] += [{"name": r["id"], "kind": "gallery", "label": r["title"], "description": r.get("description") or r.get("summary", ""), "builtin": False,
+                                       "reference": True, "open": r.get("open")} for r in data.get("references", [])]
                 body, ctype = json.dumps(data).encode("utf-8"), "application/json"
             if body is None:
                 return super().do_GET()
