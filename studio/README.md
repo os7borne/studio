@@ -15,7 +15,7 @@ Install studio and get me started.
 3. Install studio (pipx install, or pip install --user) and confirm `studio --help` runs.
 4. Make a workspace folder (ask me where) and run `studio init` in it.
 5. Read AGENTS.md in the workspace. Then ask me, as a multiple-choice question: do I want to start by creating a template, or by creating a document? If a document: a deck, a memo, a research note, or something else? Then ask for the brief and build it by AGENTS.md. Never invent facts; ask me for anything you are missing.
-6. Last, ask me if I also want to connect you to a hosted studio over MCP. If yes, ask for its address, Cloudflare Client ID and Secret, and studio token, add them with the `claude mcp add` command in "Connect an agent over MCP" (or your own agent's equivalent), and keep them out of any file that gets committed.
+6. Last, ask me if I also want to connect you to a hosted studio over MCP. If yes, ask only for its address and run `claude mcp add --transport http studio <address>/mcp` (or your own agent's equivalent). A browser opens: I sign in and press Approve, and you hold your own token. Only if that sign-in is not available, ask for the Cloudflare Client ID and Secret and the studio token instead, as in "Connect an agent over MCP". Keep any credential out of every file that gets committed.
 ```
 Replace `https://github.com/os7borne/studio` with the studio repository address. Without an agent: `pipx install .` from a clone, then `studio init`.
 

@@ -32,6 +32,7 @@ INSTRUCTIONS = (
     "record every file, link and answer the user gives you with add_source, so the Context panel lists everything it was built from; "
     "run check_deck and fix every error before telling the user a deck is done; "
     "a doc is built from blocks: create_doc (templates doc-blank, memo, research-note, report), read_doc, then add_block / update_block / move_block / delete_block, and check_doc until no TODO is left; "
+    "you act as the person who signed you in, with their role: if a change is refused you are read-only, say so and do not look for another way; "
     "change one slide with update_slide, never rebuild a whole deck for a small change; never put credentials in any file."
 )
 

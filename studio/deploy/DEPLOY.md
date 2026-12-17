@@ -21,7 +21,7 @@ Below, `studio.example.com` is your hostname and `203.0.113.10` your server's pu
 6. The VPS has no Chromium, so rendered checks and new thumbnails are skipped there. Run `studio check` and build thumbnails on your Mac before syncing decks.
 
 Result: `https://studio.yourdomain.com` shows a login (Cloudflare Access) before anything loads. Your agents connect to
-`https://studio.yourdomain.com/mcp` with a service token plus a studio token. Nothing else can reach it.
+`https://studio.yourdomain.com/mcp` by signing in (or with a service token plus a studio token). Nothing else can reach it.
 
 ```
 you (browser) ──┐                                   ┌─ Access login: only your emails
@@ -65,7 +65,13 @@ Each token is printed once. `studio host` refuses to start until Access is confi
 
 ## 5. Connect an agent
 
-Each request needs the Access service token headers and the studio bearer token.
+**By signing in (recommended).** Set `STUDIO_PUBLIC_URL` and add the Cloudflare bypass in "Let agents sign in" at the end of this file. Then an agent needs only the address:
+```
+claude mcp add --transport http studio https://studio.yourdomain.com/mcp
+```
+A browser opens, you sign in and press Approve. No secret is pasted.
+
+**With pasted credentials.** Each request needs the Access service token headers and the studio bearer token.
 
 Claude Code:
 ```
