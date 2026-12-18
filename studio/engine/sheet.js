@@ -37,8 +37,8 @@ async function reload(){try{const r=await fetch(base+'sheet-view.json',{credenti
 function applyResult(j,keepName){
  if(!j)return;
  if(j.views){const nm=keepName||T().name;S.tabs=j.views;ti=Math.max(0,S.tabs.findIndex(t=>t.name===nm));render();return;}
- j.tabs.forEach(m=>{const t=S.tabs.find(x=>x.id===m.id);if(t){t.cols=m.cols;t.freeze=m.freeze;t.rows=m.rows;t.ncols=m.ncols;}else S.tabs.push({...m,cells:{}});});
  let grew=false;
+ j.tabs.forEach(m=>{const t=S.tabs.find(x=>x.id===m.id);if(t){if(t===T()&&JSON.stringify(t.freeze||{})!==JSON.stringify(m.freeze||{}))grew=true;t.cols=m.cols;t.freeze=m.freeze;t.rows=m.rows;t.ncols=m.ncols;}else S.tabs.push({...m,cells:{}});});
  Object.keys(j.changes||{}).forEach(tn=>{const t=S.tabs.find(x=>x.name===tn);if(!t)return;
   Object.entries(j.changes[tn]).forEach(([ref,cv])=>{if(cv===null)delete t.cells[ref];else t.cells[ref]=cv;
    if(t===T()){const p=parseRef(ref);if(p&&(p[0]>NR-2||p[1]>NC-1))grew=true;}});});
@@ -69,7 +69,7 @@ function render(){
  for(let r=1;r<=NR;r++){h+='<tr><th data-r="'+r+'">'+r+'</th>';for(let c=1;c<=NC;c++)h+='<td data-r="'+r+'" data-c="'+c+'"></td>';h+='</tr>';}
  h+='</tbody></table>';
  gw.innerHTML=h;tbl=gw.firstChild;gw.appendChild(ed);
- for(let r=1;r<=Math.min(NR,fz.rows);r++)tbl.rows[r].querySelectorAll('th').forEach(x=>x.style.top=(RH+(r-1)*RH)+'px');
+ for(let r=1;r<=Math.min(NR,fz.rows);r++)tbl.rows[r].querySelectorAll('th').forEach(x=>{x.style.top=(RH+(r-1)*RH)+'px';x.style.zIndex=4;});
  let left=RHW;const lefts=[];for(let c=1;c<=fz.cols;c++){lefts[c]=left;left+=colW(t,c);}
  for(let r=1;r<=NR;r++)for(let c=1;c<=NC;c++){
   const td=tbl.rows[r].cells[c];
@@ -98,7 +98,14 @@ function paintSel(){
  for(let r=q.r1;r<=q.r2;r++){const th=tbl.rows[r]&&tbl.rows[r].cells[0];if(th){th.classList.add('hl');lastSel.push(th);}}
  syncBar();
 }
+function syncFz(){
+ const z=$('#fz');if(!z)return;const f=T().freeze||{rows:0,cols:0},v=(f.rows||0)+','+(f.cols||0);
+ [...z.options].forEach(o=>{if(o.dataset.x)o.remove();});
+ if(![...z.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.dataset.x='1';o.textContent='Freeze: '+(f.rows?f.rows+(f.rows>1?' rows':' row'):'')+(f.rows&&f.cols?', ':'')+(f.cols?f.cols+(f.cols>1?' columns':' column'):'');z.appendChild(o);}
+ z.value=v;
+}
 function syncBar(){
+ syncFz();
  const q=rect(),single=q.r1===q.r2&&q.c1===q.c2;
  nb.value=single?refOf(sel.ar,sel.ac):refOf(q.r1,q.c1)+':'+refOf(q.r2,q.c2);
  if(!editing)fx.value=editText(refOf(sel.ar,sel.ac));
@@ -370,6 +377,7 @@ StudioPill.build(bar,{back:showBack,items:['<span id="edst"></span>',
  '<button id="bb" class="ic" title="Bold (⌘B)"><b>B</b></button>','<button id="bi" class="ic" title="Italic (⌘I)"><i style="font-family:Georgia,serif">I</i></button>',
  '<button id="bgc" class="ic clr" title="Fill colour" aria-label="Fill colour"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg><i class="cb" style="background:#FFF2CC"></i></button>','<button id="tcc" class="ic clr" title="Text colour" aria-label="Text colour"><b class="ta">A</b><i class="cb" style="background:#0F2038"></i></button>','<button id="nof" class="ic" title="Remove fill and text colour" aria-label="Remove fill and text colour">∅</button>',
  '<select id="al" title="Align"><option value="">Align</option><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select>',
+ '<select id="fz" title="Freeze rows and columns so they stay in view while you scroll"><option value="0,0">Freeze: none</option><option value="1,0">Freeze: 1 row</option><option value="2,0">Freeze: 2 rows</option><option value="3,0">Freeze: 3 rows</option><option value="0,1">Freeze: 1 column</option><option value="1,1">Freeze: 1 row, 1 column</option></select>',
  '<select id="fm" title="Number format">'+FMTS.map(f=>'<option value="'+esc(f[0])+'">'+esc(f[1])+'</option>').join('')+'</select>','sep',
  {id:'cm',label:'Comment',icon:'cm',title:'Comment on a cell (C)'},showBack&&{id:'dl',icon:'ex',title:'Export'},'sep',
  {id:'vwbtn',label:'View',icon:'ey',title:'Switch to view mode (M)'}]});
@@ -397,6 +405,7 @@ $('#bb').onclick=()=>toggle('b');$('#bi').onclick=()=>toggle('i');
 $('#nof').onclick=()=>styleSel(s=>{delete s.bg;delete s.color;return s;});
 $('#al').onchange=e=>{const v=e.target.value;if(!v)return;styleSel(s=>{s.al=v;return s;});e.target.value='';gr.focus();};
 $('#fm').onchange=e=>{styleSel(null,e.target.value);gr.focus();};
+$('#fz').onchange=e=>{if(!e.target.value)return;const v=e.target.value.split(',').map(Number),t=T(),o=t.freeze||{rows:0,cols:0};if(v[0]===o.rows&&v[1]===o.cols)return;run([{op:'freeze',tab:t.name,rows:v[0],cols:v[1]}],[{op:'freeze',tab:t.name,rows:o.rows||0,cols:o.cols||0}]);gr.focus();};
 function setMode(m){
  if(m==='edit'&&StudioPill.phone.is())m='present';
  if(m==='edit'&&!(CAN||CANC)){toast('You can view this sheet but not edit or comment on it');return;}

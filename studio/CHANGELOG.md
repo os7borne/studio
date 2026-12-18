@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Sheets:** a Freeze control in the edit toolbar (none, 1 to 3 rows, 1 column, or 1 row and 1 column), with undo. A frozen row now keeps its row number in view while the rows below scroll.
+
 ## 0.2.0
 - **Updates:** `studio update` checks for a newer release and installs it, refreshes the agent instruction files without touching ones you edited, rebuilds your pages and prints what is new. Your agent can offer the update, or update automatically once you say so.
 - **Decks:** in edit mode, a column of live slide thumbnails on the left. Click to jump, drag to reorder, hover to copy or delete.

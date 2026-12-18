@@ -214,6 +214,32 @@ check("a formula being typed takes cell references from a click and a drag, and 
 check("the fill and text colour buttons open differently titled palettes, one at a time", _pal["a"] == "Fill colour" and _pal["b"] == "Text colour" and _pal["n"] >= 60 and _pal["one"] == 1)
 
 
+# sheets: a frozen row keeps its row number while the rows below scroll, and the toolbar's Freeze control saves the change (real server)
+from studio import serve as _SV
+_s6 = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _SV.make_handler(os.path.join(_w2, "decks"), library=True, quiet=True))
+threading.Thread(target=_s6.serve_forever, daemon=True).start(); _pt6 = _s6.server_address[1]
+_pr6 = tempfile.mkdtemp(prefix="studio-render-")
+_c6 = RN.Chrome(RN.browser(), _pr6, os.environ.get("STUDIO_CHROME_NO_SANDBOX") == "1"); _c6.allow = (f"http://127.0.0.1:{_pt6}/",)
+_FZ = os.path.join(_w2, "decks", "runway-model", "sheet.json")
+try:
+    _pg6 = RN.Page(_c6, 1440, 900, 1, _t.time() + 90)
+    _pg6.send("Page.navigate", {"url": f"http://127.0.0.1:{_pt6}/runway-model/sheet.html"}); _t.sleep(3.5)
+    _pg6.eval("document.dispatchEvent(new KeyboardEvent('keydown',{key:'m',bubbles:true}))"); _t.sleep(.5)
+    _fr = int(_pg6.eval("document.querySelectorAll('#gr td.fzr').length>0?1:0"))
+    _top = _pg6.eval("(()=>{const g=document.querySelector('#gr');g.scrollTop=400;const r=g.getBoundingClientRect(),th=document.elementFromPoint(r.left+20,r.top+24+12);return th.tagName+':'+th.textContent.trim()})()")
+    _opts = json.loads(_pg6.eval("JSON.stringify([...document.querySelector('#fz').options].map(o=>o.value))"))
+    _pg6.eval("(()=>{const z=document.querySelector('#fz');z.value='3,0';z.dispatchEvent(new Event('change',{bubbles:true}))})()"); _t.sleep(1.5)
+    _rows3 = int(_pg6.eval("new Set([...document.querySelectorAll('#gr td.fzr')].map(t=>t.dataset.r)).size"))
+    _lab = _pg6.eval("document.querySelector('#fz').options[document.querySelector('#fz').selectedIndex].text")
+    _saved = json.load(open(_FZ))["tabs"][0]["freeze"]
+    _pg6.eval("document.querySelector('#undo').click()"); _t.sleep(1.5)
+    _back = json.load(open(_FZ))["tabs"][0]["freeze"]; _rows1 = int(_pg6.eval("new Set([...document.querySelectorAll('#gr td.fzr')].map(t=>t.dataset.r)).size"))
+finally:
+    _c6.close(); _s6.shutdown(); import shutil as _sh6; _sh6.rmtree(_pr6, ignore_errors=True)
+check("a frozen row keeps its row number on top while the rows below scroll under it", _fr == 1 and _top == "TH:1")
+check("the Freeze control offers presets, saves the change and redraws the grid", "0,0" in _opts and "1,0" in _opts and _saved["rows"] == 3 and _rows3 == 3 and _lab == "Freeze: 3 rows")
+check("undo puts the frozen rows back, in the file and on screen", _back["rows"] == 1 and _rows1 == 1)
+
 # the library card for a deck shows a real picture of its cover, kept next to the deck
 import struct as _st
 _deck_dir = os.path.join(_w2, "decks", "quarterly-review")
