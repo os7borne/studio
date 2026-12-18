@@ -6,11 +6,9 @@
 
 Studio is a lightweight, browser-based workspace for creating, editing and refining presentations, documents and spreadsheets with AI agents.
 
-![Studio at a glance: lightweight by design; HTML-native artefacts; bring your own agents; your own design system and context; fully editable online; export anywhere](docs/images/highlights.png)
-
 Work happens directly in your browser. Studio uses HTML-native artefacts, making documents fast to open, easy to edit and simple to share. You don't need heavyweight desktop software to work on them.
 
-Bring the agents you already use — Claude Code, Codex, opencode, Hermes and others. Through MCP, they can create and edit documents in your Studio workspace while you work alongside them. Review a slide, click a paragraph or select a cell, leave an instruction, and let your agent make the change. Or make the edit yourself.
+Bring the agents you already use — Hermes, Grok Bot, dots and others. Through MCP, they can create and edit documents in your Studio workspace while you work alongside them. Review a slide, click a paragraph or select a cell, leave an instruction, and let your agent make the change. Or make the edit yourself.
 
 Make Studio your own. Define your design system, workspace context, reusable templates and instructions. Give your agents the standards, structure and knowledge they need to produce work that feels like yours.
 
@@ -26,7 +24,7 @@ You bring the judgement, context and direction. Your agents bring the execution.
 
 The easiest way to get started is with an AI coding agent.
 
-Open Claude Code, Codex, opencode or another coding agent in an empty folder and paste:
+Open your agent in an empty folder (it needs to be able to run commands on your computer) and paste:
 
 ```text
 Install Studio and get me started.
@@ -66,9 +64,9 @@ studio open
 - [Install](#install)
 - [How it works](#how-it-works)
 - [One library for all your work](#one-library-for-all-your-work)
-- [Decks: Presentations edited in your browser](#decks-presentations-edited-in-your-browser)
-- [Docs: Polished A4 documents and memos](#docs-polished-a4-documents-and-memos)
-- [Sheets: Spreadsheets with live formulas](#sheets-spreadsheets-with-live-formulas)
+- [Decks: Make your case, one slide at a time](#decks-make-your-case-one-slide-at-a-time)
+- [Docs: Turn ideas into polished, structured documents](#docs-turn-ideas-into-polished-structured-documents)
+- [Sheets: Turn assumptions into working models](#sheets-turn-assumptions-into-working-models)
 - [Templates and house rules](#templates-and-house-rules)
 - [Humans and agents, working together](#humans-and-agents-working-together)
 - [Export to the formats everyone uses](#export-to-the-formats-everyone-uses)
@@ -140,7 +138,7 @@ The library also brings together:
 - Version history and restore.
 - People, permissions and agent access (on hosted Studio).
 
-## Decks: Presentations edited in your browser
+## Decks: Make your case, one slide at a time
 
 ![Deck edit mode: live slide thumbnails on the left and the open slide on the right](docs/images/deck-edit.png)
 
@@ -165,7 +163,7 @@ Charts and diagrams are generated from structured data. Edit their underlying nu
 
 `studio check` checks for rendering errors, missing assets, broken links, text overflow, missing sources, invalid chart data, placeholder text and unresolved comments.
 
-## Docs: Polished A4 documents and memos
+## Docs: Turn ideas into polished, structured documents
 
 ![A decision memo on an A4 page, with a header table and a highlighted decision line](docs/images/doc.png)
 
@@ -183,7 +181,7 @@ Edit text in place, move or duplicate blocks, and add comments to specific secti
 
 Export to Word, PDF, Markdown or HTML.
 
-## Sheets: Spreadsheets with live formulas
+## Sheets: Turn assumptions into working models
 
 ![A spreadsheet showing a twelve-month model with subscribers, revenue, costs, net profit and cash balance](docs/images/sheet.png)
 
@@ -237,7 +235,7 @@ Studio is designed to work with the AI agent you already use.
 
 It doesn't require a particular model or lock you into a single AI provider. If your agent can work with files in your workspace or connect over MCP, it can work with Studio.
 
-Supported workflows include Claude Code, Codex, opencode, Cursor, Hermes and other MCP-compatible agents.
+Examples include Hermes, Grok Bot and dots, and any other agent that supports MCP.
 
 ### Bring your own agent
 
@@ -256,8 +254,8 @@ Studio provides the tools and context. Your agent decides how to use them to com
 
 When you initialise a workspace, Studio creates instruction files for your agent:
 
-- `AGENTS.md` for Codex, opencode and other compatible agents.
-- `CLAUDE.md` and a Claude skill for Claude Code.
+- `AGENTS.md`, the instructions file that many agents read.
+- `CLAUDE.md` and a skill file, for agents that read Claude-style instruction files.
 
 These instructions describe how to create documents, use layouts, follow templates, record sources and handle feedback.
 
@@ -483,27 +481,39 @@ There are two ways to connect.
 
 If your agent and Studio are running on the same computer, use a stdio MCP connection.
 
-For Claude Code:
-
-```bash
-claude mcp add studio -- studio mcp --workspace /path/to/workspace
-```
-
-Other agents can use the same command and arguments:
+Add Studio as a local (stdio) MCP server in your agent's MCP settings, with these details:
 
 ```text
-Command: studio
+Name:      studio
+Command:   studio
 Arguments: mcp --workspace /path/to/workspace
 ```
+
+Agents that read a JSON configuration file usually take the same details in this shape (key names vary between agents):
+
+```json
+{
+  "mcpServers": {
+    "studio": {
+      "command": "studio",
+      "args": ["mcp", "--workspace", "/path/to/workspace"]
+    }
+  }
+}
+```
+
+Use these wherever your agent, for example Hermes, Grok Bot or dots, adds MCP servers.
 
 No hosted server or additional sign-in is required.
 
 ## Hosted Studio
 
-For a hosted instance, connect to its MCP endpoint:
+For a hosted instance, add its MCP endpoint as a remote (HTTP) server in your agent's MCP settings:
 
-```bash
-claude mcp add --transport http studio https://studio.example.com/mcp
+```text
+Name: studio
+Type: HTTP
+URL:  https://studio.example.com/mcp
 ```
 
 With OAuth support, your agent opens a browser for sign-in. You authenticate, review the requested access and approve the connection.
@@ -523,13 +533,12 @@ studio token add my-agent --scope write
 
 The token scope determines what the agent can do.
 
-Then connect using HTTP headers:
+Then add these HTTP headers to the same server entry:
 
-```bash
-claude mcp add --transport http studio https://studio.example.com/mcp \
-  --header "CF-Access-Client-Id: <client id>" \
-  --header "CF-Access-Client-Secret: <client secret>" \
-  --header "Authorization: Bearer <studio token>"
+```text
+CF-Access-Client-Id:     <client id>
+CF-Access-Client-Secret: <client secret>
+Authorization:           Bearer <studio token>
 ```
 
 Keep credentials in your agent's configuration, never in a repository.
