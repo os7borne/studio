@@ -485,7 +485,7 @@ def _add_pic(pg, sw, it, cache, totals, mode):
         it.update(x=it["x"] + rel[0], y=it["y"] + rel[1], w=it["w"] + rel[2], h=it["h"] + rel[3])
     else:
         before = (it["x"], it["y"], it["w"], it["h"])
-        png = _capture(pg, it, mode, pad=28 if (svg is not None and mode == "on") else 0)
+        png = _capture(pg, it, mode, pad=28 if (svg is not None and "<text" in svg and mode == "on") else 0)
         if svg and png:
             cache[key] = (png, (it["x"] - before[0], it["y"] - before[1], it["w"] - before[2], it["h"] - before[3]))
     if not png:
