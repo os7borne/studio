@@ -383,8 +383,9 @@ def _txpr(size=800, color="595959", bold=False):
     return (f'<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="{size}" b="{1 if bold else 0}"><a:solidFill><a:srgbClr val="{color}"/></a:solidFill></a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>')
 
 
-def chart_part(pkg, b):
-    """The native chart for a chart block, or None (the caller then writes the data as a table)."""
+def chart_part(pkg, b, raw=False):
+    """The native chart for a chart block, or None (the caller then writes the data as a table).
+    raw=True returns (chart xml, embedded workbook bytes, description) for another package (PowerPoint) instead of a Word drawing."""
     from . import viz
     kind = b.get("chart")
     meta = viz.CHARTS.get(kind)
@@ -476,6 +477,8 @@ def chart_part(pkg, b):
            f'<c:plotArea><c:layout/>{plot}{axes}<c:spPr><a:noFill/></c:spPr></c:plotArea>{legend}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart>'
            '<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr/></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>'
            '<c:externalData r:id="rId1"><c:autoUpdate val="0"/></c:externalData></c:chartSpace>')
+    if raw:
+        return xml, _workbook(head, rows), desc
     idx = len(pkg.charts) + 1
     pkg.charts.append((xml, _workbook(head, rows)))
     rid = pkg.rid("http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart", f"charts/chart{idx}.xml")

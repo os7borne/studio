@@ -7,7 +7,7 @@ The server speaks plain JSON-RPC 2.0 and needs no packages. Over HTTP a bearer t
 only on 127.0.0.1 and no token is set. The token comes from --token or the STUDIO_MCP_TOKEN environment variable.
 
 Tools: list_decks, get_open_comments, read_deck, read_slide, update_slide, add_slide, move_slide, delete_slide, build_deck,
-check_deck, resolve_comment, add_source, create_deck, list_templates, list_sheets, create_sheet, read_sheet, set_cells, set_range, format_cells, set_columns, add_tab, remove_tab, check_sheet, build_sheet, import_xlsx, import_csv, export_xlsx, export_csv, export_markdown, export_html, export_docx, template_from_item, update_template, reset_template, get_template, add_template, delete_template, create_from_template,
+check_deck, resolve_comment, add_source, create_deck, list_templates, list_sheets, create_sheet, read_sheet, set_cells, set_range, format_cells, set_columns, add_tab, remove_tab, check_sheet, build_sheet, import_xlsx, import_csv, export_xlsx, export_csv, export_markdown, export_html, export_docx, export_pptx, export_pdf, export_png, template_from_item, update_template, reset_template, get_template, add_template, delete_template, create_from_template,
 delete_item, list_layouts, list_blocks; for A4 docs: list_docs, read_doc, create_doc, set_doc_meta, add_block, update_block, move_block,
 delete_block, build_doc, check_doc.
 Prompts: new-deck, work-comments, and one new-<name> per template. Resources: studio://guide, studio://catalog, studio://template/<name>.
@@ -33,7 +33,7 @@ INSTRUCTIONS = (
     "do not enlarge text to fill space; never overwrite edits or comments (use resolve_comment to close one, only after acting on it); "
     "record every file, link and answer the user gives you with add_source, so the Context panel lists everything it was built from; "
     "run check_deck and fix every error before telling the user a deck is done; "
-    "a sheet (spreadsheet) is cells: create_sheet, then set_range / set_cells (a string starting with = is a formula; totals are always formulas), format_cells, set_columns, check_sheet until clean; import_xlsx / import_csv bring files in (send bytes as data_base64) and export_xlsx writes one out; export_markdown and export_html turn any deck, doc or sheet into Markdown text or one web page, and export_docx turns a doc into a native Word file; "
+    "a sheet (spreadsheet) is cells: create_sheet, then set_range / set_cells (a string starting with = is a formula; totals are always formulas), format_cells, set_columns, check_sheet until clean; import_xlsx / import_csv bring files in (send bytes as data_base64) and export_xlsx writes one out; export_markdown and export_html turn any deck, doc or sheet into Markdown text or one web page, export_docx turns a doc into a native Word file, export_pptx turns a deck into an editable PowerPoint file, and export_pdf and export_png draw any item at its true page size with a real browser (these three need Chrome on the server); "
     "a doc is built from blocks: create_doc (templates doc-blank, memo, research-note, report), read_doc, then add_block / update_block / move_block / delete_block, and check_doc until no TODO is left; "
     "you act as the person who signed you in, with their role: if a change is refused you are read-only, say so and do not look for another way; "
     "to turn an existing deck or doc into a template use template_from_item, to change a template (built-ins too) use update_template, and read its open comments with get_open_comments(template=name) and close each with resolve_comment(template=name) after making the change; delete things only when the user asks: delete_template and delete_item move them to .trash; "
@@ -41,7 +41,7 @@ INSTRUCTIONS = (
 )
 
 
-WRITE_TOOLS = {"export_pdf", "export_png", "export_docx", "export_html", "create_sheet", "set_cells", "set_range", "format_cells", "set_columns", "add_tab", "remove_tab", "build_sheet", "import_xlsx", "import_csv", "export_xlsx", "template_from_item", "update_template", "reset_template", "update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
+WRITE_TOOLS = {"export_pptx", "export_pdf", "export_png", "export_docx", "export_html", "create_sheet", "set_cells", "set_range", "format_cells", "set_columns", "add_tab", "remove_tab", "build_sheet", "import_xlsx", "import_csv", "export_xlsx", "template_from_item", "update_template", "reset_template", "update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
                "create_doc", "set_doc_meta", "add_block", "update_block", "move_block", "delete_block", "build_doc", "delete_template", "delete_item"}
 
 
@@ -622,6 +622,22 @@ class Server:
                 f.write(r.data)
             os.replace(path + ".tmp", path)
             return {"ok": True, "file": f"{item}/{r.filename}", "bytes": len(r.data), "report": r.notes}
+
+        @self.tool("export_pptx", "Write a deck as a PowerPoint file (.pptx) next to it in the library as <name>.pptx, and return where. It is a native, editable PowerPoint: every text is a real text box (the slide title is the title placeholder), cards, panels and pills are real shapes, tables are real tables, bar, column, line, area, pie and donut charts are native charts whose data opens in Excel, icons are SVG pictures, and the theme's colours and fonts are the file's theme. Positions come from a real browser, so slides look like the page. Needs Chrome on the server (the error says if it is missing). Read the report: it lists what stayed a picture (diagrams, other chart kinds) and what changed.",
+                   {"deck": STR}, ["deck"])
+        def export_pptx(deck):
+            d = s.item_dir(deck)
+            if not os.path.isfile(os.path.join(d, "deck.json")):
+                raise ToolError(f"'{deck}' is not a deck. Only decks are exported to PowerPoint.")
+            try:
+                r = EX.export(d, "pptx")
+            except EX.ExportError as e:
+                raise ToolError(str(e))
+            path = os.path.join(d, f"{deck}.pptx")
+            with open(path + ".tmp", "wb") as f:
+                f.write(r.data)
+            os.replace(path + ".tmp", path)
+            return {"ok": True, "file": f"{deck}/{deck}.pptx", "bytes": len(r.data), "report": r.notes}
 
         @self.tool("export_docx", "Write a doc as a Word file (.docx) next to it in the library as <name>.docx, and return where. It is a native Word document: headings use Heading 1-3, lists are real lists, tables are real tables, bar, column, line, area, pie and donut charts are native charts whose data opens in Excel, the footer has page numbers. Diagrams and other chart kinds are written as text or a data table; the report says which. Set include_data to get the file as base64 (up to 3 MB).",
                    {"doc": STR, "include_data": {"type": "boolean"}}, ["doc"])

@@ -282,31 +282,34 @@ def _sheet(pg, fmt, name, notes):
 DRAW = {"doc": (_doc, (1300, 1800, 1)), "deck": (_deck, (1440, 810, 1)), "sheet": (_sheet, (1300, 900, 1))}
 
 
-def render(folder, fmt):
-    fmt = fmt.lower()
+import contextlib
+
+
+@contextlib.contextmanager
+def session(folder, limit=TOTAL_LIMIT, hash_="", extra_notes=None):
+    """One locked, throwaway browser with the item's page loaded: yields (page, notes, kind). Used by render() and the PowerPoint export."""
     kind = EX.kind_of(folder)
     if kind not in DRAW:
         raise EX.ExportError("not a deck, doc or sheet")
     exe = browser()
     if not exe:
-        raise RenderError("PDF and PNG export need Chrome or Chromium on the server (install one, or set STUDIO_CHROME to its path)")
+        raise RenderError("this export needs Chrome or Chromium on the server (install one, or set STUDIO_CHROME to its path)")
     page, notes = EX.html_page(folder)
-    name = os.path.basename(os.path.abspath(folder))
     if not LOCK.acquire(timeout=LOCK_WAIT):
         raise RenderError("another export is being drawn; try again in a minute")
     profile = tempfile.mkdtemp(prefix="studio-render-")
     srv = chrome = None
+    no_sandbox = os.environ.get("STUDIO_CHROME_NO_SANDBOX") == "1"
     try:
-        deadline = time.time() + TOTAL_LIMIT
+        deadline = time.time() + limit
         srv = _serve(page.encode("utf-8"))
-        no_sandbox = os.environ.get("STUDIO_CHROME_NO_SANDBOX") == "1"
         chrome = Chrome(exe, profile, no_sandbox)
         chrome.allow = (f"http://127.0.0.1:{srv.server_address[1]}/", "https://fonts.googleapis.com/", "https://fonts.gstatic.com/") + tuple(
             "https://" + h.strip() + "/" for h in os.environ.get("STUDIO_RENDER_ALLOW_HOSTS", "").split(",") if h.strip())
-        draw, (w, h, s) = DRAW[kind]
-        pg = Page(chrome, w, h, s, deadline)
-        pg.send("Page.navigate", {"url": f"http://127.0.0.1:{srv.server_address[1]}/page.html" + ("?thumb" if kind == "deck" else "") + ("#1" if kind == "deck" else "")}, timeout=40)
-        parts, count = draw(pg, fmt, name, notes)
+        w, h, sc = DRAW[kind][1]
+        pg = Page(chrome, w, h, sc, deadline)
+        pg.send("Page.navigate", {"url": f"http://127.0.0.1:{srv.server_address[1]}/page.html" + ("?thumb" if kind == "deck" else "") + (hash_ or ("#1" if kind == "deck" else ""))}, timeout=40)
+        yield pg, notes, kind
     except RenderError as e:
         if chrome and chrome.dead and not no_sandbox:
             raise RenderError(f"{e}. If Chrome cannot start here, set STUDIO_CHROME_NO_SANDBOX=1 (only where this server is already isolated).")
@@ -319,6 +322,13 @@ def render(folder, fmt):
             srv.server_close()
         shutil.rmtree(profile, ignore_errors=True)
         LOCK.release()
+
+
+def render(folder, fmt):
+    fmt = fmt.lower()
+    name = os.path.basename(os.path.abspath(folder))
+    with session(folder) as (pg, notes, kind):
+        parts, count = DRAW[kind][0](pg, fmt, name, notes)
     notes = [n for n in notes if "web fonts" not in n] + ["fonts: the display typeface loads from Google Fonts; if the server cannot reach it, a similar font is used"]
     if fmt == "pdf":
         notes.append(f"{count} {'page' if kind == 'doc' else 'slide' if kind == 'deck' else 'tab'}{'s' if count != 1 else ''}")
