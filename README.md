@@ -1,3 +1,5 @@
+![studio: where humans and AI agents get work done together](docs/images/header.png)
+
 # Studio
 
 **Where humans and AI agents get work done together.**
@@ -17,6 +19,67 @@ Everything lives in files you own, on your computer or your own server. Work acr
 ![A comment pinned to a chart on a slide: "Can we show the break-even month on this chart? The board will ask."](docs/images/deck-comment.png)
 
 *The examples throughout this README use Pinecrest, a fictional coffee company with fictional data.*
+
+---
+
+## Install
+
+The easiest way to get started is with an AI coding agent.
+
+Open Claude Code, Codex, opencode or another coding agent in an empty folder and paste:
+
+```text
+Install Studio and get me started.
+
+1. Clone https://github.com/os7borne/studio into this folder.
+2. Check for Python 3.9 or newer, git and a Chrome-family browser.
+   Ask before installing anything system-wide.
+3. Install Studio using pipx or pip and confirm that studio --help works.
+4. Ask me where I want my workspace and run studio init there.
+5. Read AGENTS.md and explain how Studio works.
+6. Ask whether I want to create a template or a document.
+   If a document, ask whether it should be a presentation,
+   memo, research note or something else.
+7. Collect the brief and create the first document.
+   Never invent facts. Ask me for anything missing.
+8. Explain how to connect an agent to a hosted Studio over MCP.
+```
+
+Without an agent:
+
+```bash
+git clone https://github.com/os7borne/studio
+cd studio
+
+pipx install .
+mkdir my-workspace
+cd my-workspace
+
+studio init
+studio open
+```
+
+`studio init` creates the workspace structure, agent instructions, built-in templates, design gallery and sample documents.
+
+## Contents
+
+- [Install](#install)
+- [How it works](#how-it-works)
+- [A shared library for everything](#a-shared-library-for-everything)
+- [Presentations](#presentations)
+- [Documents](#documents)
+- [Spreadsheets](#spreadsheets)
+- [Templates and house rules](#templates-and-house-rules)
+- [Humans and agents, working together](#humans-and-agents-working-together)
+- [Export to the formats everyone uses](#export-to-the-formats-everyone-uses)
+- [Work from your phone](#work-from-your-phone)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Why Studio?](#why-studio)
+- [Start working](#start-working)
+- [Updating](#updating)
+- [Connect your agent over MCP](#connect-your-agent-over-mcp)
+- [Hosting Studio](#hosting-studio)
+- [Developer reference](#developer-reference)
 
 ---
 
@@ -60,6 +123,25 @@ Nobody receiving your work needs Studio.
 ## One workspace for all your work
 
 Studio brings three kinds of professional documents into one library, with a consistent interface for people and agents.
+
+## A shared library for everything
+
+![The library showing a spreadsheet, two documents and a deck](docs/images/library.png)
+
+Presentations, documents and spreadsheets live together in one library.
+
+Each item shows a preview of its contents, when it was last changed and how many comments remain open.
+
+Search across titles, slide text and sources to find what you're looking for.
+
+Switch between a visual thumbnail view and a compact list view. Open an item to read, edit, present or review it.
+
+The library also brings together:
+- Sources attached to each item.
+- Templates and workspace instructions.
+- Comment threads and their status.
+- Version history and restore.
+- People, permissions and agent access (on hosted Studio).
 
 ## Presentations
 
@@ -147,27 +229,6 @@ For example, create a template for your weekly investor update, monthly board de
 Your agent can use these templates whenever it creates a new document. On a hosted Studio, templates are shared across the workspace, so everyone starts with the same standards.
 
 Templates are editable and versioned. You can also comment on a template and ask your agent to improve it.
-
----
-
-## A shared library for everything
-
-![The library showing a spreadsheet, two documents and a deck](docs/images/library.png)
-
-Presentations, documents and spreadsheets live together in one library.
-
-Each item shows a preview of its contents, when it was last changed and how many comments remain open.
-
-Search across titles, slide text and sources to find what you're looking for.
-
-Switch between a visual thumbnail view and a compact list view. Open an item to read, edit, present or review it.
-
-The library also brings together:
-- Sources attached to each item.
-- Templates and workspace instructions.
-- Comment threads and their status.
-- Version history and restore.
-- People, permissions and agent access (on hosted Studio).
 
 ---
 
@@ -347,45 +408,6 @@ It's the workspace where you and your agent get the work done.
 ---
 
 # Getting started
-
-## Install
-
-The easiest way to get started is with an AI coding agent.
-
-Open Claude Code, Codex, opencode or another coding agent in an empty folder and paste:
-
-```text
-Install Studio and get me started.
-
-1. Clone https://github.com/os7borne/studio into this folder.
-2. Check for Python 3.9 or newer, git and a Chrome-family browser.
-   Ask before installing anything system-wide.
-3. Install Studio using pipx or pip and confirm that studio --help works.
-4. Ask me where I want my workspace and run studio init there.
-5. Read AGENTS.md and explain how Studio works.
-6. Ask whether I want to create a template or a document.
-   If a document, ask whether it should be a presentation,
-   memo, research note or something else.
-7. Collect the brief and create the first document.
-   Never invent facts. Ask me for anything missing.
-8. Explain how to connect an agent to a hosted Studio over MCP.
-```
-
-Without an agent:
-
-```bash
-git clone https://github.com/os7borne/studio
-cd studio
-
-pipx install .
-mkdir my-workspace
-cd my-workspace
-
-studio init
-studio open
-```
-
-`studio init` creates the workspace structure, agent instructions, built-in templates, design gallery and sample documents.
 
 ## Start working
 
