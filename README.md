@@ -4,17 +4,17 @@
 
 **Where you and your AI agents get work done together.**
 
-Studio is a shared workspace for creating, reviewing and refining presentations, documents and spreadsheets with AI agents.
+Studio is a lightweight, browser-based workspace for creating, editing and refining presentations, documents and spreadsheets with AI agents.
 
-Creating the first draft is only the beginning. The real work happens afterwards: rewriting a slide, correcting a number, restructuring a memo, fixing a formula, incorporating feedback and going through another round of revisions.
+Every document Studio generates is an HTML artefact: fast to open, easy to edit and accessible right in your browser. No heavyweight desktop software, proprietary file formats or complicated workflows.
 
-Studio brings humans and agents into the same workspace to do that work together.
+Studio connects to the agents you already use — Claude Code, Codex, opencode, Hermes and others — through MCP. Your agents can create and edit documents directly, while you work alongside them in the browser. Review a slide, click a paragraph or select a cell, leave an instruction, and let your agent make the change. You can also edit everything yourself, in place.
 
-Create something with your agent. Open it in Studio. Review it as you normally would. Click the exact slide, paragraph, block or cell that needs attention and leave an instruction in plain English. Your agent sees the request in context, makes the change and marks it done.
+Make Studio your own. Define your design system, workspace context, reusable templates and instructions so that every document starts with the right structure, styling and knowledge.
 
-You bring the judgement, context and direction. Your agent handles the execution. Studio brings the two together.
+When you're ready to share, export to the formats everyone uses: PDF, PowerPoint, Word, Excel, PNG, Markdown, HTML and more. The exported files are standard, editable formats. Your collaborators don't need Studio.
 
-Everything lives in files you own, on your computer or your own server. Work across presentations, documents and spreadsheets in one library, keep a history of every change, and export to standard Office formats when you're ready to share.
+You bring the judgement, context and direction. Your agents bring the execution. Studio brings them together in one lightweight workspace.
 
 *The examples throughout this README use Pinecrest, a fictional coffee company with fictional data.*
 
