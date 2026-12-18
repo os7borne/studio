@@ -269,3 +269,7 @@ In the library's **Templates** view, **View** opens a template: its name, descri
 ### One bottom bar for every document type
 
 Decks, docs and any future kind use the same dark pill at the bottom of the page. It is built by one shared file, `engine/pill.js` (`StudioPill.build`, `StudioPill.setLabel`, one icon set), and styled by the `.edtb` rules in `engine/style.css`. A new kind of document should call `StudioPill.build` and add its own buttons, not draw a bar of its own.
+
+## License
+
+Copyright (C) 2026 Osborne Saldanha. studio is free software under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You can use, change and share it; if you run a modified version as a service for other people, you must offer them its source under the same license.
