@@ -1,8 +1,8 @@
-![studio: where you and your AI agents get work done together](docs/images/header.png)
+![studio: where you and your agents get work done together](docs/images/header.png)
 
 # Studio
 
-**Where you and your AI agents get work done together.**
+**Where you and your agents get work done together.**
 
 Studio is a lightweight, browser-based workspace for creating, editing and refining presentations, documents and spreadsheets with AI agents.
 
@@ -66,9 +66,9 @@ studio open
 - [Install](#install)
 - [How it works](#how-it-works)
 - [A shared library for everything](#a-shared-library-for-everything)
-- [Presentations](#presentations)
-- [Documents](#documents)
-- [Spreadsheets](#spreadsheets)
+- [Decks: Presentations you can edit live](#decks-presentations-you-can-edit-live)
+- [Docs: Polished A4 documents and memos](#docs-polished-a4-documents-and-memos)
+- [Sheets: Spreadsheets with live formulas](#sheets-spreadsheets-with-live-formulas)
 - [Templates and house rules](#templates-and-house-rules)
 - [Humans and agents, working together](#humans-and-agents-working-together)
 - [Export to the formats everyone uses](#export-to-the-formats-everyone-uses)
@@ -144,7 +144,7 @@ The library also brings together:
 - Version history and restore.
 - People, permissions and agent access (on hosted Studio).
 
-## Presentations
+## Decks: Presentations you can edit live
 
 ![Deck edit mode: live slide thumbnails on the left and the open slide on the right](docs/images/deck-edit.png)
 
@@ -169,7 +169,7 @@ Charts and diagrams are generated from structured data. Edit their underlying nu
 
 `studio check` checks for rendering errors, missing assets, broken links, text overflow, missing sources, invalid chart data, placeholder text and unresolved comments.
 
-## Documents
+## Docs: Polished A4 documents and memos
 
 ![A decision memo on an A4 page, with a header table and a highlighted decision line](docs/images/doc.png)
 
@@ -187,7 +187,7 @@ Edit text in place, move or duplicate blocks, and add comments to specific secti
 
 Export to Word, PDF, Markdown or HTML.
 
-## Spreadsheets
+## Sheets: Spreadsheets with live formulas
 
 ![A spreadsheet showing a twelve-month model with subscribers, revenue, costs, net profit and cash balance](docs/images/sheet.png)
 
