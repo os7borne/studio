@@ -5,7 +5,7 @@
 
 ## PDF and PNG export needs a browser
 
-PDF and PNG exports are drawn by a headless Chrome or Chromium, so the server needs one. `install-vps.sh` uses the one it finds (`google-chrome`, `chromium`, ...) or installs `chromium` through apt, installs the Carlito and Liberation fonts, and writes `STUDIO_CHROME=<path>` into `/etc/studio/studio.env`. The Docker image already contains them. If none can be installed (Ubuntu's `chromium` is a snap, which a service cannot run), install Google Chrome yourself and set `STUDIO_CHROME`; without a browser only PDF and PNG are off. Plan about 500 MB of free memory for a render (the unit allows 1 GB); renders run one at a time. In a container set `STUDIO_CHROME_NO_SANDBOX=1`. Web fonts (the display typeface) load from Google Fonts when the server is online; offline, a fallback is used.
+PDF and PNG exports are drawn by a headless Chrome or Chromium, so the server needs one. `install-vps.sh` uses the one it finds (`google-chrome`, `chromium`, ...) or installs `chromium` through apt, installs the Carlito and Liberation fonts, and writes `STUDIO_CHROME=<path>` into `/etc/studio/studio.env`. The Docker image already contains them. If none can be installed (Ubuntu's `chromium` is a snap, which a service cannot run), install Google Chrome yourself and set `STUDIO_CHROME`; without a browser only PDF and PNG are off. Plan about 500 MB of free memory for a render (the unit allows 800 MB); renders run one at a time. In a container set `STUDIO_CHROME_NO_SANDBOX=1`. Web fonts (the display typeface) load from Google Fonts when the server is online; offline, a fallback is used.
 
 ## Native install on a VPS (Caddy + Cloudflare Access)
 

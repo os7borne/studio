@@ -65,7 +65,7 @@ ReadWritePaths=/srv/studio
 ProtectHome=true
 PrivateTmp=true
 # a browser render needs room of its own on top of the server (about 500 MB); renders run one at a time
-MemoryMax=1G
+MemoryMax=800M
 
 [Install]
 WantedBy=multi-user.target

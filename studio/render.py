@@ -58,7 +58,8 @@ class Chrome:
             args.append("--no-sandbox")
         # Chrome reads commands from file descriptor 3 and writes answers to 4
         self.proc = subprocess.Popen(["sh", "-c", 'exec "$0" "$@" 3<&%d 4>&%d' % (cmd_r, evt_w), *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                     stderr=subprocess.DEVNULL, pass_fds=(cmd_r, evt_w), start_new_session=True)
+                                     stderr=subprocess.DEVNULL, pass_fds=(cmd_r, evt_w), start_new_session=True,
+                                     env=dict(os.environ, HOME=profile, XDG_CONFIG_HOME=profile, XDG_CACHE_HOME=profile))  # a service may have no writable home
         os.close(cmd_r)
         os.close(evt_w)
         self.w = os.fdopen(cmd_w, "wb", 0)
