@@ -101,6 +101,17 @@ aside[hidden]{display:none}
 select,aside input[type=email]{height:38px;border:1px solid #B5C0CE;border-radius:8px;padding:0 10px;font:inherit;font-size:14px;background:#fff;color:var(--ink)}aside input[type=email]{flex:1;min-width:180px}
 .usr details{font-size:14px;color:var(--grey)}.usr summary{cursor:pointer;color:var(--blue);font-weight:600}.usr .dk{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0}
 .add{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.err2{padding:10px 12px;border-radius:8px;background:#F4CCCC;color:#990000;font-size:14px}.ok2{padding:10px 12px;border-radius:8px;background:#DFF1E4;color:#1B6B35;font-size:14px}
+/* phones: one search row (search + view toggle) and one scrolling row of filters, so the list starts near the top */
+@media(max-width:700px){
+.top{padding:10px 16px;gap:8px}.brand b{font-size:22px}.brand{gap:8px}
+main{padding:8px 16px 40px;gap:12px}
+h1{font-size:24px}.lede{font-size:14px;margin-top:4px}
+.bar{padding:8px 0;gap:8px 8px}
+#q{order:1;flex:1 1 0;min-width:0;height:40px;font-size:16px}
+.vt{order:2;margin-left:0}.vt button{height:38px;width:40px}
+.chips{order:3;flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 -16px;padding:0 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.chips::-webkit-scrollbar{display:none}
+.chip{height:34px;padding:0 12px;font-size:13px;flex:none;white-space:nowrap}.chip i{margin-left:6px}.chip:before{margin-right:6px}
+}
 </style></head><body>
 <div class="top"><div class="brand"><b>studio</b><span>Library</span></div><div class="me" id="me"></div></div>
 <div id="newdlg" class="modal" hidden><div role="dialog" aria-label="Create something new"><div class="mh"><h2>Create something new</h2><button class="x" data-newclose aria-label="Close">&times;</button></div><div class="tl" id="tl"></div><label for="nt">Title</label><input id="nt" type="text" placeholder="What is it called?" autocomplete="off"><div class="er2" id="ner"></div><div class="mf"><span>Need a new kind of template? Ask your agent: &ldquo;create a new template&rdquo;.</span><button class="btn pri" id="ngo">Create</button></div></div></div>

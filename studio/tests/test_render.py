@@ -174,6 +174,20 @@ for _k, _nm in (("deck", "quarterly-review"), ("doc", "product-memo"), ("sheet",
     check(f"a {_k} opened outside the library has no Export button", not _has_export(_k, _nm, "/page.html"))
     check(f"a {_k} opened from the library has an Export button, on desktop and on a phone", _has_export(_k, _nm, f"/{_nm}/{_k}.html") and _has_export(_k, _nm, f"/{_nm}/{_k}.html", 390, 844))
 
+
+# the library page on a phone: search and view toggle share one row, filters scroll in one row, nothing overflows sideways
+from studio import library as _L
+_s4 = RN._serve(_L.page_html().encode("utf-8")); _pt4 = _s4.server_address[1]
+_pr4 = tempfile.mkdtemp(prefix="studio-render-")
+_c4 = RN.Chrome(RN.browser(), _pr4, os.environ.get("STUDIO_CHROME_NO_SANDBOX") == "1"); _c4.allow = (f"http://127.0.0.1:{_pt4}/",)
+try:
+    _pg4 = RN.Page(_c4, 390, 844, 1, _t.time() + 90)
+    _pg4.send("Page.navigate", {"url": f"http://127.0.0.1:{_pt4}/page.html"}); _t.sleep(2)
+    _m4 = json.loads(_pg4.eval("(()=>{const b=document.querySelector('.bar').getBoundingClientRect(),q=document.querySelector('#q').getBoundingClientRect(),v=document.querySelector('#vt').getBoundingClientRect();return JSON.stringify({bar:b.height,sameRow:v.top<q.bottom&&q.top<v.bottom,sw:document.documentElement.scrollWidth})})()"))
+finally:
+    _c4.close(); _s4.shutdown(); import shutil as _sh4; _sh4.rmtree(_pr4, ignore_errors=True)
+check("the library on a phone keeps its search and filters in two short rows", _m4["bar"] <= 120 and _m4["sameRow"] and _m4["sw"] <= 390)
+
 # temp profiles are cleaned up
 left = [d for d in os.listdir(tempfile.gettempdir()) if d.startswith("studio-render-")]
 check("no browser profile is left behind", left == [])
