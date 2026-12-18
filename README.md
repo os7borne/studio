@@ -8,15 +8,15 @@ Studio is a lightweight, browser-based workspace for creating, editing and refin
 
 ![Studio at a glance: lightweight by design; HTML-native artefacts; bring your own agents; your own design system and context; fully editable online; export anywhere](docs/images/highlights.png)
 
-Every document Studio generates is an HTML artefact: fast to open, easy to edit and accessible right in your browser. No heavyweight desktop software, proprietary file formats or complicated workflows.
+Work happens directly in your browser. Studio uses HTML-native artefacts, making documents fast to open, easy to edit and simple to share. You don't need heavyweight desktop software to work on them.
 
-Studio connects to the agents you already use — Claude Code, Codex, opencode, Hermes and others — through MCP. Your agents can create and edit documents directly, while you work alongside them in the browser. Review a slide, click a paragraph or select a cell, leave an instruction, and let your agent make the change. You can also edit everything yourself, in place.
+Bring the agents you already use — Claude Code, Codex, opencode, Hermes and others. Through MCP, they can create and edit documents in your Studio workspace while you work alongside them. Review a slide, click a paragraph or select a cell, leave an instruction, and let your agent make the change. Or make the edit yourself.
 
-Make Studio your own. Define your design system, workspace context, reusable templates and instructions so that every document starts with the right structure, styling and knowledge.
+Make Studio your own. Define your design system, workspace context, reusable templates and instructions. Give your agents the standards, structure and knowledge they need to produce work that feels like yours.
 
-When you're ready to share, export to the formats everyone uses: PDF, PowerPoint, Word, Excel, PNG, Markdown, HTML and more. The exported files are standard, editable formats. Your collaborators don't need Studio.
+When you're ready to share, export to standard formats: PowerPoint, Word, Excel, PDF, PNG, Markdown, HTML and more. Your collaborators can open and edit the files in the tools they already use. They don't need Studio.
 
-You bring the judgement, context and direction. Your agents bring the execution. Studio brings them together in one lightweight workspace.
+You bring the judgement, context and direction. Your agents bring the execution. Studio gives you both a shared place to get the work done.
 
 *The examples throughout this README use Pinecrest, a fictional coffee company with fictional data.*
 
@@ -65,14 +65,14 @@ studio open
 
 - [Install](#install)
 - [How it works](#how-it-works)
-- [A shared library for everything](#a-shared-library-for-everything)
-- [Decks: Presentations you can edit live](#decks-presentations-you-can-edit-live)
+- [One library for all your work](#one-library-for-all-your-work)
+- [Decks: Presentations edited in your browser](#decks-presentations-edited-in-your-browser)
 - [Docs: Polished A4 documents and memos](#docs-polished-a4-documents-and-memos)
 - [Sheets: Spreadsheets with live formulas](#sheets-spreadsheets-with-live-formulas)
 - [Templates and house rules](#templates-and-house-rules)
 - [Humans and agents, working together](#humans-and-agents-working-together)
 - [Export to the formats everyone uses](#export-to-the-formats-everyone-uses)
-- [Work from your phone](#work-from-your-phone)
+- [Review your work from your phone](#review-your-work-from-your-phone)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Why Studio?](#why-studio)
 - [Studio and Claude Docs](#studio-and-claude-docs)
@@ -121,15 +121,11 @@ Nobody receiving your work needs Studio.
 
 ---
 
-## One workspace for all your work
+## One library for all your work
 
-Studio brings three kinds of professional documents into one library, with a consistent interface for people and agents.
-
-## A shared library for everything
+Decks, Docs and Sheets share one library, with the same interface for people and agents.
 
 ![The library showing a spreadsheet, two documents and a deck](docs/images/library.png)
-
-Presentations, documents and spreadsheets live together in one library.
 
 Each item shows a preview of its contents, when it was last changed and how many comments remain open.
 
@@ -144,7 +140,7 @@ The library also brings together:
 - Version history and restore.
 - People, permissions and agent access (on hosted Studio).
 
-## Decks: Presentations you can edit live
+## Decks: Presentations edited in your browser
 
 ![Deck edit mode: live slide thumbnails on the left and the open slide on the right](docs/images/deck-edit.png)
 
@@ -195,7 +191,7 @@ Build and work with spreadsheets alongside your other documents.
 
 Studio spreadsheets support:
 - Multiple tabs.
-- Formulas and approximately 45 spreadsheet functions.
+- Formulas with 48 functions ([the full list](docs/FUNCTIONS.md), including what isn't supported yet).
 - Number formats, fills and text colours.
 - Column widths and frozen header rows.
 - Undo and redo.
@@ -206,7 +202,7 @@ Your agent can read a sheet, change cells, write formulas, build models and upda
 
 Leave a comment on a cell to explain what needs changing. Your agent sees the cell reference and the instruction, then makes the change. Formulas recalculate as edits happen.
 
-Import existing Excel files and export real `.xlsx` workbooks with formulas and formatting. Studio reports elements it cannot carry over rather than silently dropping them.
+Import existing Excel files and export real `.xlsx` workbooks with formulas and formatting. Studio is not a full Excel replacement: the [function list](docs/FUNCTIONS.md) says what is covered, and an import reports anything it cannot carry over rather than silently dropping it.
 
 ---
 
@@ -313,7 +309,7 @@ You can also include comments when exporting, which is useful when handing a dra
 
 ---
 
-## Work from your phone
+## Review your work from your phone
 
 <p align="center">
   <img src="docs/images/phone-library.png" width="250" alt="The library on a phone">
@@ -580,6 +576,21 @@ Studio can run locally or on your own infrastructure.
 The hosted version provides a shared library, browser-based editing, user authentication, permissions, version history and remote MCP access.
 
 The hosting implementation uses Cloudflare Access, scoped agent tokens, an audit log and cross-site request protection.
+
+### Local or hosted?
+
+| | Local Studio | Hosted Studio |
+|---|---|---|
+| Edit in the browser, comment, History, export | Yes | Yes |
+| Where the files live | A folder on your computer | The server's workspace |
+| How your agent connects | The files directly, or a local MCP connection | Remote MCP |
+| Sign-in | None | Required (Cloudflare Access) |
+| More than one person, with roles | — | Yes: viewer, commenter, editor, admin |
+| Shared library and shared templates | Yours alone | Shared across everyone with access |
+
+### Joining a hosted Studio
+
+Ask the admin to add your email, open your Studio's address, sign in with the emailed PIN, then open an item. What you can do there (comment, edit or present) depends on your role.
 
 Deployment instructions, including Docker and systemd configuration, are in:
 
