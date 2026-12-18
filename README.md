@@ -1,8 +1,67 @@
 # studio
 
-Build editable, checkable HTML presentations from a JSON file. Made for people and for AI agents.
+Decks, documents and spreadsheets that you and an AI agent work on together, by commenting on the exact spot that needs to change. Plain files you own, on your computer or your own server. Open source (AGPL-3.0).
 
 > **New here?** Ask the admin to add your email, open your studio's address, sign in with the emailed PIN, then open a deck (comment, edit or present, depending on your role). To work from your own computer instead, see Install below.
+
+## See it working
+
+Everything below is a demo workspace for a made-up coffee company called Pinecrest, with fictional numbers. It is not shipped in the repository; the screenshots are of studio running on it. The deck, the memo and the spreadsheet use the same figures, such as the same fixed costs and the same break-even month.
+
+![The library: a deck, two documents and a spreadsheet, each with a real picture of its first page](docs/images/library.png)
+
+**One library for decks, documents and spreadsheets.** Every item shows a picture of what is inside it, what changed last and how many comments are open. Search covers titles, slide text and sources.
+
+![Deck in edit mode with a column of live slide thumbnails on the left](docs/images/deck-edit.png)
+
+**Edit a deck without leaving it.** In edit mode a column of live thumbnails lists every slide. Click to jump, drag to reorder, hover to copy or delete.
+
+![A comment pinned to a chart on a slide, tagged "Edit text"](docs/images/deck-comment.png)
+
+**Comment on the exact spot, then let the agent do it.** Click a slide, a block or a spreadsheet cell and say what should change: *"Can we show the break-even month on this chart? The board will ask."* Tag it with the kind of change it asks for. Your agent reads open comments over MCP, makes the change, and marks the comment done. You review the result instead of doing the edit yourself.
+
+![A spreadsheet with live formulas, a bold total row and a coloured header](docs/images/sheet.png)
+
+**Spreadsheets with live formulas.** Tabs, 45 functions, click a cell while typing `=SUM(` to add it to the formula, text and fill colours, Excel import and export. The demo deck quotes figures from this model.
+
+![A decision memo on an A4 page with a header table and a highlighted decision](docs/images/doc.png)
+
+**Documents that look finished.** A4 pages, a fixed type scale and themes, so a memo looks like a memo without anyone tuning fonts. A check flags overflow and claims with no source.
+
+<p align="center">
+  <img src="docs/images/phone-library.png" width="260" alt="The library on a phone">
+  &nbsp;&nbsp;
+  <img src="docs/images/phone-comment.png" width="260" alt="Commenting on a slide on a phone">
+</p>
+
+**On a phone.** Read, present and comment from a one-row bar. Editing on a phone is not built yet.
+
+### Why people use it
+
+- **Faster than editing by hand.** Comment on a section and an agent rewrites it, instead of you opening the file and doing it.
+- **You keep the files.** Everything is a plain file in a folder. Nothing is locked inside a website, and you can export to Word, PowerPoint, PDF, Excel, Markdown, HTML or PNG.
+- **Every change can be undone.** Each edit is saved to a History you can restore from.
+- **Checked before it goes out.** Overflowing text and claims with no source are flagged by a check, not left for the reader to find.
+- **Works with the agent you already use.** Claude Code, Codex, opencode, Hermes, Cursor or your own, over MCP. On your own machine there is no sign-in or server; the agent runs studio as a local program.
+- **Share it safely.** Self-host it, sign people in, and give each person a role per item: viewer, commenter or editor.
+
+### How it compares with Claude Docs
+
+They solve different problems, and both can be the right tool. This is what each one says about itself; where the Claude Docs guidance is silent, it says "not stated" and you should check it in Claude before quoting it. Read on 18 December 2026.
+
+| | studio | Claude Docs |
+|---|---|---|
+| Kinds of file | Decks, A4 docs and spreadsheets in one library | Docs, with tabs holding text, tables and charts |
+| Where it lives | Plain files in a folder on your machine or your own server | In claude.ai |
+| Spreadsheets | Live formulas, tabs, Excel import and export | Not part of the Docs guidance |
+| Comments | Pinned to a slide, block or cell and tagged with the kind of change; an agent acts on them | Comments on words, with replies; Claude can be asked to act from a comment |
+| Version history | Every edit saved and restorable | Version history, where listed |
+| Export | Markdown, HTML, Word, PowerPoint, PDF, PNG, Excel | Word, PDF, Markdown, HTML, text; a copy to Google Docs or Notion |
+| Agent access | An MCP server any MCP agent can use | Claude edits inside claude.ai |
+| On a phone | Read, present and comment | Phone apps with Share and Export |
+| Ownership | Open source (AGPL-3.0); self-host | A hosted Anthropic product |
+
+Claude Docs is the quickest way to write and share one document inside claude.ai. studio is for teams that want decks, documents and spreadsheets as files they own, with an agent working on them through comments.
 
 ## Install (paste this into your agent)
 
