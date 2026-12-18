@@ -1,8 +1,8 @@
-![studio: where humans and AI agents get work done together](docs/images/header.png)
+![studio: where you and your AI agents get work done together](docs/images/header.png)
 
 # Studio
 
-**Where humans and AI agents get work done together.**
+**Where you and your AI agents get work done together.**
 
 Studio is a shared workspace for creating, reviewing and refining presentations, documents and spreadsheets with AI agents.
 
