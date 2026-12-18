@@ -16,8 +16,6 @@ You bring the judgement, context and direction. Your agent handles the execution
 
 Everything lives in files you own, on your computer or your own server. Work across presentations, documents and spreadsheets in one library, keep a history of every change, and export to standard Office formats when you're ready to share.
 
-![A comment pinned to a chart on a slide: "Can we show the break-even month on this chart? The board will ask."](docs/images/deck-comment.png)
-
 *The examples throughout this README use Pinecrest, a fictional coffee company with fictional data.*
 
 ---
@@ -156,6 +154,8 @@ Create, review and edit presentations without leaving the browser.
 - Add, duplicate and delete slides.
 - Edit text directly on the slide.
 - Pin comments to specific elements and ask your agent to make changes.
+
+![A comment pinned to a chart on a slide: "Can we show the break-even month on this chart? The board will ask."](docs/images/deck-comment.png)
 
 **Consistent design, without the manual formatting.**
 
