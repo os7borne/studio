@@ -3,9 +3,15 @@ if(/[?&]thumb\b/.test(location.search))document.documentElement.classList.add('t
 const slides=[...document.querySelectorAll('.slide')];
 let i=0;
 let CTXW=0;
-function fit(){const w=innerWidth-CTXW,s=Math.min(w/1440,innerHeight/810),st=document.getElementById('stage');st.style.left=(w/2)+'px';st.style.transform='translate(-50%,-50%) scale('+s+')';const t=document.querySelector('.edtb');if(t)t.style.left=(w/2)+'px';}
+/* Phones: a portrait phone (under 700px wide) or a phone held sideways. They get a one-row bar, a slide list sheet, swipe, and comments (no editing). */
+const PHQ=matchMedia('(max-width:700px),(max-height:500px) and (pointer:coarse)'),PH=()=>PHQ.matches,PHP=()=>matchMedia('(max-width:700px)').matches;
+document.body.classList.add('deck');
+function fit(){const ph=PH()&&PHP(),w=innerWidth-CTXW,s=Math.min((w-(ph?32:0))/1440,innerHeight/810),st=document.getElementById('stage');st.style.left=(w/2)+'px';st.style.transform='translate(-50%,-50%) scale('+s+')';
+ if(ph){const sh=810*s,top=document.body.classList.contains('cmsheet')?60:52+Math.max(0,(innerHeight-52-92-sh-130)/2);st.style.top=(top+sh/2)+'px';st.style.setProperty('--ips',String(1/s));const c=document.querySelector('.pcap');if(c)c.style.top=(top+sh+22)+'px';}
+ else{st.style.top='';st.style.setProperty('--ips','1');}
+ const t=document.querySelector('.edtb');if(t)t.style.left=(w/2)+'px';}
 function show0(n){i=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,k)=>s.classList.toggle('on',k===i));location.hash='#'+(i+1);if(typeof pbUpdate==='function')pbUpdate();if(typeof repin==='function')repin();}
-addEventListener('resize',fit);addEventListener('hashchange',()=>{const n=(parseInt(location.hash.slice(1))||1)-1;if(n!==i)show(n);});
+addEventListener('resize',fit);if(PHQ.addEventListener)PHQ.addEventListener('change',()=>{if(typeof phSync==='function')phSync();fit();});addEventListener('hashchange',()=>{const n=(parseInt(location.hash.slice(1))||1)-1;if(n!==i)show(n);});
 addEventListener('keydown',e=>{
  if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();show(i+1);}
  else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();show(i-1);}
@@ -208,9 +214,9 @@ function renderPins(){document.querySelectorAll('.cpin').forEach(p=>p.remove());
   const p=document.createElement('div');p.className='cpin'+(c.status==='done'?' done':'');p.textContent=c.status==='done'?'✓':cnt[k];
   p.style.left=px+'px';p.style.top=py+'px';if(c.target&&c.target.key&&!c.orphan)p.dataset.key=c.target.key;p.title=(c.orphan?'(original page was removed) ':'')+(c.status==='done'&&c.reply?'Implemented: '+c.reply+' | ':'')+c.text;
   p.addEventListener('click',e=>{e.stopPropagation();cmOpen(c,e.clientX,e.clientY);});sl.appendChild(p);});
- const n=COMMENTS.filter(c=>c.status!=='done').length;cmbtn.innerHTML=IC.cm+'Comment'+(n?'<span class="badge">'+n+'</span>':'');
+ const n=COMMENTS.filter(c=>c.status!=='done').length;cmbtn.innerHTML=IC.cm+'Comment'+(n?'<span class="badge">'+n+'</span>':'');if(window.pbR)pbBadge(n);
  if(cmDrift){cmDrift=false;cmPersist();}repin();}
-function cmClose(){if(cmPop){cmPop.remove();cmPop=null;}}
+function cmClose(){if(cmPop){cmPop.remove();cmPop=null;}if(document.body.classList.contains('cmsheet')){document.body.classList.remove('cmsheet');fit();}}
 function cmTarget(el){const k=el.dataset.ed||el.dataset.el;const tg={key:k};
  if(el.classList.contains('viz')){tg.kind='chart or diagram';try{tg.text=JSON.parse(el.dataset.spec).kind;}catch(e){}}else if(el.tagName==='IMG'){tg.kind='image';tg.src=el.getAttribute('src');}else if(el.tagName.toLowerCase()==='svg'){tg.kind='icon or diagram';}else{tg.kind='text';tg.text=el.textContent.trim().slice(0,120);}
  const cx=el.closest('.card,.row,.pillar,.bx,.step,li');if(cx&&cx!==el)tg.context=cx.textContent.trim().replace(/\s+/g,' ').slice(0,80);return tg;}
@@ -239,8 +245,11 @@ function cmOpen(c,cx,cy){cmClose();const pop=document.createElement('div');pop.c
   else if(a==='d'){COMMENTS=COMMENTS.filter(x=>x!==c);}
   else if(a==='m'){c.status=c.status==='done'?'open':'done';}
   if(a!=='x'){cmPersist();renderPins();}cmClose();});
- document.body.appendChild(pop);cmPop=pop;ta.focus();}
-function setCommenting(v){if(v&&window.RLV<2)return;if(v&&editing)setEditing(false);commenting=v;if(v)repin();else if(cmHot){cmHot.classList.remove('cmhot');cmHot=null;}document.body.classList.toggle('commenting',v);cmbtn.classList.toggle('on',v);if(!v)cmClose();st(v?'Click the slide to comment. Esc to finish':'');}
+ if(PH()){const ch=document.createElement('div');ch.className='chips';ch.innerHTML=types.map(t=>'<button type="button"'+(t===sel.value?' class="on"':'')+'>'+t+'</button>').join('');
+  ch.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();sel.value=b.textContent;ch.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));});sel.after(ch);
+  document.body.classList.add('cmsheet');fit();}
+ document.body.appendChild(pop);cmPop=pop;if(!PH())ta.focus();}
+function setCommenting(v){if(v&&window.RLV<2)return;if(v&&editing)setEditing(false);commenting=v;if(v)repin();else if(cmHot){cmHot.classList.remove('cmhot');cmHot=null;}document.body.classList.toggle('commenting',v);cmbtn.classList.toggle('on',v);if(window.pbR){const mb=pb.querySelector('[data-p="cmt"]');if(mb){mb.classList.toggle('on',v);const bd=mb.querySelector('.badge');if(bd)bd.style.display=v?'none':'';}}if(typeof phSync==='function')phSync();if(!v)cmClose();st(v?'Click the slide to comment. Esc to finish':'');}
 cmbtn.addEventListener('click',e=>{e.stopPropagation();setCommenting(!commenting);});
 function loadComments(){if(VIEW_ONLY){COMMENTS=(BAKED&&BAKED.comments)||[];renderPins();return;}
  store.load('comments.json').then(j=>{COMMENTS=j;}).catch(()=>{try{COMMENTS=JSON.parse(localStorage.getItem('deck_comments'+SK)||'null')||(BAKED&&BAKED.comments)||[];}catch(e){COMMENTS=[];}}).finally(renderPins);}
@@ -249,8 +258,10 @@ loadComments();
 /* ---- presentation mode (clean, default) vs edit mode (all controls) ---- */
 let mode='present';
 const pb=document.createElement('div');pb.className='pbar';
-StudioPill.buildPresent(pb,{back:BACK,menuLabel:'Sections',extras:BACK?[{p:'ex',icon:'ex',title:'Export'}]:[]});
+StudioPill.buildPresent(pb,{back:BACK,menuLabel:'Sections',extras:(VIEW_ONLY?[]:[{p:'cmt',icon:'cm',title:'Comments',cls:'mo'}]).concat(BACK?[{p:'ex',icon:'ex',title:'Export'}]:[])});
 document.body.appendChild(pb);
+function pbBadge(n){const mb=pb.querySelector('[data-p="cmt"]');if(!mb)return;const o=mb.querySelector('.badge');if(o)o.remove();if(n)mb.insertAdjacentHTML('beforeend','<span class="badge"'+(commenting?' style="display:none"':'')+'>'+n+'</span>');mb.title='Comments, '+n+' open';}
+window.pbR=1;
 const pm=document.createElement('div');pm.className='pmenu';
 const PM=[['Cover',1,1,''],['Summary and contents',2,2,'']].concat(SECS.map((s,k)=>[s[0],s[1],s[2],k+1])).concat([['Annexure',slides.length,slides.length,'']]);
 pm.innerHTML=PM.map((m,k)=>(k===2||k===PM.length-1?'<hr>':'')+'<div data-pg="'+m[1]+'"><b>'+m[3]+'</b>'+m[0]+'<em>'+(m[1]===m[2]?m[1]:m[1]+'\u2013'+m[2])+'</em></div>').join('');
@@ -258,11 +269,12 @@ document.body.appendChild(pm);
 const z2=n=>String(n).padStart(2,'0');
 function pbUpdate(){pb.querySelector('.cur').textContent=z2(i+1);pb.querySelector('.tot').textContent=z2(slides.length);pb.querySelector('.trk b').style.width=((i+1)/slides.length*100)+'%';
  pm.querySelectorAll('div').forEach((d,k)=>d.classList.toggle('act',(i+1)>=PM[k][1]&&(i+1)<=PM[k][2]));
- pb.querySelector('[data-p="prev"]').disabled=i===0;pb.querySelector('[data-p="next"]').disabled=i===slides.length-1;}
-pb.addEventListener('click',e=>{e.stopPropagation();const el=e.target.closest('[data-p]');const a=el&&el.dataset.p;if(!a)return;
+ pb.querySelector('[data-p="prev"]').disabled=i===0;pb.querySelector('[data-p="next"]').disabled=i===slides.length-1;if(typeof phSync==='function')phSync();}
+pb.addEventListener('click',e=>{e.stopPropagation();if(PH()&&e.target.closest('.cur,.tot')){pmsOpen();return;}const el=e.target.closest('[data-p]');const a=el&&el.dataset.p;if(!a)return;
+ if(a==='cmt'){setCommenting(!commenting);return;}
  if(a==='prev')show(i-1);else if(a==='next')show(i+1);
  else if(a==='seek'){const r=el.getBoundingClientRect();show(Math.round((e.clientX-r.left)/r.width*(slides.length-1)));}
- else if(a==='sec')pm.style.display=pm.style.display==='block'?'none':'block';
+ else if(a==='sec'){if(PH())pmsOpen();else pm.style.display=pm.style.display==='block'?'none':'block';}
  else if(a==='fs')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
  else if(a==='ex'){const b=location.pathname.replace(/[^\/]*$/,'');StudioPill.exportMenu(el,[{label:'PowerPoint',hint:'.pptx: editable text, shapes, tables and charts',href:b+'export.pptx'},{label:'PDF',hint:'.pdf: every slide, 16:9, drawn like the page',href:b+'export.pdf'},{label:'PNG images',hint:'.zip: one image per slide',href:b+'export.png'},'sep',{label:'Markdown',hint:'.md: the text of every slide as an outline',href:b+'export.md'},{label:'Web page',hint:'.html: a view-only copy in one file',href:b+'export.html'}]);}});
 pm.addEventListener('click',e=>{e.stopPropagation();const d=e.target.closest('[data-pg]');if(!d)return;pm.style.display='none';show(parseInt(d.dataset.pg)-1);});
@@ -274,6 +286,7 @@ addEventListener('mousemove',e=>{if(mode==='present'&&(e.clientY>innerHeight-170
 addEventListener('touchstart',()=>{if(mode==='present')pbWake();},{passive:true});
 function setMode(m,force){
  if(VIEW_ONLY&&m!=='present')return;
+ if(PH()&&m!=='present')m='present';
  if(m===mode&&!force)return;
  if(m==='present'&&DIRTY.size){askDirty(()=>setMode('present'));return;}
  mode=m;document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');
@@ -351,12 +364,38 @@ window.RLV=4;/* what this person may do here: 1 view, 2 comment, 3 edit. Local u
 if(BACK){fetch('/api/me?deck='+encodeURIComponent(location.pathname.split('/')[1]),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(m=>{if(!m)return;window.RLV={viewer:1,commenter:2,editor:3,admin:4}[m.role]||1;
  const hide=(id)=>{const b=document.getElementById(id);if(b)b.style.display='none';};
  if(RLV<3){['edbtn','slbtn','edreset','edundo','edsave'].forEach(hide);if(editing)setEditing(false);if(window.slClose)slClose();}
- if(RLV<2){hide('cmbtn');if(commenting)setCommenting(false);}
+ if(RLV<2){hide('cmbtn');if(commenting)setCommenting(false);const mb=pb.querySelector('[data-p="cmt"]');if(mb)mb.remove();}
  const st0=document.getElementById('edst');if(st0&&RLV<3)st0.textContent=RLV<2?'View only':'You can comment';}).catch(()=>{});}
-{let m0='present';try{m0=/mode=edit/.test(location.search)?'edit':(sessionStorage.getItem('deck_mode')||'present');}catch(e){}setMode(VIEW_ONLY?'present':m0,true);}
+{let m0='present';try{m0=/mode=edit/.test(location.search)?'edit':(sessionStorage.getItem('deck_mode')||'present');}catch(e){}setMode(VIEW_ONLY||PH()?'present':m0,true);}
 loadEdits();
 fit();show0((parseInt(location.hash.slice(1))||1)-1);
 try{if(sessionStorage.getItem('deck_slp')&&mode==='edit')slOpen();}catch(e){}
+
+/* ---- phone: header, caption, slide list sheet, swipe (comments reuse the desktop code, shown as a bottom sheet) ---- */
+const phd=document.createElement('header');phd.className='phd';phd.innerHTML=(BACK?'<a class="phb" href="/" aria-label="Back to the studio library">'+IC.back+'</a>':'')+'<h1></h1><span class="phc">Commenting</span>';document.body.appendChild(phd);
+phd.querySelector('h1').textContent=document.title;
+const pcap=document.createElement('div');pcap.className='pcap';pcap.innerHTML='<span class="pct"></span><div class="pcn"></div><div class="pch"></div>';document.body.appendChild(pcap);
+const pcHint=document.createElement('div');pcHint.className='pchint';pcHint.textContent='Tap the slide to leave a comment';document.body.appendChild(pcHint);
+function phSync(){if(!window.phR)return;const s=slides[i];if(!s)return;const t=s.querySelector('.title'),g=s.querySelector('.tag');
+ pcap.querySelector('.pct').textContent=g&&i>0?g.textContent.trim():'';pcap.querySelector('.pct').style.display=g&&i>0?'':'none';
+ pcap.querySelector('.pcn').textContent=((i===0?'Cover':(t?t.textContent:''))||'').trim();
+ const n=COMMENTS.filter(c=>c.status!=='done'&&c.slideId===s.dataset.sid).length;
+ pcap.querySelector('.pch').textContent=commenting?(n?n+' open comment'+(n>1?'s':'')+' on this page. Tap a number to read it, or tap anywhere on the slide to add one.':'Tap anywhere on the slide to add a comment.'):'Swipe left or right to change slide. Pinch to zoom. Turn the phone sideways for a bigger slide.';
+ fit();}
+const pmsx=document.createElement('div');pmsx.className='pmsx';const pms=document.createElement('div');pms.className='pms';pms.setAttribute('role','dialog');pms.setAttribute('aria-label','Slides');document.body.appendChild(pmsx);document.body.appendChild(pms);
+function pmsClose(){pms.style.display=pmsx.style.display='none';}
+function pmsOpen(){const secOf=s=>{const g=s.querySelector('.tag');return g?g.textContent.trim():'';};let h='<div class="pmh"><b>Slides</b><button data-a="x" aria-label="Close the slide list">'+IC.x+'</button></div><div class="pml">',last='';
+ slides.forEach((s,k)=>{const t=s.querySelector('.title'),sec=k===0?'':secOf(s);if(sec!==last){if(sec)h+='<div class="pmg">'+slEsc(sec)+'</div>';last=sec;}
+  h+='<button class="pmr'+(k===i?' cur':'')+'" data-k="'+k+'"><span class="pmn">'+(k+1)+'</span><span class="pmt">'+slEsc(((k===0?'Cover':(t?t.textContent:s.dataset.sid))||'').trim())+'</span>'+(k===i?'<span class="pmk">'+IC.ck+'</span>':'')+'</button>';});
+ pms.innerHTML=h+'</div>';pms.style.display=pmsx.style.display='block';const c=pms.querySelector('.cur');if(c)c.scrollIntoView({block:'center'});}
+pms.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='x'){pmsClose();return;}if(b.dataset.k){pmsClose();show(+b.dataset.k);}});
+pmsx.addEventListener('click',e=>{e.stopPropagation();pmsClose();});
+{let sx=0,sy=0,st0=0,multi=false;const stg=document.getElementById('stage');
+ stg.addEventListener('touchstart',e=>{multi=e.touches.length>1;sx=e.touches[0].clientX;sy=e.touches[0].clientY;st0=Date.now();},{passive:true});
+ stg.addEventListener('touchend',e=>{if(!PH()||multi||commenting||(window.visualViewport&&visualViewport.scale>1.05))return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  if(Math.abs(dx)>50&&Math.abs(dy)<40&&Date.now()-st0<600){show(dx<0?i+1:i-1);}},{passive:true});}
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{document.documentElement.style.setProperty('--kb',Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop)+'px');});
+window.phR=1;phSync();
 
 /* ---- deck check: `studio check --render` opens the deck with ?check=1, measures every slide and writes JSON into the page ---- */
 if(/[?&]check=1/.test(location.search)){addEventListener('load',()=>{(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(runCheck,1500));});}

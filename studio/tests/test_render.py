@@ -81,6 +81,46 @@ _private = ("bill" + "ions", "osborne")   # the private deck and its owner must 
 check("the shipped samples name no private deck or person", not any(w in _txt for w in _private))
 check("no private theme ships in the package", not any(n.startswith("bill") for n in os.listdir(os.path.join(os.path.dirname(WS.__file__), "themes"))))
 
+
+# the deck viewer on a phone: one row bar that fits, a slide list, and comments as a bottom sheet (no editing)
+import time as _t
+from studio import workspace as _WS, build as _B
+_w2 = tempfile.mkdtemp(); _WS.init(_w2)
+_page = open(os.path.join(_w2, "decks", "quarterly-review", "deck.html"), "rb").read()
+_srv = RN._serve(_page); _port = _srv.server_address[1]
+_prof = tempfile.mkdtemp(prefix="studio-render-")
+_ch = RN.Chrome(RN.browser(), _prof, os.environ.get("STUDIO_CHROME_NO_SANDBOX") == "1")
+_ch.allow = (f"http://127.0.0.1:{_port}/",)
+try:
+    def _open(w, h, hash_="#3"):
+        pg = RN.Page(_ch, w, h, 1, _t.time() + 90)
+        pg.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        pg.send("Emulation.setEmulatedMedia", {"features": [{"name": "pointer", "value": "coarse"}]})
+        pg.send("Page.navigate", {"url": f"http://127.0.0.1:{_port}/page.html{hash_}"}); _t.sleep(2.5)
+        return pg
+    ph = _open(390, 844)
+    m = json.loads(ph.eval("(()=>{const r=document.querySelector('.pbar').getBoundingClientRect();return JSON.stringify({l:r.left,r:r.right,h:r.height,trk:getComputedStyle(document.querySelector('.pbar .trk')).display,cm:getComputedStyle(document.querySelector('.pbar [data-p=\"cmt\"]')).display,tb:getComputedStyle(document.querySelector('.edtb')).display})})()"))
+    check("on a 390px phone the bar fits the screen in one row", m["l"] >= 0 and m["r"] <= 390 and m["h"] == 52 and m["trk"] == "none" and m["cm"] != "none")
+    check("the edit toolbar is not available on a phone", m["tb"] == "none")
+    ph.eval("document.querySelector('.pbar .cur').click()"); _t.sleep(.3)
+    check("the counter opens a slide list with every slide, the current one marked", ph.eval("document.querySelectorAll('.pms .pmr').length") == 5 and ph.eval("document.querySelector('.pms .pmr.cur').dataset.k") == "2")
+    ph.eval("document.querySelector('.pms [data-k=\"3\"]').click()"); _t.sleep(.3)
+    check("a row in the slide list jumps to that slide", ph.eval("location.hash") == "#4" and ph.eval("getComputedStyle(document.querySelector('.pms')).display") == "none")
+    ph.eval("document.querySelector('.pbar [data-p=\"cmt\"]').click()"); _t.sleep(.3)
+    check("comment mode shows a Done button and the tap hint", ph.eval("document.querySelector('.pbar [data-p=\"cmt\"]').classList.contains('on')") and ph.eval("getComputedStyle(document.querySelector('.pchint')).display") == "block")
+    ph.eval("(()=>{const sl=document.querySelector('.slide.on').getBoundingClientRect(),x=sl.left+sl.width*.6,y=sl.top+sl.height*.5;document.elementFromPoint(x,y).dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:x,clientY:y}))})()"); _t.sleep(.4)
+    sh = json.loads(ph.eval("(()=>{const p=document.querySelector('.cmpop');if(!p)return JSON.stringify({});const r=p.getBoundingClientRect();return JSON.stringify({l:r.left,r:r.right,b:r.bottom,chips:p.querySelectorAll('.chips button').length})})()"))
+    check("tapping the slide opens a bottom sheet with the five kinds of change", sh.get("l") == 0 and sh.get("r") == 390 and sh.get("b") == 844 and sh.get("chips") == 5)
+    ph.eval("document.querySelector('.cmpop .chips button:nth-child(4)').click();document.querySelector('.cmpop textarea').value='Show monthly figures';document.querySelector('.cmpop .pri').click()"); _t.sleep(.3)
+    saved = json.loads(ph.eval("JSON.stringify(COMMENTS.map(c=>[c.text,c.type]))"))
+    check("the comment saves with the chosen kind", saved == [["Show monthly figures", "Redesign this page"]] and ph.eval("document.querySelectorAll('.cpin').length") == 1)
+    dk = _open(1440, 900)
+    d = json.loads(dk.eval("(()=>{const r=document.querySelector('.pbar').getBoundingClientRect();return JSON.stringify({w:Math.round(r.width),trk:getComputedStyle(document.querySelector('.pbar .trk')).display,mo:getComputedStyle(document.querySelector('.pbar .mo')).display})})()"))
+    check("on a desktop screen the bar keeps its track and has no phone buttons", d["trk"] != "none" and d["mo"] == "none" and d["w"] > 500)
+finally:
+    _ch.close(); _srv.shutdown()
+    import shutil as _sh; _sh.rmtree(_prof, ignore_errors=True)
+
 # temp profiles are cleaned up
 left = [d for d in os.listdir(tempfile.gettempdir()) if d.startswith("studio-render-")]
 check("no browser profile is left behind", left == [])

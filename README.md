@@ -194,6 +194,10 @@ Step by step, with Docker and systemd files: `deploy/DEPLOY.md`. Test it with `p
 
 `studio user add EMAIL --role viewer|commenter|editor|admin [--decks deck=role]` decides what each signed-in person may do. The library shows who created each deck and the last change (person or agent), and keeps a version history you can restore. See `deploy/DEPLOY.md`.
 
+## On a phone
+
+Decks open with a one-row bar that fits a phone: previous, the slide counter (tap it for a list of every slide), next, comments, and Export for people who are signed in. Swipe to change slide; turn the phone sideways for a bigger slide. People with comment access can tap Comment, tap the slide, pick a kind of change and save; they can read replies and mark comments done. Editing, reordering slides and the Context panel stay on larger screens. Docs and sheets keep their desktop bar for now.
+
 ## License
 
 Copyright (C) 2026 Osborne Saldanha. studio is free software under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You can use, change and share it; if you run a modified version as a service for other people, you must offer them its source under the same license.
