@@ -13,7 +13,7 @@ When a user has just installed studio (or says "get me started"), do this before
 ## Rules that outrank everything below
 
 1. **Never invent facts.** Every number, name, date, quote and logo must come from the brief, the user's files, or an answer the user gave you. If you are missing something, ask the user. Do not fill the gap with a plausible figure. Sample data used only to demonstrate a chart must say "Sample data, not real figures." in its `source`.
-2. **Do not enlarge text to fill space.** Sizes come from the theme's type scale (14, 18, 20, 32, 34, 40, 56, 72 px for the billions theme). If a slide looks empty, add content the user supplied or leave it airy. Do not make type bigger.
+2. **Do not enlarge text to fill space.** Sizes come from the theme's type scale (14, 18, 20, 32, 34, 40, 56, 72 px for the default theme). If a slide looks empty, add content the user supplied or leave it airy. Do not make type bigger.
 3. **Never overwrite the user's `edits.json` or `comments.json`.** They hold the user's hand edits and review comments. `build` keeps them attached to slides by id. Do not delete or reset them. Treat open comments as a to-do list: do what they say, then set the comment's `status` to `done`.
 4. **Record your sources.** Every file, link and answer the user gives you goes in `decks/<name>/sources.json` (MCP: `add_source`), as `{"groups": [{"name": "Files", "items": [{"tag": "PDF", "name": "...", "note": "...", "slides": ["slide-id"]}]}]}`. The deck's Context panel and the library's Sources button read it.
 5. **A slide is finished when `studio check` reports 0 errors and you have read every warning.** Fix warnings or explain them to the user. Do not silence a check to make it pass.
@@ -43,7 +43,7 @@ A new workspace is made once with `studio init` (creates `decks/`, this file, `C
 
 ```json
 {
- "meta": {"title": "...", "theme": "billions", "home": "contents", "output": "deck.html"},
+ "meta": {"title": "...", "theme": "default", "home": "contents", "output": "deck.html"},
  "cover": {"layout": "cover", "props": {"title": "...", "subtitle": "...", "link_text": "Contents &rarr;", "link_to": "contents", "background": {"color": "#073763"}}},
  "sections": [{"tag": "CONTEXT", "name": "Context"}],
  "slides": [

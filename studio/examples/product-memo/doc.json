@@ -1,0 +1,166 @@
+{
+ "meta": {
+  "title": "Launch the gift-box range",
+  "subtitle": "Product memo, with fictional data",
+  "author": "Sample author",
+  "date": "1 October 2026",
+  "theme": "default",
+  "output": "doc.html"
+ },
+ "blocks": [
+  {
+   "type": "table",
+   "columns": [
+    "Memo",
+    ""
+   ],
+   "cols": "1fr 4fr",
+   "align": [
+    "left",
+    "left"
+   ],
+   "rows": [
+    [
+     "To",
+     "Leadership team"
+    ],
+    [
+     "From",
+     "Product"
+    ],
+    [
+     "Date",
+     "1 October 2026"
+    ],
+    [
+     "Subject",
+     "Launch the gift-box range in November"
+    ]
+   ],
+   "id": "table"
+  },
+  {
+   "type": "banner",
+   "html": "<b>Decision needed:</b> approve a $120K launch budget so the gift-box range ships by 15 November.",
+   "id": "banner"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "html": "Background",
+   "id": "heading"
+  },
+  {
+   "type": "paragraph",
+   "html": "Subscriptions now bring in more revenue than one-off orders, and repeat customers place 62% of orders. Customers keep asking for something they can give as a present, and the holiday season is when they buy.",
+   "id": "paragraph"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "html": "What we would launch",
+   "id": "heading-2"
+  },
+  {
+   "type": "bullets",
+   "items": [
+    "Three boxes at $39, $59 and $89, each with a printed card",
+    "Free gift wrapping, ordered at checkout",
+    "Delivery in two days, with a guaranteed date before 23 December"
+   ],
+   "id": "bullets"
+  },
+  {
+   "type": "chart",
+   "chart": "bar",
+   "source": "Sample data, not real figures.",
+   "categories": [
+    "Box A",
+    "Box B",
+    "Box C"
+   ],
+   "series": [
+    {
+     "name": "Expected orders",
+     "values": [
+      1800,
+      2400,
+      900
+     ]
+    }
+   ],
+   "highlight": [
+    1
+   ],
+   "width": 620,
+   "height": 320,
+   "id": "chart"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "html": "Cost and return",
+   "id": "heading-3"
+  },
+  {
+   "type": "table",
+   "columns": [
+    "Item",
+    "Cost",
+    "Note"
+   ],
+   "cols": "2fr 1fr 3fr",
+   "align": [
+    "left",
+    "right",
+    "left"
+   ],
+   "rows": [
+    [
+     "Packaging and printing",
+     "$48K",
+     "First run of 5,000 boxes"
+    ],
+    [
+     "Marketing",
+     "$40K",
+     "Email and two creators"
+    ],
+    [
+     "Fulfilment",
+     "$32K",
+     "Extra packing shifts"
+    ],
+    [
+     "Total",
+     "$120K",
+     ""
+    ]
+   ],
+   "total": true,
+   "id": "table-2"
+  },
+  {
+   "type": "quote",
+   "html": "Customers asked for this before we thought of it. We just have to be ready before the season starts.",
+   "by": "Head of customer care",
+   "id": "quote"
+  },
+  {
+   "type": "heading",
+   "level": 2,
+   "html": "Next steps",
+   "id": "heading-4"
+  },
+  {
+   "type": "numbered",
+   "items": [
+    "Approve the budget by 8 October",
+    "Order packaging by 12 October",
+    "Open pre-orders on 1 November",
+    "Ship from 15 November"
+   ],
+   "id": "numbered"
+  }
+ ]
+}

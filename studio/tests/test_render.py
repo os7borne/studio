@@ -68,6 +68,19 @@ r = EX.export(sf, "png")
 zi = zipfile.ZipFile(_io.BytesIO(r.data))
 check("a sheet's PNG is a zip with one image per tab", r.content_type == "application/zip" and len(zi.namelist()) == 2 and all(zi.read(x)[:4] == b"\x89PNG" for x in zi.namelist()))
 
+
+# studio init ships one fictional sample each of a deck, a doc and a sheet, built and with no personal names
+import tempfile as _tf
+from studio import workspace as WS
+_w = _tf.mkdtemp()
+WS.init(_w)
+_ok = all(os.path.isfile(os.path.join(_w, "decks", n, f)) for n, f in (("quarterly-review", "deck.html"), ("product-memo", "doc.html"), ("runway-model", "sheet.html")))
+check("init creates a built sample deck, doc and sheet", _ok)
+_txt = "".join(open(os.path.join(dp, f), errors="ignore").read().lower() for dp, _, fs in os.walk(os.path.join(os.path.dirname(WS.__file__), "examples")) for f in fs if f.endswith(".json"))
+_private = ("bill" + "ions", "osborne")   # the private deck and its owner must not appear in shipped samples
+check("the shipped samples name no private deck or person", not any(w in _txt for w in _private))
+check("no private theme ships in the package", not any(n.startswith("bill") for n in os.listdir(os.path.join(os.path.dirname(WS.__file__), "themes"))))
+
 # temp profiles are cleaned up
 left = [d for d in os.listdir(tempfile.gettempdir()) if d.startswith("studio-render-")]
 check("no browser profile is left behind", left == [])

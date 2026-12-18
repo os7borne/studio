@@ -1,0 +1,645 @@
+{
+ "meta": {
+  "title": "Runway model (sample, fictional data)",
+  "subtitle": "",
+  "author": "",
+  "date": "",
+  "theme": "default",
+  "output": "sheet.html"
+ },
+ "tabs": [
+  {
+   "id": "t1",
+   "name": "Assumptions",
+   "cols": {
+    "A": {
+     "w": 260
+    },
+    "B": {
+     "w": 130
+    }
+   },
+   "freeze": {
+    "rows": 1,
+    "cols": 0
+   },
+   "cells": {
+    "A1": {
+     "v": "Assumption",
+     "s": {
+      "b": true,
+      "bg": "#E3EEE9"
+     }
+    },
+    "B1": {
+     "v": "Value",
+     "s": {
+      "b": true,
+      "bg": "#E3EEE9",
+      "al": "right"
+     }
+    },
+    "A2": {
+     "v": "Opening cash"
+    },
+    "B2": {
+     "v": 420000,
+     "fmt": "#,##0",
+     "s": {
+      "bg": "#FFF8E1"
+     }
+    },
+    "A3": {
+     "v": "Monthly revenue, January"
+    },
+    "B3": {
+     "v": 38000,
+     "fmt": "#,##0",
+     "s": {
+      "bg": "#FFF8E1"
+     }
+    },
+    "A4": {
+     "v": "Monthly revenue growth"
+    },
+    "B4": {
+     "v": 0.06,
+     "fmt": "0.0%",
+     "s": {
+      "bg": "#FFF8E1"
+     }
+    },
+    "A5": {
+     "v": "Gross margin"
+    },
+    "B5": {
+     "v": 0.62,
+     "fmt": "0.0%",
+     "s": {
+      "bg": "#FFF8E1"
+     }
+    },
+    "A6": {
+     "v": "Salaries per month"
+    },
+    "B6": {
+     "v": 41000,
+     "fmt": "#,##0",
+     "s": {
+      "bg": "#FFF8E1"
+     }
+    },
+    "A7": {
+     "v": "Software and hosting per month"
+    },
+    "B7": {
+     "v": 4200,
+     "fmt": "#,##0",
+     "s": {
+      "bg": "#FFF8E1"
+     }
+    },
+    "A8": {
+     "v": "Marketing per month"
+    },
+    "B8": {
+     "v": 9000,
+     "fmt": "#,##0",
+     "s": {
+      "bg": "#FFF8E1"
+     }
+    },
+    "A9": {
+     "v": "Other overheads per month"
+    },
+    "B9": {
+     "v": 5500,
+     "fmt": "#,##0",
+     "s": {
+      "bg": "#FFF8E1"
+     }
+    }
+   }
+  },
+  {
+   "id": "t2",
+   "name": "Cash plan",
+   "cols": {
+    "A": {
+     "w": 220
+    },
+    "B": {
+     "w": 100
+    },
+    "C": {
+     "w": 100
+    },
+    "D": {
+     "w": 100
+    },
+    "E": {
+     "w": 100
+    },
+    "F": {
+     "w": 100
+    },
+    "G": {
+     "w": 100
+    }
+   },
+   "freeze": {
+    "rows": 1,
+    "cols": 1
+   },
+   "cells": {
+    "A1": {
+     "v": "Month",
+     "s": {
+      "b": true,
+      "bg": "#E3EEE9"
+     }
+    },
+    "B1": {
+     "v": "Jan",
+     "s": {
+      "b": true,
+      "bg": "#E3EEE9",
+      "al": "right"
+     }
+    },
+    "C1": {
+     "v": "Feb",
+     "s": {
+      "b": true,
+      "bg": "#E3EEE9",
+      "al": "right"
+     }
+    },
+    "D1": {
+     "v": "Mar",
+     "s": {
+      "b": true,
+      "bg": "#E3EEE9",
+      "al": "right"
+     }
+    },
+    "E1": {
+     "v": "Apr",
+     "s": {
+      "b": true,
+      "bg": "#E3EEE9",
+      "al": "right"
+     }
+    },
+    "F1": {
+     "v": "May",
+     "s": {
+      "b": true,
+      "bg": "#E3EEE9",
+      "al": "right"
+     }
+    },
+    "G1": {
+     "v": "Jun",
+     "s": {
+      "b": true,
+      "bg": "#E3EEE9",
+      "al": "right"
+     }
+    },
+    "A2": {
+     "v": "Revenue"
+    },
+    "A3": {
+     "v": "Gross profit"
+    },
+    "A4": {
+     "v": "Salaries"
+    },
+    "A5": {
+     "v": "Software and hosting"
+    },
+    "A6": {
+     "v": "Marketing"
+    },
+    "A7": {
+     "v": "Other overheads"
+    },
+    "A8": {
+     "v": "Total costs",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     }
+    },
+    "A9": {
+     "v": "Net cash flow",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     }
+    },
+    "A10": {
+     "v": "Closing cash",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     }
+    },
+    "A11": {
+     "v": "Runway (months)"
+    },
+    "B2": {
+     "f": "Assumptions!$B$3",
+     "fmt": "#,##0",
+     "c": 38000
+    },
+    "B3": {
+     "f": "B2*Assumptions!$B$5",
+     "fmt": "#,##0",
+     "c": 23560
+    },
+    "B4": {
+     "f": "Assumptions!$B$6",
+     "fmt": "#,##0",
+     "c": 41000
+    },
+    "B5": {
+     "f": "Assumptions!$B$7",
+     "fmt": "#,##0",
+     "c": 4200
+    },
+    "B6": {
+     "f": "Assumptions!$B$8",
+     "fmt": "#,##0",
+     "c": 9000
+    },
+    "B7": {
+     "f": "Assumptions!$B$9",
+     "fmt": "#,##0",
+     "c": 5500
+    },
+    "B8": {
+     "f": "SUM(B4:B7)",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": 59700
+    },
+    "B9": {
+     "f": "B3-B8",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": -36140
+    },
+    "B10": {
+     "f": "Assumptions!$B$2+B9",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": 383860
+    },
+    "B11": {
+     "f": "IF(B9>=0,\"n/a\",ROUND(B10/-B9,1))",
+     "fmt": "0.0",
+     "s": {
+      "al": "right"
+     },
+     "c": 10.6
+    },
+    "C2": {
+     "f": "B2*(1+Assumptions!$B$4)",
+     "fmt": "#,##0",
+     "c": 40280
+    },
+    "C3": {
+     "f": "C2*Assumptions!$B$5",
+     "fmt": "#,##0",
+     "c": 24973.6
+    },
+    "C4": {
+     "f": "Assumptions!$B$6",
+     "fmt": "#,##0",
+     "c": 41000
+    },
+    "C5": {
+     "f": "Assumptions!$B$7",
+     "fmt": "#,##0",
+     "c": 4200
+    },
+    "C6": {
+     "f": "Assumptions!$B$8",
+     "fmt": "#,##0",
+     "c": 9000
+    },
+    "C7": {
+     "f": "Assumptions!$B$9",
+     "fmt": "#,##0",
+     "c": 5500
+    },
+    "C8": {
+     "f": "SUM(C4:C7)",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": 59700
+    },
+    "C9": {
+     "f": "C3-C8",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": -34726.4
+    },
+    "C10": {
+     "f": "B10+C9",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": 349133.6
+    },
+    "C11": {
+     "f": "IF(C9>=0,\"n/a\",ROUND(C10/-C9,1))",
+     "fmt": "0.0",
+     "s": {
+      "al": "right"
+     },
+     "c": 10.1
+    },
+    "D2": {
+     "f": "C2*(1+Assumptions!$B$4)",
+     "fmt": "#,##0",
+     "c": 42696.8
+    },
+    "D3": {
+     "f": "D2*Assumptions!$B$5",
+     "fmt": "#,##0",
+     "c": 26472.016
+    },
+    "D4": {
+     "f": "Assumptions!$B$6",
+     "fmt": "#,##0",
+     "c": 41000
+    },
+    "D5": {
+     "f": "Assumptions!$B$7",
+     "fmt": "#,##0",
+     "c": 4200
+    },
+    "D6": {
+     "f": "Assumptions!$B$8",
+     "fmt": "#,##0",
+     "c": 9000
+    },
+    "D7": {
+     "f": "Assumptions!$B$9",
+     "fmt": "#,##0",
+     "c": 5500
+    },
+    "D8": {
+     "f": "SUM(D4:D7)",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": 59700
+    },
+    "D9": {
+     "f": "D3-D8",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": -33227.984
+    },
+    "D10": {
+     "f": "C10+D9",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": 315905.616
+    },
+    "D11": {
+     "f": "IF(D9>=0,\"n/a\",ROUND(D10/-D9,1))",
+     "fmt": "0.0",
+     "s": {
+      "al": "right"
+     },
+     "c": 9.5
+    },
+    "E2": {
+     "f": "D2*(1+Assumptions!$B$4)",
+     "fmt": "#,##0",
+     "c": 45258.608
+    },
+    "E3": {
+     "f": "E2*Assumptions!$B$5",
+     "fmt": "#,##0",
+     "c": 28060.33696
+    },
+    "E4": {
+     "f": "Assumptions!$B$6",
+     "fmt": "#,##0",
+     "c": 41000
+    },
+    "E5": {
+     "f": "Assumptions!$B$7",
+     "fmt": "#,##0",
+     "c": 4200
+    },
+    "E6": {
+     "f": "Assumptions!$B$8",
+     "fmt": "#,##0",
+     "c": 9000
+    },
+    "E7": {
+     "f": "Assumptions!$B$9",
+     "fmt": "#,##0",
+     "c": 5500
+    },
+    "E8": {
+     "f": "SUM(E4:E7)",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": 59700
+    },
+    "E9": {
+     "f": "E3-E8",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": -31639.66304
+    },
+    "E10": {
+     "f": "D10+E9",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": 284265.95296
+    },
+    "E11": {
+     "f": "IF(E9>=0,\"n/a\",ROUND(E10/-E9,1))",
+     "fmt": "0.0",
+     "s": {
+      "al": "right"
+     },
+     "c": 9
+    },
+    "F2": {
+     "f": "E2*(1+Assumptions!$B$4)",
+     "fmt": "#,##0",
+     "c": 47974.12448
+    },
+    "F3": {
+     "f": "F2*Assumptions!$B$5",
+     "fmt": "#,##0",
+     "c": 29743.9571776
+    },
+    "F4": {
+     "f": "Assumptions!$B$6",
+     "fmt": "#,##0",
+     "c": 41000
+    },
+    "F5": {
+     "f": "Assumptions!$B$7",
+     "fmt": "#,##0",
+     "c": 4200
+    },
+    "F6": {
+     "f": "Assumptions!$B$8",
+     "fmt": "#,##0",
+     "c": 9000
+    },
+    "F7": {
+     "f": "Assumptions!$B$9",
+     "fmt": "#,##0",
+     "c": 5500
+    },
+    "F8": {
+     "f": "SUM(F4:F7)",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": 59700
+    },
+    "F9": {
+     "f": "F3-F8",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": -29956.0428224
+    },
+    "F10": {
+     "f": "E10+F9",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": 254309.9101376
+    },
+    "F11": {
+     "f": "IF(F9>=0,\"n/a\",ROUND(F10/-F9,1))",
+     "fmt": "0.0",
+     "s": {
+      "al": "right"
+     },
+     "c": 8.5
+    },
+    "G2": {
+     "f": "F2*(1+Assumptions!$B$4)",
+     "fmt": "#,##0",
+     "c": 50852.5719488
+    },
+    "G3": {
+     "f": "G2*Assumptions!$B$5",
+     "fmt": "#,##0",
+     "c": 31528.594608256
+    },
+    "G4": {
+     "f": "Assumptions!$B$6",
+     "fmt": "#,##0",
+     "c": 41000
+    },
+    "G5": {
+     "f": "Assumptions!$B$7",
+     "fmt": "#,##0",
+     "c": 4200
+    },
+    "G6": {
+     "f": "Assumptions!$B$8",
+     "fmt": "#,##0",
+     "c": 9000
+    },
+    "G7": {
+     "f": "Assumptions!$B$9",
+     "fmt": "#,##0",
+     "c": 5500
+    },
+    "G8": {
+     "f": "SUM(G4:G7)",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": 59700
+    },
+    "G9": {
+     "f": "G3-G8",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": -28171.405391744
+    },
+    "G10": {
+     "f": "F10+G9",
+     "s": {
+      "b": true,
+      "bg": "#F5F7FA"
+     },
+     "fmt": "#,##0",
+     "c": 226138.504745856
+    },
+    "G11": {
+     "f": "IF(G9>=0,\"n/a\",ROUND(G10/-G9,1))",
+     "fmt": "0.0",
+     "s": {
+      "al": "right"
+     },
+     "c": 8
+    }
+   }
+  }
+ ]
+}

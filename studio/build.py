@@ -83,7 +83,7 @@ class Rendered:
 def render(deck_dir, collect_errors=False):
     """Render a deck without writing anything. With collect_errors, a slide that fails becomes an error entry instead of stopping the build."""
     spec = json.load(open(os.path.join(deck_dir, "deck.json"), encoding="utf-8"))
-    theme = load_theme(spec["meta"].get("theme", "billions"), deck_dir)
+    theme = load_theme(spec["meta"].get("theme", "default"), deck_dir)
     components.configure(theme)
     deck = Deck(spec, deck_dir)
     css = open(os.path.join(HERE, "engine", "style.css"), encoding="utf-8").read().replace("/*{{THEME_ROOT}}*/", theme_root(theme))

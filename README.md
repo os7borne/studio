@@ -22,7 +22,8 @@ Replace `https://github.com/os7borne/studio` with the studio repository address.
 ## Start
 ```
 mkdir my-decks && cd my-decks
-studio init      # decks/, AGENTS.md, CLAUDE.md, a Claude skill, a sample deck
+studio init      # decks/, AGENTS.md, CLAUDE.md, a Claude skill, the design gallery and three fictional samples:
+                 # a deck (quarterly-review), a doc (product-memo) and a sheet (runway-model)
 studio open      # your library, in the browser
 ```
 With an agent, start it in that folder and ask for a deck. It finds `AGENTS.md` and `CLAUDE.md`.

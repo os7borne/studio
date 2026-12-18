@@ -19,4 +19,4 @@ studio = "studio.__main__:cli"
 packages = ["studio", "studio.layouts"]
 
 [tool.setuptools.package-data]
-studio = ["engine/*", "themes/*.json", "icons.json", "AGENTS.md", "examples/*/deck.json", "templates/*", "deploy/*"]
+studio = ["engine/*", "themes/*.json", "icons.json", "AGENTS.md", "examples/*/deck.json", "examples/*/doc.json", "examples/*/sheet.json", "templates/*", "deploy/*"]

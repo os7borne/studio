@@ -24,9 +24,20 @@ def init(folder="."):
     _copy(os.path.join(HERE, "templates", "CLAUDE.md"), os.path.join(root, "CLAUDE.md"), made, skipped, root)
     _copy(os.path.join(HERE, "templates", "SKILL.md"), os.path.join(root, ".claude", "skills", "studio", "SKILL.md"), made, skipped, root)
     _copy(os.path.join(HERE, "examples", "gallery", "deck.json"), os.path.join(root, "decks", "gallery", "deck.json"), made, skipped, root)
+    for name, fn in (("quarterly-review", "deck.json"), ("product-memo", "doc.json"), ("runway-model", "sheet.json")):   # one fictional sample each of a deck, a doc and a sheet
+        _copy(os.path.join(HERE, "examples", name, fn), os.path.join(root, "decks", name, fn), made, skipped, root)
     gallery = os.path.join(root, "decks", "gallery")
     if os.path.exists(os.path.join(gallery, "deck.json")) and not os.path.exists(os.path.join(gallery, "deck.html")):
         from . import build as B
         B.build(gallery)
         made.append(os.path.join("decks", "gallery", "deck.html"))
+    from . import build as B, docs as D, sheet as SH
+    for name, mod in (("quarterly-review", B), ("product-memo", D), ("runway-model", SH)):
+        folder = os.path.join(root, "decks", name)
+        if os.path.exists(folder) and not any(f.endswith(".html") for f in os.listdir(folder)):
+            try:
+                mod.build(folder)
+                made.append(os.path.join("decks", name, "(built)"))
+            except Exception as e:  # noqa: BLE001  (a sample that will not build must not stop init)
+                skipped.append(f"decks/{name} (not built: {e})")
     return root, made, skipped
