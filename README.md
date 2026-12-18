@@ -22,8 +22,8 @@ You don't need to write code. You do need an agent that can run commands or talk
 
 1. **Ask your agent for a first draft.** "Build a ten-slide board update from this brief." "Turn these notes into a decision memo." "Make a twelve-month model with three growth scenarios."
 2. **Open it in studio** and read it the way your reader will.
-3. **Comment where it's wrong.** Click the slide, paragraph or cell. Say what you want, and pick what kind of change it is: edit text, add something, delete something, restructure, or other.
-4. **Your agent makes the changes** and marks each comment done. You see them, and every edit is saved to a History you can restore from.
+3. **Point at what needs to change.** As you read, click any slide, paragraph or cell and say what you want, on the fly, as it occurs to you. Pick what kind of change it is (edit text, add something, delete something, restructure, or other) and keep reading. You don't stop to make the edit.
+4. **Your agent gets to work** on everything you pointed at, makes the changes and marks each one done. You see them, and every edit is saved to a History you can restore from.
 5. **Send it.** Export to PowerPoint, Word, Excel, PDF, PNG, Markdown or HTML, with the comments carried along if you want them.
 
 ## Decks you can fix without leaving them
@@ -45,6 +45,8 @@ Sheets have tabs, 45 formula functions, number formats, fills and text colours, 
 ![A decision memo on an A4 page, with a header table and a highlighted "Decision needed" line](docs/images/doc.png)
 
 Memos, reports and research notes are laid out on A4 pages with a consistent type scale and themes, so they look like documents and not like web pages. Start from a template (memo, report, research note) or from blank, and add your own templates for the kinds of document you make every week.
+
+**Make your own templates.** Ask your agent: "make a template for our weekly client update", or point it at a deck or document you already like and ask it to turn that into a template. It keeps the structure, wording and styling, and tells itself what to ask you each time it fills the template in. Your templates appear in the library next to the built-in ones, and you can change them later by asking.
 
 ## One library for all of it
 
