@@ -1,67 +1,151 @@
 # studio
 
-Decks, documents and spreadsheets that you and an AI agent work on together, by commenting on the exact spot that needs to change. Plain files you own, on your computer or your own server. Open source (AGPL-3.0).
+**Stop editing by hand. Click the exact spot that's wrong, say what you want, and your AI agent makes the change.**
 
-> **New here?** Ask the admin to add your email, open your studio's address, sign in with the emailed PIN, then open a deck (comment, edit or present, depending on your role). To work from your own computer instead, see Install below.
+If you make a lot of decks, documents and spreadsheets, you know where the time goes. A first draft is quick now, from an agent or a template. The slow part comes after: nudging one number, rewriting one slide, fixing the table that moved, then doing it all again when someone says "can you also show the break-even month?"
 
-## See it working
+studio is built for that slow part. You open your deck, memo or model in the browser, click the sentence, chart or cell that needs work, and write what you want. Your agent reads the comment, makes the change, and marks it done. You review the result instead of redoing the edit yourself.
 
-Everything below is a demo workspace for a made-up coffee company called Pinecrest, with fictional numbers. It is not shipped in the repository; the screenshots are of studio running on it. The deck, the memo and the spreadsheet use the same figures, such as the same fixed costs and the same break-even month.
+![A comment pinned to a chart on a slide: "Can we show the break-even month on this chart? The board will ask."](docs/images/deck-comment.png)
 
-![The library: a deck, two documents and a spreadsheet, each with a real picture of its first page](docs/images/library.png)
+Everything is a plain file on your computer or your own server. Decks, A4 documents and spreadsheets sit together in one library, and export to PowerPoint, Word, Excel and PDF when it's time to send them.
 
-**One library for decks, documents and spreadsheets.** Every item shows a picture of what is inside it, what changed last and how many comments are open. Search covers titles, slide text and sources.
+*The screenshots on this page are a made-up coffee company, Pinecrest, with fictional numbers.*
 
-![Deck in edit mode with a column of live slide thumbnails on the left](docs/images/deck-edit.png)
+## Who it's for
 
-**Edit a deck without leaving it.** In edit mode a column of live thumbnails lists every slide. Click to jump, drag to reorder, hover to copy or delete.
+People who make decks, documents and spreadsheets all the time: the working professional whose week is a board update, a client memo, a pricing model and another round of changes to all three.
 
-![A comment pinned to a chart on a slide, tagged "Edit text"](docs/images/deck-comment.png)
+You don't need to write code. You do need an agent that can run commands or talk MCP (Claude Code, Codex, opencode, Cursor and Hermes all work), because the agent is the one doing the editing. studio gives it a place to work and gives you a way to steer it.
 
-**Comment on the exact spot, then let the agent do it.** Click a slide, a block or a spreadsheet cell and say what should change: *"Can we show the break-even month on this chart? The board will ask."* Tag it with the kind of change it asks for. Your agent reads open comments over MCP, makes the change, and marks the comment done. You review the result instead of doing the edit yourself.
+## How a day with it goes
 
-![A spreadsheet with live formulas, a bold total row and a coloured header](docs/images/sheet.png)
+1. **Ask your agent for a first draft.** "Build a ten-slide board update from this brief." "Turn these notes into a decision memo." "Make a twelve-month model with three growth scenarios."
+2. **Open it in studio** and read it the way your reader will.
+3. **Comment where it's wrong.** Click the slide, paragraph or cell. Say what you want, and pick what kind of change it is: edit text, add something, delete something, restructure, or other.
+4. **Your agent makes the changes** and marks each comment done. You see them, and every edit is saved to a History you can restore from.
+5. **Send it.** Export to PowerPoint, Word, Excel, PDF, PNG, Markdown or HTML, with the comments carried along if you want them.
 
-**Spreadsheets with live formulas.** Tabs, 45 functions, click a cell while typing `=SUM(` to add it to the formula, text and fill colours, Excel import and export. The demo deck quotes figures from this model.
+## Decks you can fix without leaving them
 
-![A decision memo on an A4 page with a header table and a highlighted decision](docs/images/doc.png)
+![Deck edit mode: a column of live slide thumbnails on the left, the open slide on the right](docs/images/deck-edit.png)
 
-**Documents that look finished.** A4 pages, a fixed type scale and themes, so a memo looks like a memo without anyone tuning fonts. A check flags overflow and claims with no source.
+Open a deck and press **Edit**. A column on the left shows every slide as it really looks, grouped by section. Click one to jump to it, drag to reorder, hover to copy or delete, and use *Add a slide* at the bottom. Click any text on the slide to change it yourself when that's quicker than asking.
+
+Decks are built from a small set of layouts and a fixed type scale, so a slide made by an agent looks like it belongs next to one you made. Charts and diagrams are drawn from the data on the slide, and a check flags text that overflows, charts with missing data and claims with no source before the deck goes out.
+
+## Spreadsheets with real formulas
+
+![A spreadsheet: a twelve-month model with subscribers, revenue, costs, net profit and cash balance](docs/images/sheet.png)
+
+Sheets have tabs, 45 formula functions, number formats, fills and text colours, and Excel import and export. Typing `=SUM(` and then clicking or dragging cells writes the references for you, so you don't count columns by eye. Comment on a cell the same way you would on a slide, and the agent sees which cell you mean.
+
+## Documents that look finished
+
+![A decision memo on an A4 page, with a header table and a highlighted "Decision needed" line](docs/images/doc.png)
+
+Memos, reports and research notes are laid out on A4 pages with a consistent type scale and themes, so they look like documents and not like web pages. Start from a template (memo, report, research note) or from blank, and add your own templates for the kinds of document you make every week.
+
+## One library for all of it
+
+![The library: a spreadsheet, two documents and a deck, each shown by a picture of its first page](docs/images/library.png)
+
+Decks, documents and spreadsheets live in one library with a picture of what's inside each, when it last changed and how many comments are still open. Search covers titles, slide text and sources, so "that slide about churn" is one search away. Decks are orange, documents blue, sheets green.
+
+## On your phone
 
 <p align="center">
-  <img src="docs/images/phone-library.png" width="260" alt="The library on a phone">
-  &nbsp;&nbsp;
-  <img src="docs/images/phone-comment.png" width="260" alt="Commenting on a slide on a phone">
+  <img src="docs/images/phone-library.png" width="250" alt="The library on a phone">
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/images/phone-comment.png" width="250" alt="Commenting on a slide on a phone">
 </p>
 
-**On a phone.** Read, present and comment from a one-row bar. Editing on a phone is not built yet.
+Read, present and comment from your phone, with one row of controls at the bottom. On a studio you host, that means you can leave a comment on the train and your agent can act on it before you're back at your desk. Editing on a phone isn't built yet.
 
-### Why people use it
+## Keyboard shortcuts
 
-- **Faster than editing by hand.** Comment on a section and an agent rewrites it, instead of you opening the file and doing it.
-- **You keep the files.** Everything is a plain file in a folder. Nothing is locked inside a website, and you can export to Word, PowerPoint, PDF, Excel, Markdown, HTML or PNG.
-- **Every change can be undone.** Each edit is saved to a History you can restore from.
-- **Checked before it goes out.** Overflowing text and claims with no source are flagged by a check, not left for the reader to find.
-- **Works with the agent you already use.** Claude Code, Codex, opencode, Hermes, Cursor or your own, over MCP. On your own machine there is no sign-in or server; the agent runs studio as a local program.
-- **Share it safely.** Self-host it, sign people in, and give each person a role per item: viewer, commenter or editor.
+Hover over any button to see its shortcut. The ones worth learning:
 
-### How it compares with Claude Docs
+**Decks**
 
-They solve different problems, and both can be the right tool. This is what each one says about itself; where the Claude Docs guidance is silent, it says "not stated" and you should check it in Claude before quoting it. Read on 18 December 2026.
+| Key | What it does |
+|---|---|
+| `→` `Space` `Enter` `Page Down` | Next slide |
+| `←` `Backspace` `Page Up` | Previous slide |
+| `Home` `End` | First or last slide |
+| `F` | Full screen |
+| `M` | Switch between presenting and editing |
+| `E` | Turn text editing on or off (in edit mode) |
+| `C` | Turn commenting on or off (in edit mode) |
+| `Enter` | Finish editing a piece of text (`Shift` `Enter` for a line break) |
+| `Delete` | Remove the selected image or shape |
+| `Esc` | Leave editing or commenting |
+| `⌘ S` / `Ctrl S` | Save |
+| `⌘ P` / `Ctrl P` | Export as PDF |
+
+**Documents**
+
+| Key | What it does |
+|---|---|
+| `←` `→` | Previous or next page |
+| `M` | Switch between reading and editing |
+| `E` | Turn text editing on or off |
+| `C` | Turn commenting on or off |
+| `F` | Reading view |
+| `Enter` | Finish editing a block |
+| `Esc` | Leave editing or commenting |
+
+**Spreadsheets**
+
+| Key | What it does |
+|---|---|
+| Arrow keys | Move between cells (`Shift` to select a range) |
+| `Tab` / `Shift Tab` | Move right or left |
+| `Enter` | Start editing the cell; while editing, save it and move down |
+| `F2` | Edit the cell you're on |
+| Just start typing | Replace the cell's contents |
+| `Esc` | Cancel the edit |
+| `Delete` | Clear the selected cells |
+| `Home` | Start of the row |
+| `Page Up` / `Page Down` | Up or down 20 rows |
+| `⌘ A` | Select everything |
+| `⌘ Z` / `⌘ ⇧ Z` (or `⌘ Y`) | Undo / redo |
+| `⌘ B` / `⌘ I` | Bold / italic |
+| `M` | Switch between viewing and editing |
+| `C` | Turn commenting on or off |
+| `↑` `↓` then `Tab` | Pick a formula suggestion while typing a function name |
+
+On Windows and Linux use `Ctrl` where this page says `⌘`.
+
+## Why not just use a document editor?
+
+You can, and for one document written in one place it may be the quickest way. studio is for when you make many of them, and you want an agent to do the editing.
+
+- **You don't do the edit.** Pointing at the problem is faster than opening the file, finding the line and fixing it.
+- **The agent knows where you mean.** A comment is attached to a slide, a paragraph or a cell, not to a vague instruction in a chat.
+- **Nothing is locked in.** Files are plain files in a folder. Export to the formats your clients use.
+- **You can always go back.** Every change is in History.
+- **It runs where you choose.** On your computer, with no sign-in, or on your own server with sign-in and a role for each person: viewer, commenter or editor.
+
+### Compared with Claude Docs
+
+They solve different problems and either can be the right tool. This is what each says about itself; where the Claude Docs guidance says nothing, the cell says "not stated", and you should check it in Claude before quoting it. Read on 18 December 2026.
 
 | | studio | Claude Docs |
 |---|---|---|
 | Kinds of file | Decks, A4 docs and spreadsheets in one library | Docs, with tabs holding text, tables and charts |
-| Where it lives | Plain files in a folder on your machine or your own server | In claude.ai |
+| Where it lives | Plain files on your machine or your own server | In claude.ai |
 | Spreadsheets | Live formulas, tabs, Excel import and export | Not part of the Docs guidance |
-| Comments | Pinned to a slide, block or cell and tagged with the kind of change; an agent acts on them | Comments on words, with replies; Claude can be asked to act from a comment |
+| Comments | Pinned to a slide, block or cell and tagged with the kind of change; an agent acts on them | On words, with replies; Claude can be asked to act from a comment |
 | Version history | Every edit saved and restorable | Version history, where listed |
 | Export | Markdown, HTML, Word, PowerPoint, PDF, PNG, Excel | Word, PDF, Markdown, HTML, text; a copy to Google Docs or Notion |
 | Agent access | An MCP server any MCP agent can use | Claude edits inside claude.ai |
 | On a phone | Read, present and comment | Phone apps with Share and Export |
 | Ownership | Open source (AGPL-3.0); self-host | A hosted Anthropic product |
 
-Claude Docs is the quickest way to write and share one document inside claude.ai. studio is for teams that want decks, documents and spreadsheets as files they own, with an agent working on them through comments.
+Claude Docs is the quickest way to write and share one document inside claude.ai. studio is for people who make decks, documents and spreadsheets all the time, want them as files they own, and want an agent working on them through comments.
+
+> **New here?** Ask the admin to add your email, open your studio's address, sign in with the emailed PIN, then open a deck (comment, edit or present, depending on your role). To work from your own computer instead, see Install below.
 
 ## Install (paste this into your agent)
 
