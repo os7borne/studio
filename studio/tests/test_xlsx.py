@@ -232,4 +232,26 @@ except FileExistsError:
 xp = X.export(folder)
 check("export writes <name>.xlsx beside the sheet and it re-imports", xp.endswith("from-csv.xlsx") and X.import_xlsx(xp)[0]["tabs"][0]["cells"]["B2"]["v"] == 2)
 
+
+# ---- notes and print setup
+import io as _io, zipfile as _zf
+from xml.dom import minidom as _md
+sp = S.new_spec("N", "Tab one")
+S.add_tab(sp, "Tab two")
+S.set_cells(sp, "Tab one", {"B3": {"v": 1}})
+cm = [{"blockId": "Tab one!B3", "type": "Question", "text": "Why <1>?", "status": "open", "author": "Dana"},
+      {"blockId": "Tab one!A1", "type": "Change", "text": "done one", "status": "done"},
+      {"blockId": "Gone!A1", "type": "Change", "text": "no such tab", "status": "open"}]
+data = X.export_bytes(sp, cm)
+zz = _zf.ZipFile(_io.BytesIO(data))
+for nm in zz.namelist():
+    if nm.endswith((".xml", ".rels", ".vml")):
+        _md.parseString(zz.read(nm))
+check("open comments become notes on the right cell; resolved ones and unknown tabs do not", b'ref="B3"' in zz.read("xl/comments1.xml") and b"Why &lt;1&gt;?" in zz.read("xl/comments1.xml")
+      and b"done one" not in zz.read("xl/comments1.xml") and not any("comments2" in n for n in zz.namelist()))
+check("the note is wired up: legacy drawing, relationships and content types", b"legacyDrawing" in zz.read("xl/worksheets/sheet1.xml") and b"legacyDrawing" not in zz.read("xl/worksheets/sheet2.xml")
+      and b"vmlDrawing1.vml" in zz.read("xl/worksheets/_rels/sheet1.xml.rels") and b"comments+xml" in zz.read("[Content_Types].xml") and b"<x:Row>2</x:Row><x:Column>1</x:Column>" in zz.read("xl/drawings/vmlDrawing1.vml"))
+check("a workbook without comments has no note parts", not any("comments" in n for n in _zf.ZipFile(_io.BytesIO(X.export_bytes(sp))).namelist()))
+check("print setup: landscape, one page wide", b'orientation="landscape"' in zz.read("xl/worksheets/sheet1.xml") and b'fitToWidth="1"' in zz.read("xl/worksheets/sheet1.xml"))
+
 print(f"all passed ({ok})")

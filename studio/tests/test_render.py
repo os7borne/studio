@@ -51,6 +51,23 @@ RN.browser = saved
 if old is None: os.environ.pop("STUDIO_CHROME")
 else: os.environ["STUDIO_CHROME"] = old
 
+
+# a sheet draws every tab, each with only its data
+from studio import sheet as SH
+import io as _io
+sf = SH.scaffold("books", "Books", items)
+spx = SH.load(sf)
+SH.set_cells(spx, "Sheet1", {"A1": {"v": "Alpha"}, "B2": {"v": 5}})
+SH.add_tab(spx, "Second")
+SH.set_cells(spx, "Second", {"A1": {"v": "Beta"}})
+SH.save(sf, spx) if hasattr(SH, "save") else json.dump(spx, open(os.path.join(sf, "sheet.json"), "w"))
+r = EX.export(sf, "pdf")
+pages = len(re.findall(rb"/Type\s*/Page[^s]", r.data))
+check("a sheet's PDF has a page per tab, not the first tab only", pages == 2 and any("2 tabs" in x for x in r.notes))
+r = EX.export(sf, "png")
+zi = zipfile.ZipFile(_io.BytesIO(r.data))
+check("a sheet's PNG is a zip with one image per tab", r.content_type == "application/zip" and len(zi.namelist()) == 2 and all(zi.read(x)[:4] == b"\x89PNG" for x in zi.namelist()))
+
 # temp profiles are cleaned up
 left = [d for d in os.listdir(tempfile.gettempdir()) if d.startswith("studio-render-")]
 check("no browser profile is left behind", left == [])

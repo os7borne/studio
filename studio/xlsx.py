@@ -121,7 +121,7 @@ def _num(v):
     return repr(v) if isinstance(v, float) else str(v)
 
 
-def _sheet_xml(tab, styles, strings):
+def _sheet_xml(tab, styles, strings, legacy_rid=None):
     rows = {}
     for ref, cell in tab["cells"].items():
         p = F.parse_ref(ref)
@@ -178,8 +178,49 @@ def _sheet_xml(tab, styles, strings):
         cx = "".join(_c("col", {"min": F.col_number(k), "max": F.col_number(k), "width": round(max(1, (v["w"] - 5) / 7), 2), "customWidth": 1})
                      for k, v in sorted(tab["cols"].items(), key=lambda kv: F.col_number(kv[0])))
         cols = _c("cols", None, cx)
+    # print setup: landscape, one page wide, and the page's own default row height and column width (24px rows, 100px columns)
+    legacy = f'<legacyDrawing r:id="{legacy_rid}"/>' if legacy_rid else ""
     return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
-            f'<worksheet xmlns="{NS}" xmlns:r="{RNS}">{view}<sheetFormatPr defaultRowHeight="15"/>{cols}<sheetData>{"".join(out)}</sheetData></worksheet>')
+            f'<worksheet xmlns="{NS}" xmlns:r="{RNS}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>{view}'
+            '<sheetFormatPr defaultColWidth="13.57" defaultRowHeight="18" customHeight="1"/>'
+            f'{cols}<sheetData>{"".join(out)}</sheetData>'
+            '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
+            f'{legacy}</worksheet>')
+
+
+def _notes(comments, tabs):
+    """Open cell comments ("Tab!A1") grouped by tab name -> {tab: [(ref, text)]}; only cells that exist as tabs are kept."""
+    out = {}
+    names = {t["name"] for t in tabs}
+    for c in comments or []:
+        if not isinstance(c, dict) or c.get("status") == "done":
+            continue
+        tab, _, ref = str(c.get("blockId", "")).rpartition("!")
+        if tab in names and F.parse_ref(ref):
+            who = str(c.get("author") or c.get("by") or "").strip()
+            kind = str(c.get("type") or "").strip()
+            head = (kind + (" - " + who if who else "")).strip()
+            out.setdefault(tab, []).append((ref, (head + ": " if head else "") + str(c.get("text", ""))))
+    return out
+
+
+def _comments_xml(notes):
+    body = "".join(f'<comment ref="{ref}" authorId="0"><text><r><rPr><sz val="9"/><rFont val="Tahoma"/></rPr><t xml:space="preserve">{escape(text)}</t></r></text></comment>' for ref, text in notes)
+    return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+            f'<comments xmlns="{NS}"><authors><author>studio</author></authors><commentList>{body}</commentList></comments>')
+
+
+def _vml(notes):
+    shapes = ""
+    for i, (ref, _) in enumerate(notes):
+        r, c = F.parse_ref(ref)
+        shapes += (f'<v:shape id="_x0000_s{1025 + i}" type="#_x0000_t202" style="position:absolute;margin-left:80pt;margin-top:2pt;width:200pt;height:70pt;z-index:{i + 1};visibility:hidden" fillcolor="#ffffe1" o:insetmode="auto">'
+                   '<v:fill color2="#ffffe1"/><v:shadow on="t" color="black" obscured="t"/><v:path o:connecttype="none"/><v:textbox style="mso-direction-alt:auto"><div style="text-align:left"></div></v:textbox>'
+                   f'<x:ClientData ObjectType="Note"><x:MoveWithCells/><x:SizeWithCells/><x:Anchor>{c}, 15, {max(r - 1, 0)}, 2, {c + 3}, 15, {r + 4}, 4</x:Anchor><x:AutoFill>False</x:AutoFill><x:Row>{r - 1}</x:Row><x:Column>{c - 1}</x:Column></x:ClientData></v:shape>')
+    return ('<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">'
+            '<o:shapelayout v:ext="edit"><o:idmap v:ext="edit" data="1"/></o:shapelayout>'
+            '<v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype>'
+            + shapes + '</xml>')
 
 
 class _Strings:
@@ -198,12 +239,13 @@ class _Strings:
                 f'<sst xmlns="{NS}" count="{len(self.items)}" uniqueCount="{len(self.items)}">{body}</sst>')
 
 
-def export_bytes(spec):
-    """A sheet spec -> the bytes of an .xlsx file."""
+def export_bytes(spec, comments=None):
+    """A sheet spec -> the bytes of an .xlsx file. comments: the sheet's comments.json list; open ones become Excel notes on their cells."""
     S.ensure(spec)
     S.recalc(spec)  # cached values are fresh
     styles, strings = _Styles(), _Strings()
-    sheets = [_sheet_xml(t, styles, strings) for t in spec["tabs"]]
+    notes = _notes(comments, spec["tabs"])
+    sheets = [_sheet_xml(t, styles, strings, "rId1" if t["name"] in notes else None) for t in spec["tabs"]]
     n = len(spec["tabs"])
     ct = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
           '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
@@ -211,7 +253,9 @@ def export_bytes(spec):
           + "".join(f'<Override PartName="/xl/worksheets/sheet{i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' for i in range(n))
           + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
           '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>'
-          '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>')
+          '<Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/>'
+          + "".join(f'<Override PartName="/xl/comments{i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml"/>' for i, t in enumerate(spec["tabs"]) if t["name"] in notes)
+          + '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>')
     rels = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
             f'<Relationships xmlns="{PNS}"><Relationship Id="rId1" Type="{RNS}/officeDocument" Target="xl/workbook.xml"/>'
             '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>')
@@ -236,6 +280,11 @@ def export_bytes(spec):
         z.writestr("xl/sharedStrings.xml", strings.xml())
         for i, x in enumerate(sheets):
             z.writestr(f"xl/worksheets/sheet{i + 1}.xml", x)
+            nt = notes.get(spec["tabs"][i]["name"])
+            if nt:
+                z.writestr(f"xl/comments{i + 1}.xml", _comments_xml(nt))
+                z.writestr(f"xl/drawings/vmlDrawing{i + 1}.vml", _vml(nt))
+                z.writestr(f"xl/worksheets/_rels/sheet{i + 1}.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' f'<Relationships xmlns="{PNS}"><Relationship Id="rId1" Type="{RNS}/vmlDrawing" Target="../drawings/vmlDrawing{i + 1}.vml"/><Relationship Id="rId2" Type="{RNS}/comments" Target="../comments{i + 1}.xml"/></Relationships>')
     return buf.getvalue()
 
 
@@ -244,8 +293,14 @@ def export(folder, path=None):
     import os
     spec = S.load(folder)
     path = path or os.path.join(folder, os.path.basename(os.path.normpath(folder)) + ".xlsx")
+    import json
+    try:
+        with open(os.path.join(folder, "comments.json"), encoding="utf-8") as f:
+            comments = json.load(f)
+    except (OSError, ValueError):
+        comments = []
     with open(path, "wb") as f:
-        f.write(export_bytes(spec))
+        f.write(export_bytes(spec, comments))
     return path
 
 

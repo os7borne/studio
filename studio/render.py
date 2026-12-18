@@ -192,7 +192,10 @@ class Page:
         return base64.b64decode(r["data"])
 
     def pdf(self, landscape=False):
-        r = self.send("Page.printToPDF", {"preferCSSPageSize": True, "printBackground": True, "landscape": landscape}, timeout=120)
+        p = {"preferCSSPageSize": True, "printBackground": True, "landscape": landscape}
+        if landscape:                          # A4 landscape (a doc and a deck set their own page size in CSS)
+            p.update(paperWidth=11.69, paperHeight=8.27, marginTop=0.4, marginBottom=0.4, marginLeft=0.4, marginRight=0.4)
+        r = self.send("Page.printToPDF", p, timeout=120)
         return base64.b64decode(r["data"])
 
 
@@ -271,12 +274,19 @@ def _sheet(pg, fmt, name, notes):
     pg.wait_for(READY, what="the sheet")
     pg.eval(FONTS, wait=True, timeout=40)
     pg.wait_for("!!document.querySelector('#gr td')", what="the grid")
-    notes.append("only the first tab is drawn (every tab in one file is planned)")
+    n = pg.eval(f"window.__printAll?window.__printAll({'true' if fmt == 'pdf' else 'false'}):0")
+    if not n:
+        raise RenderError("the sheet could not be laid out for printing")
+    if n > MAX_PAGES["sheet"]:
+        raise RenderError(f"this sheet has {n} tabs; PDF and PNG export is limited to {MAX_PAGES['sheet']}")
+    pg.eval(FONTS, wait=True, timeout=20)
     if fmt == "pdf":
-        return [pg.pdf(landscape=True)], 1
-    pg.eval(HIDE_BARS)
-    r = pg.eval("(()=>{const g=document.querySelector('#gr'),t=g.querySelector('table')||g,b=t.getBoundingClientRect();return [Math.max(0,b.left+scrollX),Math.max(0,b.top+scrollY),Math.min(b.width,4000),Math.min(b.height,6000)]})()")
-    return [pg.shot(r[0], r[1], r[2], r[3], 2)], 1
+        return [pg.pdf(landscape=True)], n
+    out = []
+    for i in range(n):
+        r = pg.eval(f"(()=>{{const s=document.querySelectorAll('#pa section')[{i}],b=s.getBoundingClientRect();return [b.left+scrollX,b.top+scrollY,Math.min(b.width,4000),Math.min(b.height,6000)]}})()")
+        out.append(pg.shot(r[0], r[1], r[2], r[3], 1.5))
+    return out, n
 
 
 DRAW = {"doc": (_doc, (1300, 1800, 1)), "deck": (_deck, (1440, 810, 1)), "sheet": (_sheet, (1300, 900, 1))}

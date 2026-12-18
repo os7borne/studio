@@ -125,6 +125,26 @@ function renderTabs(){
  if(CAN){const a=document.createElement('button');a.className='add';a.textContent='+';a.title='Add a tab';a.onclick=addTab;el.appendChild(a);}
  updTabNav();
 }
+/* used by the server's PDF and PNG export: every tab's used range, one after another, as plain tables on a page of their own */
+window.__printAll=(fit)=>{
+ const keep=[ti,NR,NC];let pa=document.getElementById('pa');if(pa)pa.remove();
+ pa=document.createElement('div');pa.id='pa';
+ S.tabs.forEach((t,i)=>{let mr=1,mc=1;for(const k in t.cells){const p=parseRef(k);if(p){mr=Math.max(mr,p[0]);mc=Math.max(mc,p[1]);}}
+  ti=i;NR=Math.min(mr,MAXR);NC=Math.min(mc,MAXC);render();
+  const sec=document.createElement('section'),h=document.createElement('h2'),g=document.createElement('div');h.textContent=t.name;g.className='g';
+  const tb=gw.querySelector('table').cloneNode(true);
+  tb.querySelectorAll('.sel,.act,.hl').forEach(e=>e.classList.remove('sel','act','hl'));
+  [...tb.querySelectorAll('tbody tr')].forEach((tr,k)=>{if(k>=mr)tr.remove();});
+  tb.querySelectorAll('tr').forEach(tr=>[...tr.children].forEach((c,k)=>{if(k>mc)c.remove();}));
+  [...tb.querySelectorAll('col')].forEach((c,k)=>{if(k>mc)c.remove();});
+  g.appendChild(tb);sec.appendChild(h);sec.appendChild(g);pa.appendChild(sec);});
+ ti=keep[0];NR=keep[1];NC=keep[2];render();
+ const st=document.createElement('style');document.head.appendChild(st);
+ for(const ss of [...document.styleSheets]){if(ss.ownerNode===st)continue;let rs;try{rs=[...ss.cssRules];}catch(e){continue;}
+  for(const r of rs){if(r.type===1&&r.selectorText&&/#gr[ >]/.test(r.selectorText)){try{st.sheet.insertRule(r.cssText.replace(/#gr\b/g,'#pa .g'),st.sheet.cssRules.length);}catch(e){}}}}
+ document.body.appendChild(pa);document.body.classList.add('pa');
+ if(fit)[...pa.querySelectorAll('section')].forEach(sec=>{const w=sec.querySelector('table').getBoundingClientRect().width;if(w>1020)sec.style.zoom=(1020/w).toFixed(4);});
+ return S.tabs.length;};
 function gotoTab(i){if(i<0||i>=S.tabs.length||i===ti&&tbl)return;commitEdit();ti=i;sel={ar:1,ac:1,fr:1,fc:1};NR=60;NC=14;gr.scrollTop=gr.scrollLeft=0;render();}
 function updTabNav(){const p=$('.pbar');if(!p)return;p.querySelector('.cur').textContent=String(ti+1).padStart(2,'0');p.querySelector('.tot').textContent=String(S.tabs.length).padStart(2,'0');
  p.querySelector('.trk b').style.width=(S.tabs.length?(ti+1)/S.tabs.length*100:0)+'%';p.querySelector('[data-p="prev"]').disabled=ti<=0;p.querySelector('[data-p="next"]').disabled=ti>=S.tabs.length-1;
@@ -346,7 +366,7 @@ pb.addEventListener('click',e=>{e.stopPropagation();const el=e.target.closest('[
  else if(a==='ex')openExport(el);else if(a==='pr')print();});
 pm.addEventListener('click',e=>{e.stopPropagation();const d=e.target.closest('[data-pg]');if(d){pm.style.display='none';gotoTab(+d.dataset.pg);}});
 document.addEventListener('click',e=>{if(!pm.contains(e.target)&&!pb.contains(e.target))pm.style.display='none';},true);
-function openExport(el){const tn=encodeURIComponent(T().name);StudioPill.exportMenu(el,[{label:'Excel',hint:'.xlsx: formulas, formats and widths kept',href:base+'export.xlsx'},{label:'CSV, this tab',hint:'.csv: the values as shown',href:base+'export.csv?tab='+tn},'sep',{label:'PDF',hint:'.pdf: the first tab, drawn like the page',href:base+'export.pdf'},{label:'PNG image',hint:'.png: the first tab as a picture',href:base+'export.png'},{label:'Print',hint:'Use the browser print dialog',fn:()=>print()},{label:'Markdown',hint:'.md: every tab as a table',href:base+'export.md'},{label:'Web page',hint:'.html: a read-only copy in one file',href:base+'export.html'}]);}
+function openExport(el){const tn=encodeURIComponent(T().name);StudioPill.exportMenu(el,[{label:'Excel',hint:'.xlsx: formulas, formats and widths kept',href:base+'export.xlsx'},{label:'CSV, this tab',hint:'.csv: the values as shown',href:base+'export.csv?tab='+tn},'sep',{label:'PDF',hint:'.pdf: every tab, landscape',href:base+'export.pdf'},{label:'PNG images',hint:'.png, or a zip with one image per tab',href:base+'export.png'},{label:'Print',hint:'Use the browser print dialog',fn:()=>print()},{label:'Markdown',hint:'.md: every tab as a table',href:base+'export.md'},{label:'Web page',hint:'.html: a read-only copy in one file',href:base+'export.html'}]);}
 $('#dl').onclick=e=>openExport(e.currentTarget);$('#undo').onclick=doUndo;$('#vwbtn').onclick=()=>setMode('present');$('#cm').onclick=()=>setCommenting(!COMMENTING);
 $('#bb').onmousedown=$('#bi').onmousedown=e=>e.preventDefault();
 $('#bb').onclick=()=>toggle('b');$('#bi').onclick=()=>toggle('i');

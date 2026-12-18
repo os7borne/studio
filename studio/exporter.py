@@ -418,4 +418,7 @@ def export(folder, fmt, tab=None):
         except (SH.SheetError, ValueError) as e:
             raise ExportError(str(e))
         return Result(text.encode("utf-8-sig"), TYPES[fmt], name + (f"-{re.sub(r'[^A-Za-z0-9_-]+', '-', tab)}" if tab else "") + ".csv", ["only one tab is in a CSV; formulas are written as their values"])
-    return Result(XL.export_bytes(spec), TYPES[fmt], name + ".xlsx", [])
+    comments = _load(folder, "comments.json", [])
+    data = XL.export_bytes(spec, comments)
+    n = sum(len(v) for v in XL._notes(comments, spec["tabs"]).values())
+    return Result(data, TYPES[fmt], name + ".xlsx", [f"{n} open comment(s) became Excel notes on their cells"] if n else [])

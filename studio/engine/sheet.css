@@ -47,6 +47,13 @@ body.sheetpage #toast{bottom:116px}
 .edtb button.ic{padding:0;width:38px;justify-content:center}
 .edtb button:disabled{opacity:.35;pointer-events:none}
 @media(max-width:700px){.edtb{gap:4px;padding:6px 8px;overflow-x:auto}.edtb button{padding:0 9px}.edtb .bk{display:none}}
+body.pa{overflow:visible;height:auto;background:#fff}
+body.pa>*:not(#pa){display:none!important}
+#pa{padding:14px;background:#fff;width:max-content;min-width:100%}
+#pa section{margin:0 0 26px}
+#pa h2{font:700 16px/1.2 Calibri,Carlito,Arial,sans-serif;color:#0b2545;margin:0 0 8px}
+#pa .g{position:static;overflow:visible;display:block;height:auto}
+@media print{#pa section{break-after:page}#pa section:last-child{break-after:auto}#pa{padding:0}}
 @media print{
  .shhd .st,.fbar,.tabs,.edtb,.pbar,.pmenu,#toast,.cmpop,#ed,#gr .rs{display:none!important}
  html,body{height:auto;overflow:visible}
