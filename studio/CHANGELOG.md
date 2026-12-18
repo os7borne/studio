@@ -10,6 +10,7 @@
 - **Sheets:** click or drag cells while typing a formula to insert references. Labelled fill and text colour buttons with a colour palette.
 - **Phones:** a one-row bar to read, present and comment on decks, docs and sheets. The library fits a phone screen.
 - **Export:** Word, PowerPoint, PDF, PNG, Markdown, HTML and Excel, with comments carried along. Export shows for people signed in to the library.
+- **New workspaces:** `studio init` now also creates three fictional samples (a deck, a doc and a sheet), and the example theme in `AGENTS.md` is called `default`. This applies to new workspaces only: `studio update` never adds samples and never removes or changes your own items.
 
 ## 0.1.0
 - First version: decks from `deck.json`, A4 docs, spreadsheets, a library, comments, history, an MCP server and hosted mode.
