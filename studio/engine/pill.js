@@ -73,5 +73,36 @@ window.StudioPill=(function(){
   setTimeout(()=>{document.addEventListener('click',function h(e){if(!xm||xm.contains(e.target)||anchor.contains(e.target)){if(xm)return;}closeExport();document.removeEventListener('click',h,true);},true);},0);
  }
  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeExport();});
- return {ICONS:ICONS,build:build,buildPresent:buildPresent,setLabel:setLabel,exportMenu:exportMenu,closeExport:closeExport};
+ /* Phones: a portrait phone (under 700px wide) or a phone held sideways get a one-row bar (CSS), a list sheet opened from the counter,
+    a comment button, and comments as a bottom sheet. Editing stays on larger screens. A deck wires its own copy; docs and sheets call phone.init.
+    o: {pb, title: 'Contents'|'Tabs', rows: () => [{g: 'group label'} | {n, t, k, cur}], pick: k => void, toggle: () => void, hint: 'text'} */
+ const PHQ=window.matchMedia('(max-width:700px),(max-height:500px) and (pointer:coarse)');
+ const phone={is:()=>PHQ.matches,
+  init(o){
+   document.body.classList.add('phui');
+   const x=document.createElement('div'),s=document.createElement('div'),hint=document.createElement('div');
+   x.className='pmsx';s.className='pms';s.setAttribute('role','dialog');s.setAttribute('aria-label',o.title);hint.className='pchint';hint.textContent=o.hint||'Tap to leave a comment';
+   document.body.appendChild(x);document.body.appendChild(s);document.body.appendChild(hint);
+   const close=()=>{s.style.display=x.style.display='none';};
+   const open=()=>{let h='<div class="pmh"><b>'+esc(o.title)+'</b><button data-a="x" aria-label="Close the list">'+ICONS.x+'</button></div><div class="pml">';
+    o.rows().forEach(r=>{h+=r.g?'<div class="pmg">'+esc(r.g)+'</div>':'<button class="pmr'+(r.cur?' cur':'')+'" data-k="'+esc(r.k)+'"><span class="pmn">'+esc(r.n==null?'':r.n)+'</span><span class="pmt">'+esc(r.t)+'</span>'+(r.cur?'<span class="pmk">'+ICONS.ck+'</span>':'')+'</button>';});
+    s.innerHTML=h+'</div>';s.style.display=x.style.display='block';const c=s.querySelector('.cur');if(c)c.scrollIntoView({block:'center'});};
+   s.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='x'){close();return;}if(b.dataset.k!=null){close();o.pick(b.dataset.k);}});
+   x.addEventListener('click',e=>{e.stopPropagation();close();});
+   o.pb.addEventListener('click',e=>{if(!PHQ.matches)return;
+    if(e.target.closest('.cur,.tot')){e.stopPropagation();open();return;}
+    if(e.target.closest('[data-p="cmt"]')){e.stopPropagation();o.toggle();}},true);
+   if(window.visualViewport)visualViewport.addEventListener('resize',()=>{document.documentElement.style.setProperty('--kb',Math.max(0,innerHeight-visualViewport.height-visualViewport.offsetTop)+'px');});
+   return {open:open,close:close,
+    commenting(v){const b=o.pb.querySelector('[data-p="cmt"]');if(!b)return;b.classList.toggle('on',v);const g=b.querySelector('.badge');if(g)g.style.display=v?'none':'';},
+    badge(n){const b=o.pb.querySelector('[data-p="cmt"]');if(!b)return;const g=b.querySelector('.badge');if(g)g.remove();if(n)b.insertAdjacentHTML('beforeend','<span class="badge"'+(document.body.classList.contains('commenting')?' style="display:none"':'')+'>'+n+'</span>');b.title='Comments, '+n+' open';}};
+  },
+  /* the comment popup as a bottom sheet: kinds of change become chips, and the thing being commented on scrolls clear of the sheet */
+  cmpop(pop,sel,anchor){if(!PHQ.matches)return;const ch=document.createElement('div');ch.className='chips';
+   ch.innerHTML=Array.from(sel.options).map(o=>'<button type="button"'+(o.selected?' class="on"':'')+'>'+esc(o.text)+'</button>').join('');
+   ch.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();sel.value=b.textContent;ch.querySelectorAll('button').forEach(z=>z.classList.toggle('on',z===b));});
+   sel.after(ch);document.body.classList.add('cmsheet');
+   setTimeout(()=>{if(!anchor||!anchor.getBoundingClientRect||!pop.isConnected)return;const r=anchor.getBoundingClientRect();if(r.bottom>innerHeight-pop.offsetHeight-12||r.top<60)anchor.scrollIntoView({block:'start'});},40);}
+ };
+ return {ICONS:ICONS,build:build,buildPresent:buildPresent,setLabel:setLabel,exportMenu:exportMenu,closeExport:closeExport,phone:phone};
 })();

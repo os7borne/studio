@@ -4,7 +4,7 @@ const $=(s,r)=>(r||document).querySelector(s),$$=(s,r)=>[...(r||document).queryS
 const PW=1240,PH=1754,PADT=110,PADB=110,GAP=18,FOOT=50,AVAIL=PH-PADT-PADB-FOOT;
 const base=location.pathname.replace(/[^\/]*$/,''),api=base+'apply-ops';
 const lib=(location.pathname.match(/^\/([^\/]+)\/[^\/]*$/)||[])[1];
-let CUR=1,READ=false,EDIT=false,CAN=true,CANC=true,COMMENTING=false,COMMENTS=[],cmPop=null,cmHot=null;
+let CUR=1,READ=false,EDIT=false,CAN=true,CANC=true,COMMENTING=false,COMMENTS=[],cmPop=null,cmHot=null;var PHU=null;
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600);}
 const blockOf=id=>spec.blocks.find(b=>b.id===id);
@@ -75,7 +75,7 @@ StudioPill.build(bar,{back:showBack,items:['<span id="edst"></span>',
  {id:'vwbtn',label:'View',icon:'ey',title:'Switch to view mode (M)'}]});
 $('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 const pb=document.createElement('div');pb.className='pbar';
-StudioPill.buildPresent(pb,{back:showBack,menuLabel:'Contents',extras:STATIC?[{p:'pr',icon:'pr',title:'Print or save as PDF'}]:[{p:'ex',icon:'ex',title:'Export'}]});
+StudioPill.buildPresent(pb,{back:showBack,menuLabel:'Contents',extras:STATIC?[{p:'pr',icon:'pr',title:'Print or save as PDF'}]:[{p:'cmt',icon:'cm',title:'Comments',cls:'mo'},{p:'ex',icon:'ex',title:'Export'}]});
 document.body.appendChild(pb);
 const pm=document.createElement('div');pm.className='pmenu';document.body.appendChild(pm);
 const z2=n=>String(n).padStart(2,'0');
@@ -95,6 +95,8 @@ function showSheet(){$$('.sheet',$('#pages')).forEach((s,i)=>s.classList.toggle(
 function goPage(n){n=Math.max(1,Math.min(pageCount(),n));if(READ){CUR=n;showSheet();updPg();return;}const s=$$('.sheet',$('#pages'))[n-1];if(s)s.scrollIntoView({behavior:'smooth',block:'start'});}
 function trackPage(){if(READ)return;const mid=innerHeight*.4;let best=1,bd=1e9;$$('.sheet',$('#pages')).forEach((s,i)=>{const r=s.getBoundingClientRect(),d=(r.top<=mid&&r.bottom>=mid)?0:Math.min(Math.abs(r.top-mid),Math.abs(r.bottom-mid));if(d<bd){bd=d;best=i+1;}});if(best!==CUR){CUR=best;updPg();}}
 addEventListener('scroll',trackPage,{passive:true});
+PHU=StudioPill.phone.init({pb:pb,title:'Contents',hint:'Tap a paragraph, table or chart to leave a comment',toggle:()=>setCommenting(!COMMENTING),pick:k=>goPage(parseInt(k)),
+ rows:()=>{let act=0;TOC.forEach((m,k)=>{if(m[1]<=CUR)act=k;});return TOC.map((m,k)=>({n:k||'',t:m[0],k:m[1],cur:k===act}));}});
 pb.addEventListener('click',e=>{e.stopPropagation();const el=e.target.closest('[data-p]'),a=el&&el.dataset.p;if(!a)return;
  if(a==='prev')goPage(CUR-1);else if(a==='next')goPage(CUR+1);
  else if(a==='seek'){const r=el.getBoundingClientRect();goPage(Math.round((e.clientX-r.left)/r.width*(pageCount()-1))+1);}
@@ -120,6 +122,7 @@ function setRead(on){
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&READ)setRead(false);});
 document.addEventListener('click',e=>{if(!READ||e.target.closest('.pbar,.pmenu'))return;goPage(CUR+(e.clientX<innerWidth*.3?-1:1));});
 function setMode(m,force){
+ if(m==='edit'&&StudioPill.phone.is())m='present';
  if(m===MODE&&!force)return;
  if(m==='edit'&&!(CAN||CANC)){toast('You can view this document but not edit or comment on it');return;}
  if(m==='edit'&&READ)setRead(false);
@@ -213,10 +216,10 @@ function renderPins(){
   const p=document.createElement('div');p.className='cpin'+(c.status==='done'?' done':'');p.textContent=c.status==='done'?'✓':(k+1);
   p.style.top=(15+k*34)+'px';p.title=(orphan?'(original block was removed) ':'')+(c.status==='done'&&c.reply?'Implemented: '+c.reply+' | ':'')+c.text;
   p.addEventListener('click',e=>{e.stopPropagation();cmOpen(c,e.clientX,e.clientY);});b.appendChild(p);});
- const n=COMMENTS.filter(c=>c.status!=='done').length,bd=$('#cm .badge');bd.textContent=n;bd.style.display=n?'':'none';
+ const n=COMMENTS.filter(c=>c.status!=='done').length,bd=$('#cm .badge');bd.textContent=n;bd.style.display=n?'':'none';if(PHU)PHU.badge(n);
  if(drift&&CANC&&COMMENTS.length)cmPersist();
 }
-function cmClose(){if(cmPop){cmPop.remove();cmPop=null;}}
+function cmClose(){if(cmPop){cmPop.remove();cmPop=null;}document.body.classList.remove('cmsheet');}
 function cmOpen(c,cx,cy){
  cmClose();const pop=document.createElement('div');pop.className='cmpop';
  pop.style.cssText='left:'+Math.max(8,Math.min(cx+16,innerWidth-356))+'px;top:'+Math.max(8,Math.min(cy+16,innerHeight-330))+'px';
@@ -225,18 +228,18 @@ function cmOpen(c,cx,cy){
   +'<textarea rows="4" placeholder="What should change? Be as specific as you like."></textarea>'
   +'<div class="bt"><button data-a="x">Cancel</button>'+(c.isNew?'':'<button class="dg" data-a="d">Delete</button><button data-a="m">'+(c.status==='done'?'Reopen':'Mark done')+'</button>')+'<button class="pri" data-a="s">Save</button></div>';
  if(c.reply){const rp=document.createElement('div');rp.className='rp';const lb=document.createElement('b');lb.textContent=(c.status==='done'?'IMPLEMENTED':'REPLY')+(c.replyAt?' · '+c.replyAt:'');rp.appendChild(lb);rp.appendChild(document.createTextNode(c.reply));pop.querySelector('.hd').after(rp);}
- const ta=pop.querySelector('textarea'),sel=pop.querySelector('select');ta.value=c.text;
+ const ta=pop.querySelector('textarea'),sel=pop.querySelector('select');ta.value=c.text;StudioPill.phone.cmpop(pop,sel,cmBlock(c)||title);
  pop.addEventListener('click',e=>{e.stopPropagation();const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
   if(a==='s'){if(!ta.value.trim()){ta.focus();return;}c.text=ta.value.trim();c.type=sel.value;delete c.isNew;if(!COMMENTS.includes(c))COMMENTS.push(c);}
   else if(a==='d'){COMMENTS=COMMENTS.filter(x=>x!==c);}
   else if(a==='m'){c.status=c.status==='done'?'open':'done';}
   if(a!=='x'){cmPersist();renderPins();}cmClose();});
- document.body.appendChild(pop);cmPop=pop;ta.focus();
+ document.body.appendChild(pop);cmPop=pop;if(!StudioPill.phone.is())ta.focus();
 }
 function setCommenting(v){
  if(v&&!CANC){toast('You can view this document but not comment on it');return;}
  if(v&&EDIT)setEdit(false);
- COMMENTING=v;document.body.classList.toggle('commenting',v);$('#cm').classList.toggle('on',v);
+ COMMENTING=v;document.body.classList.toggle('commenting',v);$('#cm').classList.toggle('on',v);if(PHU)PHU.commenting(v);
  if(!v){cmClose();if(cmHot){cmHot.classList.remove('cmhot');cmHot=null;}}
  toast(v?'Click a block to comment on it. Esc to finish':'');
 }
@@ -272,7 +275,7 @@ if(!STATIC)fetch(base+'comments.json',{credentials:'same-origin'}).then(r=>r.ok?
 (async()=>{
  if(STATIC){CAN=false;CANC=false;}else try{const r=await fetch('/api/me'+(lib?'?deck='+encodeURIComponent(lib):''),{credentials:'same-origin'});if(r.ok){const j=await r.json();if(j&&j.role){CAN=['editor','admin'].includes(j.role);CANC=CAN||j.role==='commenter';}}}catch(e){}
  if(!CAN)$('#ed').style.display='none';
- if(!CANC)$('#cm').style.display='none';
+ if(!CANC){$('#cm').style.display='none';const mb=pb.querySelector('[data-p="cmt"]');if(mb)mb.remove();}
  try{const m0=MODE0;
   if(m0==='edit'&&(CAN||CANC)){setMode('edit');if(sessionStorage.getItem('docEdit')==='1'&&CAN)setEdit(true);}sessionStorage.removeItem('docEdit');}catch(e){}
 })();

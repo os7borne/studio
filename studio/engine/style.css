@@ -309,25 +309,26 @@ html.thumb .pbar,html.thumb .edtb,html.thumb .nav{display:none!important}
 .xmenu hr{border:none;border-top:1px solid #2a2f38;margin:4px 8px}
 @media print{.xmenu{display:none!important}}
 
-/* ---- phones (decks): one-row bar, slide list sheet, comments as a bottom sheet. Editing stays on larger screens. ---- */
-body.deck .pbar .mo,.phd,.pcap,.pchint,.pms,.pmsx{display:none}
+/* ---- phones (decks, docs and sheets): one-row bar, slide list sheet, comments as a bottom sheet. Editing stays on larger screens. ---- */
+body.phui .pbar .mo,.phd,.pcap,.pchint,.pms,.pmsx{display:none}
 .pbar .badge{position:absolute;top:3px;right:1px;min-width:14px;height:14px;padding:0 4px;box-sizing:content-box;border-radius:9px;background:#0049C7;color:#fff;font:700 11px/14px Calibri,Arial,sans-serif;text-align:center;border:2px solid #15171c}
 @media (max-width:700px),(max-height:500px) and (pointer:coarse){
- body.deck .edtb{display:none!important}
- body.deck .pbar{bottom:calc(26px + env(safe-area-inset-bottom));max-width:calc(100% - 32px);height:52px;box-sizing:border-box;padding:0 4px;gap:2px}
- body.deck .pbar .bk,body.deck .pbar .trk,body.deck .pbar .sp,body.deck .pbar .tx,body.deck .pbar [data-p="fs"],body.deck .pbar>i.sep{display:none}
- body.deck .pbar button.nv{width:44px;height:44px;flex:none}
- body.deck .pbar .mo{display:flex;position:relative}
- body.deck .pbar .cur,body.deck .pbar .tot{height:44px;display:flex;align-items:center;cursor:pointer;min-width:0;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
- body.deck .pbar .cur{padding-left:12px;text-align:left}
- body.deck .pbar .tot{padding-right:10px;color:#9aa3b2;font-weight:600}body.deck .pbar .tot:before{content:"/\00a0"}
- body.deck .pbar .tot:after{content:"";margin-left:8px;width:6px;height:6px;border:solid #9aa3b2;border-width:2px 0 0 2px;transform:rotate(45deg) translate(2px,2px)}
- body.deck .pbar button.mo.on{width:auto;padding:0 18px 0 14px;background:#0049C7;color:#fff;font-size:15px;font-weight:700}
- body.deck .pbar button.mo.on svg{display:none}body.deck .pbar button.mo.on:before{content:"\2713\00a0"}body.deck .pbar button.mo.on:after{content:"Done"}
+ body.phui .edtb{display:none!important}
+ body.phui .pbar{bottom:calc(26px + env(safe-area-inset-bottom));max-width:calc(100% - 32px);height:52px;box-sizing:border-box;padding:0 4px;gap:2px}
+ body.phui .pbar .bk,body.phui .pbar .trk,body.phui .pbar .sp,body.phui .pbar .tx,body.phui .pbar [data-p="fs"],body.phui .pbar>i.sep{display:none}
+ body.phui .pbar button.nv{width:44px;height:44px;flex:none}
+ body.phui .pbar .mo{display:flex;position:relative}
+ body.phui .pbar .cur,body.phui .pbar .tot{height:44px;display:flex;align-items:center;cursor:pointer;min-width:0;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+ body.phui .pbar .cur{padding-left:12px;text-align:left}
+ body.phui .pbar .tot{padding-right:10px;color:#9aa3b2;font-weight:600}body.phui .pbar .tot:before{content:"/\00a0"}
+ body.phui .pbar .tot:after{content:"";margin-left:8px;width:6px;height:6px;border:solid #9aa3b2;border-width:2px 0 0 2px;transform:rotate(45deg) translate(2px,2px)}
+ body.phui .pbar button.mo.on{width:auto;padding:0 18px 0 14px;background:#0049C7;color:#fff;font-size:15px;font-weight:700}
+ body.phui .pbar button.mo.on svg{display:none}body.phui .pbar button.mo.on:before{content:"\2713\00a0"}body.phui .pbar button.mo.on:after{content:"Done"}
  body.commenting .pchint{display:block}
  .pchint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));z-index:12;padding:9px 16px;border-radius:20px;background:#0049C7;color:#fff;font:600 14px 'Hanken Grotesk',Calibri,Arial,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4);white-space:nowrap}
- body.cmsheet .pchint,body.cmsheet .pcap,body.cmsheet body.deck .pbar{display:none!important}
- .cpin{transform:scale(var(--ips,1))!important}.cpin:after{content:"";position:absolute;inset:-8px}
+ body.cmsheet .pchint,body.cmsheet .pcap,body.cmsheet body.phui .pbar{display:none!important}
+ body.deck .cpin{transform:scale(var(--ips,1))!important}.cpin:after{content:"";position:absolute;inset:-8px}
+ .blk,td{scroll-margin-top:64px}
  /* comment popup becomes a bottom sheet */
  .cmpop{left:0!important;right:0!important;top:auto!important;bottom:var(--kb,0px)!important;width:auto;box-sizing:border-box;max-height:72vh;overflow:auto;background:#fff;color:#0F2038;border-radius:22px 22px 0 0;padding:14px 16px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.5);z-index:60}
  .cmpop .hd{flex-direction:column;align-items:flex-start;gap:2px;font-size:19px;font-weight:700;margin-bottom:12px}.cmpop .hd span{color:#5B6B80;font-size:14px}
@@ -352,7 +353,7 @@ body.deck .pbar .mo,.phd,.pcap,.pchint,.pms,.pmsx{display:none}
  .pmn{flex:none;width:28px;font-size:14px;font-weight:600;color:#9aa3b2;font-variant-numeric:tabular-nums}.pmt{flex:1;min-width:0}.pmk{flex:none;color:#6FB1FF;display:flex}
 }
 @media (max-width:700px){
- body.deck .pbar.idle{opacity:1}
+ body.phui .pbar.idle{opacity:1}
  .phd{display:flex;position:fixed;left:0;right:0;top:0;height:52px;align-items:center;gap:6px;padding:0 12px 0 16px;box-sizing:border-box;z-index:30;color:#fff;font-family:'Hanken Grotesk',Calibri,Arial,sans-serif}
  .phd .phb{flex:none;width:44px;height:44px;margin-left:-12px;display:flex;align-items:center;justify-content:center;color:#fff}.phd .phb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
  .phd h1{margin:0;flex:1;min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -362,5 +363,14 @@ body.deck .pbar .mo,.phd,.pcap,.pchint,.pms,.pmsx{display:none}
  .pcap .pcn{font-size:17px;line-height:1.35;font-weight:600;color:#fff}.pcap .pch{font-size:14px;line-height:1.45;color:#9aa3b2}
 }
 @media (max-height:500px) and (pointer:coarse) and (min-width:701px){
- body.deck .pbar{bottom:10px;height:44px}body.deck .pbar button.nv,body.deck .pbar .cur,body.deck .pbar .tot{height:40px}body.deck .pbar button.nv{width:40px}
+ body.phui .pbar{bottom:10px;height:44px}body.phui .pbar button.nv,body.phui .pbar .cur,body.phui .pbar .tot{height:40px}body.phui .pbar button.nv{width:40px}
+}
+
+@media (max-width:700px),(max-height:500px) and (pointer:coarse){
+ body.phui:not(.deck) .pbar .bk{display:flex;font-size:0;gap:0;width:44px;height:44px;padding:0;justify-content:center;flex:none}
+ body.phui:not(.deck) .pbar .bk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ body.phui.doc{padding-bottom:110px}
+ body.phui #toast{bottom:calc(150px + env(safe-area-inset-bottom))}body.cmsheet #toast{display:none}
+ body.phui.sheetpage .pbar{bottom:calc(54px + env(safe-area-inset-bottom));max-width:calc(100% - 24px)}
+ body.phui.sheetpage .pchint{bottom:calc(118px + env(safe-area-inset-bottom))}
 }

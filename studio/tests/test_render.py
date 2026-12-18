@@ -121,6 +121,39 @@ finally:
     _ch.close(); _srv.shutdown()
     import shutil as _sh; _sh.rmtree(_prof, ignore_errors=True)
 
+
+# docs and sheets share the phone bar: it fits, the counter opens Contents or Tabs, and a comment saves from a bottom sheet
+def _phone_item(kind, name, flow):
+    _p = os.path.join(_w2, "decks", name, kind + ".html")
+    s2 = RN._serve(open(_p, "rb").read()); pt = s2.server_address[1]
+    pr = tempfile.mkdtemp(prefix="studio-render-")
+    c2 = RN.Chrome(RN.browser(), pr, os.environ.get("STUDIO_CHROME_NO_SANDBOX") == "1"); c2.allow = (f"http://127.0.0.1:{pt}/",)
+    try:
+        pg = RN.Page(c2, 390, 844, 1, _t.time() + 90)
+        pg.send("Emulation.setTouchEmulationEnabled", {"enabled": True})
+        pg.send("Emulation.setEmulatedMedia", {"features": [{"name": "pointer", "value": "coarse"}]})
+        pg.send("Page.navigate", {"url": f"http://127.0.0.1:{pt}/page.html"}); _t.sleep(3)
+        return flow(pg)
+    finally:
+        c2.close(); s2.shutdown(); import shutil as _sh2; _sh2.rmtree(pr, ignore_errors=True)
+def _flow(pick_js):
+    def f(pg):
+        m = json.loads(pg.eval("(()=>{const r=document.querySelector('.pbar').getBoundingClientRect();return JSON.stringify({l:r.left,r:r.right,h:r.height,trk:getComputedStyle(document.querySelector('.pbar .trk')).display})})()"))
+        pg.eval("document.querySelector('.pbar .cur').click()"); _t.sleep(.3)
+        rows = pg.eval("document.querySelectorAll('.pms .pmr').length")
+        pg.eval("document.querySelector('.pmsx').click()"); _t.sleep(.2)
+        pg.eval("document.querySelector('.pbar [data-p=\"cmt\"]').click()"); _t.sleep(.2)
+        pg.eval(pick_js); _t.sleep(.4)
+        chips = pg.eval("document.querySelectorAll('.cmpop .chips button').length")
+        return m, rows, chips
+    return f
+m, rows, chips = _phone_item("doc", "product-memo", _flow("(()=>{const b=document.querySelector('.blk[data-type=\"paragraph\"]'),r=b.getBoundingClientRect();b.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+20,clientY:r.top+10}))})()"))
+check("a doc on a phone: the bar fits in one row", m["l"] >= 0 and m["r"] <= 390 and m["h"] == 52 and m["trk"] == "none")
+check("a doc on a phone: the counter opens Contents, and a block opens the comment sheet", rows >= 3 and chips == 5)
+m, rows, chips = _phone_item("sheet", "runway-model", _flow("(()=>{const td=document.querySelector('#gr td:nth-child(3)');td.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));td.dispatchEvent(new MouseEvent('click',{bubbles:true}))})()"))
+check("a sheet on a phone: the bar fits in one row", m["l"] >= 0 and m["r"] <= 390 and m["h"] == 52 and m["trk"] == "none")
+check("a sheet on a phone: the counter lists the tabs, and a cell opens the comment sheet", rows == 2 and chips == 5)
+
 # temp profiles are cleaned up
 left = [d for d in os.listdir(tempfile.gettempdir()) if d.startswith("studio-render-")]
 check("no browser profile is left behind", left == [])

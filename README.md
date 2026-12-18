@@ -196,7 +196,7 @@ Step by step, with Docker and systemd files: `deploy/DEPLOY.md`. Test it with `p
 
 ## On a phone
 
-Decks open with a one-row bar that fits a phone: previous, the slide counter (tap it for a list of every slide), next, comments, and Export for people who are signed in. Swipe to change slide; turn the phone sideways for a bigger slide. People with comment access can tap Comment, tap the slide, pick a kind of change and save; they can read replies and mark comments done. Editing, reordering slides and the Context panel stay on larger screens. Docs and sheets keep their desktop bar for now.
+Decks open with a one-row bar that fits a phone: previous, the slide counter (tap it for a list of every slide), next, comments, and Export for people who are signed in. Swipe to change slide; turn the phone sideways for a bigger slide. People with comment access can tap Comment, tap the slide, pick a kind of change and save; they can read replies and mark comments done. Editing, reordering slides and the Context panel stay on larger screens. Docs and sheets get the same bar: the counter opens Contents (a doc) or Tabs (a sheet), and comments work the same way, from a bottom sheet.
 
 ## License
 

@@ -5,7 +5,7 @@ const lib=(location.pathname.match(/^\/([^\/]+)\/[^\/]*$/)||[])[1];
 const STATIC=typeof STUDIO_STATIC!=='undefined';
 const showBack=!STATIC&&!!lib&&!/[?&]embed/.test(location.search);
 const MAXR=5000,MAXC=52,RH=24,RHW=46,DEFW=100;
-let CAN=true,CANC=true,MODE='present',COMMENTING=false,COMMENTS=[],cmPop=null;
+let CAN=true,CANC=true,MODE='present',COMMENTING=false,COMMENTS=[],cmPop=null;var PHU=null;
 let ti=0,sel={ar:1,ac:1,fr:1,fc:1},NR=60,NC=14,editing=false,undo=[],redo=[],clip=null,queue=Promise.resolve();
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600);}
 const colL=n=>{let s='';while(n>0){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26;}return s;};
@@ -356,9 +356,10 @@ StudioPill.build(bar,{back:showBack,items:['<span id="edst"></span>',
 $('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 $$('#bar button').forEach(b=>{if(!b.textContent.trim()&&!b.id.match(/^(bb|bi|nof)$/))b.classList.add('ic');});
 const pb=document.createElement('div');pb.className='pbar';
-StudioPill.buildPresent(pb,{back:showBack,menuLabel:'Tabs',extras:STATIC?[{p:'pr',icon:'pr',title:'Print'}]:[{p:'ex',icon:'ex',title:'Export'}]});
+StudioPill.buildPresent(pb,{back:showBack,menuLabel:'Tabs',extras:STATIC?[{p:'pr',icon:'pr',title:'Print'}]:[{p:'cmt',icon:'cm',title:'Comments',cls:'mo'},{p:'ex',icon:'ex',title:'Export'}]});
 document.body.appendChild(pb);
 const pm=document.createElement('div');pm.className='pmenu';document.body.appendChild(pm);
+PHU=StudioPill.phone.init({pb:pb,title:'Tabs',hint:'Tap a cell to leave a comment',toggle:()=>setCommenting(!COMMENTING),pick:k=>gotoTab(+k),rows:()=>S.tabs.map((t,k)=>({n:k+1,t:t.name,k:k,cur:k===ti}))});
 pb.addEventListener('click',e=>{e.stopPropagation();const el=e.target.closest('[data-p]'),a=el&&el.dataset.p;if(!a)return;
  if(a==='prev')gotoTab(ti-1);else if(a==='next')gotoTab(ti+1);
  else if(a==='seek'){const r=el.getBoundingClientRect();gotoTab(Math.round((e.clientX-r.left)/r.width*(S.tabs.length-1)));}
@@ -376,6 +377,7 @@ $('#nof').onclick=()=>styleSel(s=>{delete s.bg;delete s.color;return s;});
 $('#al').onchange=e=>{const v=e.target.value;if(!v)return;styleSel(s=>{s.al=v;return s;});e.target.value='';gr.focus();};
 $('#fm').onchange=e=>{styleSel(null,e.target.value);gr.focus();};
 function setMode(m){
+ if(m==='edit'&&StudioPill.phone.is())m='present';
  if(m==='edit'&&!(CAN||CANC)){toast('You can view this sheet but not edit or comment on it');return;}
  commitEdit();MODE=m;document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');document.body.classList.toggle('ro',m!=='edit'||!CAN);
  try{sessionStorage.setItem('shMode'+location.pathname,m);}catch(e){}
@@ -389,9 +391,9 @@ function cmPersist(){return fetch(base+'comments.json',{method:'PUT',headers:{'C
 function renderPins(){
  if(tbl)$$('td.cm',tbl).forEach(x=>x.classList.remove('cm'));
  COMMENTS.forEach(k=>{if(k.status==='done')return;const m=/^(.*)!([A-Z]+\d+)$/.exec(k.blockId||'');if(!m||m[1]!==T().name)return;const p=parseRef(m[2]),td=p&&tdAt(p[0],p[1]);if(td)td.classList.add('cm');});
- const n=COMMENTS.filter(c=>c.status!=='done').length,bd=$('#cm .badge');bd.textContent=n;bd.style.display=n?'':'none';
+ const n=COMMENTS.filter(c=>c.status!=='done').length,bd=$('#cm .badge');bd.textContent=n;bd.style.display=n?'':'none';if(PHU)PHU.badge(n);
 }
-function cmClose(){if(cmPop){cmPop.remove();cmPop=null;}}
+function cmClose(){if(cmPop){cmPop.remove();cmPop=null;}document.body.classList.remove('cmsheet');}
 function cmCell(r,c,e){
  const ref=refOf(r,c),id=T().name+'!'+ref,old=COMMENTS.find(k=>k.blockId===id&&k.status!=='done')||COMMENTS.find(k=>k.blockId===id);
  const tg={kind:'cell',tab:T().name,ref:ref,text:(editText(ref)||'(empty)').slice(0,120)};if(cell(ref)&&cell(ref).f!=null)tg.shown=shown(ref);
@@ -406,7 +408,7 @@ function cmOpen(c,cx,cy){
   +'<textarea rows="4" placeholder="What should change? Be as specific as you like."></textarea>'
   +'<div class="bt"><button data-a="x">'+(ro?'Close':'Cancel')+'</button>'+(ro?'':(c.isNew?'':'<button class="dg" data-a="d">Delete</button><button data-a="m">'+(c.status==='done'?'Reopen':'Mark done')+'</button>')+'<button class="pri" data-a="s">Save</button>')+'</div>';
  if(c.reply){const rp=document.createElement('div');rp.className='rp';const lb=document.createElement('b');lb.textContent=(c.status==='done'?'IMPLEMENTED':'REPLY')+(c.replyAt?' · '+c.replyAt:'');rp.appendChild(lb);rp.appendChild(document.createTextNode(c.reply));pop.querySelector('.hd').after(rp);}
- const ta=pop.querySelector('textarea'),sel_=pop.querySelector('select');ta.value=c.text;ta.readOnly=ro;
+ const ta=pop.querySelector('textarea'),sel_=pop.querySelector('select');ta.value=c.text;ta.readOnly=ro;{const rp=c.target&&c.target.ref&&parseRef(c.target.ref);StudioPill.phone.cmpop(pop,sel_,rp&&tdAt(rp[0],rp[1]));}
  pop.style.userSelect='text';
  pop.addEventListener('click',e=>{e.stopPropagation();const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
   if(a==='s'){if(!ta.value.trim()){ta.focus();return;}c.text=ta.value.trim();c.type=sel_.value;delete c.isNew;if(!COMMENTS.includes(c))COMMENTS.push(c);}
@@ -414,11 +416,11 @@ function cmOpen(c,cx,cy){
   else if(a==='m'){c.status=c.status==='done'?'open':'done';}
   if(a!=='x'){cmPersist();renderPins();}cmClose();});
  pop.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')cmClose();});
- document.body.appendChild(pop);cmPop=pop;if(!ro)ta.focus();
+ document.body.appendChild(pop);cmPop=pop;if(!ro&&!StudioPill.phone.is())ta.focus();
 }
 function setCommenting(v){
  if(v&&!CANC){toast('You can view this sheet but not comment on it');return;}
- COMMENTING=v;document.body.classList.toggle('commenting',v);$('#cm').classList.toggle('on',v);
+ COMMENTING=v;document.body.classList.toggle('commenting',v);$('#cm').classList.toggle('on',v);if(PHU)PHU.commenting(v);
  if(!v)cmClose();else{commitEdit();toast('Click a cell to comment on it. Esc to finish');}
 }
 document.addEventListener('mousedown',e=>{if(cmPop&&!cmPop.contains(e.target)&&!e.target.closest('td'))cmClose();});
@@ -427,7 +429,7 @@ document.addEventListener('mousedown',e=>{if(cmPop&&!cmPop.contains(e.target)&&!
 if(!STATIC)fetch(base+'comments.json',{credentials:'same-origin'}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(j=>{COMMENTS=Array.isArray(j)?j:[];renderPins();});
 (async()=>{
  if(STATIC){CAN=false;CANC=false;}else try{const r=await fetch('/api/me'+(lib?'?deck='+encodeURIComponent(lib):''),{credentials:'same-origin'});if(r.ok){const j=await r.json();if(j&&j.role){CAN=['editor','admin'].includes(j.role);CANC=CAN||j.role==='commenter';}}}catch(e){}
- if(!CANC)$('#cm').style.display='none';
+ if(!CANC){$('#cm').style.display='none';const mb=pb.querySelector('[data-p="cmt"]');if(mb)mb.remove();}
  let m0='present';try{m0=/mode=edit/.test(location.search)?'edit':(sessionStorage.getItem('shMode'+location.pathname)||'present');}catch(e){}
  setMode(m0==='edit'&&(CAN||CANC)?'edit':'present');
  renderTabs();
