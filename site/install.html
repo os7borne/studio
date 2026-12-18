@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install Studio</title><meta name="description" content="Install Studio with your AI agent in one paste, or from the command line. Local or hosted.">
+<meta property="og:title" content="Install Studio"><meta property="og:description" content="Install Studio with your AI agent in one paste, or from the command line. Local or hosted."><meta property="og:image" content="https://workwithstudio.app/assets/img/header.png"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/site.css"></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav"><div class="wrap"><a class="logo" href="index.html" aria-label="Studio home">studio</a><nav aria-label="Main"><ul><li><a href="features.html">Features</a></li><li><a href="demo.html">Live demo</a></li><li><a href="compare.html">Compare</a></li><li><a href="install.html" aria-current="page">Install</a></li><li><a class="gh" href="https://github.com/os7borne/studio">GitHub</a></li></ul></nav></div></header>
+<main id="main">
+
+<div class="wrap page"><p class="eyebrow">Install</p><h1>Get started in a few minutes</h1><p class="lead">Studio needs Python 3.9 or newer, git and a Chrome-family browser. It is open source (AGPL-3.0).</p></div>
+<section style="padding-top:8px"><div class="wrap"><h2>With your agent (easiest)</h2>
+<p>Open your agent in an empty folder, one that can run commands on your computer, and paste:</p>
+<pre><code>Install Studio and get me started.
+
+1. Clone https://github.com/os7borne/studio into this folder.
+2. Check for Python 3.9 or newer, git and a Chrome-family browser.
+   Ask before installing anything system-wide.
+3. Install Studio using pipx or pip and confirm that studio --help works.
+4. Ask me where I want my workspace and run studio init there.
+5. Read AGENTS.md and explain how Studio works.
+6. Ask whether I want to create a template or a document.
+   If a document, ask whether it should be a presentation,
+   memo, research note or something else.
+7. Collect the brief and create the first document.
+   Never invent facts. Ask me for anything missing.
+8. Explain how to connect an agent to a hosted Studio over MCP.</code></pre>
+<h2 style="margin-top:44px">From the command line</h2>
+<pre><code>git clone https://github.com/os7borne/studio
+cd studio
+
+pipx install .
+mkdir my-workspace
+cd my-workspace
+
+studio init
+studio open</code></pre>
+<p><code>studio init</code> creates the workspace structure, agent instructions, built-in templates, design gallery and sample documents. Then start your agent in the same workspace and ask it to create a deck, a document or a spreadsheet.</p>
+<h2 style="margin-top:44px">Connect your agent over MCP</h2>
+<p>On the same computer, add Studio as a local (stdio) MCP server in your agent's settings:</p>
+<pre><code>Name:      studio
+Command:   studio
+Arguments: mcp --workspace /path/to/workspace</code></pre>
+<p>For a hosted Studio, add its MCP endpoint as a remote (HTTP) server:</p>
+<pre><code>Name: studio
+Type: HTTP
+URL:  https://studio.example.com/mcp</code></pre>
+<h2 style="margin-top:44px">Keep it up to date</h2>
+<pre><code>studio update</code></pre>
+<p>Updates come from the latest GitHub release, refresh your agent instruction files, rebuild pages and show what is new. Files you have edited are never overwritten. The check sends nothing about you or your files.</p>
+<div class="note">Want it for a team? See <a href="https://github.com/os7borne/studio#hosting-studio">Hosting Studio</a> in the README for sign-in, roles and shared templates.</div></div></section>
+<section class="cta"><div class="wrap"><h2>Start working with Studio</h2><p>Install it on your computer in a few minutes, or host it for your team. Bring the agent you already use.</p><div class="btns"><a class="btn p" href="install.html">Install Studio</a><a class="btn s" href="demo.html">Try the live demo</a></div></div></section></main>
+<footer><div class="wrap"><div><a class="logo" href="index.html">studio</a><p>Where you and your agents get work done together.</p><p>Open source, AGPL-3.0.<br>The examples on this site use Pinecrest, a fictional coffee company with fictional data.</p></div>
+<div><strong style="color:#fff">Explore</strong><ul><li><a href="features.html">Features</a></li><li><a href="demo.html">Live demo</a></li><li><a href="compare.html">Studio and Claude Docs</a></li><li><a href="install.html">Install</a></li></ul></div>
+<div><strong style="color:#fff">Project</strong><ul><li><a href="https://github.com/os7borne/studio">Source on GitHub</a></li><li><a href="https://github.com/os7borne/studio/releases">Releases</a></li><li><a href="https://github.com/os7borne/studio/blob/main/docs/FUNCTIONS.md">Spreadsheet functions</a></li></ul></div></div></footer>
+</body></html>
