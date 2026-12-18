@@ -253,6 +253,32 @@ check("a doc's first page and a sheet's first tab are drawn as pictures that are
 _its = {i["id"]: i for i in _L.scan(os.path.join(_w2, "decks"))["items"]}
 check("the library lists a cover picture for a doc and a sheet", _its["product-memo"]["thumb"] == "product-memo/thumb-cover-v2.png" and _its["runway-model"]["thumb"] == "runway-model/thumb-cover-v2.png")
 
+
+# library cards: the footer buttons never clip, whatever the card width (labels when there is room, icons with counts when not)
+class _Lib(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path.split("?")[0] == "/api/library":
+            d = _L.scan(os.path.join(_w2, "decks")); d["me"] = {}; d["templates"] = []
+            body, ct = json.dumps(d).encode("utf-8"), "application/json"
+        else:
+            body, ct = _L.page_html().encode("utf-8"), "text/html; charset=utf-8"
+        self.send_response(200); self.send_header("Content-Type", ct); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+    def log_message(self, *a): pass
+_s7 = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Lib)
+threading.Thread(target=_s7.serve_forever, daemon=True).start(); _pt7 = _s7.server_address[1]
+_pr7 = tempfile.mkdtemp(prefix="studio-render-")
+_c7 = RN.Chrome(RN.browser(), _pr7, os.environ.get("STUDIO_CHROME_NO_SANDBOX") == "1"); _c7.allow = (f"http://127.0.0.1:{_pt7}/",)
+_JS7 = "(()=>{const r=[...document.querySelectorAll('.tile')].map(t=>{const q=t.querySelector('.qa').getBoundingClientRect(),bs=[...t.querySelectorAll('.qa .ghost')];return {n:bs.length,clip:bs.some(b=>{const x=b.getBoundingClientRect();return x.right>q.right+1||b.scrollWidth>b.clientWidth+1})}});return JSON.stringify(r)})()"
+_res7 = {}
+try:
+    for _w in (1100, 1300, 1800, 2400, 390):
+        _pg7 = RN.Page(_c7, _w, 900, 1, _t.time() + 90)
+        _pg7.send("Page.navigate", {"url": f"http://127.0.0.1:{_pt7}/"}); _t.sleep(2.5)
+        _res7[_w] = json.loads(_pg7.eval(_JS7))
+finally:
+    _c7.close(); _s7.shutdown(); import shutil as _sh7; _sh7.rmtree(_pr7, ignore_errors=True)
+check("no library card footer button is clipped at any width", all(len(v) >= 3 and not any(x["clip"] for x in v) and all(x["n"] >= 2 for x in v) for v in _res7.values()))
+
 # temp profiles are cleaned up
 left = [d for d in os.listdir(tempfile.gettempdir()) if d.startswith("studio-render-")]
 check("no browser profile is left behind", left == [])
