@@ -40,4 +40,6 @@ def init(folder="."):
                 made.append(os.path.join("decks", name, "(built)"))
             except Exception as e:  # noqa: BLE001  (a sample that will not build must not stop init)
                 skipped.append(f"decks/{name} (not built: {e})")
+    from . import update as U
+    U.record_files(root)   # so `studio update` can tell an unedited instruction file from one you changed
     return root, made, skipped

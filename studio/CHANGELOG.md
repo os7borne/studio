@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.2.0
+- **Updates:** `studio update` checks for a newer release and installs it, refreshes the agent instruction files without touching ones you edited, rebuilds your pages and prints what is new. Your agent can offer the update, or update automatically once you say so.
+- **Decks:** in edit mode, a column of live slide thumbnails on the left. Click to jump, drag to reorder, hover to copy or delete.
+- **Library:** cards show a real picture of a deck's cover, a doc's first page and a sheet's first tab. Deck cards are orange, docs blue, sheets green. Footer buttons show icons with counts on narrow cards.
+- **Sheets:** click or drag cells while typing a formula to insert references. Labelled fill and text colour buttons with a colour palette.
+- **Phones:** a one-row bar to read, present and comment on decks, docs and sheets. The library fits a phone screen.
+- **Export:** Word, PowerPoint, PDF, PNG, Markdown, HTML and Excel, with comments carried along. Export shows for people signed in to the library.
+
+## 0.1.0
+- First version: decks from `deck.json`, A4 docs, spreadsheets, a library, comments, history, an MCP server and hosted mode.

@@ -228,3 +228,26 @@ Venture templates: `sheet-cap-table` (shareholding pattern plus a new-round calc
 - Do not use `raw` slides or `html` blocks for things a block already does.
 - Do not copy slides from other people's decks as templates for content. Their content is theirs. Use `decks/gallery` to see what each chart and diagram looks like, and `layouts` / `blocks` for props. To see a finished deck, doc or sheet, open the samples `quarterly-review`, `product-memo` and `runway-model` (fictional data, safe to copy the structure from).
 - Do not stop at "it builds". Run `check` and look at the deck (`serve`, then open it) before telling the user it is done.
+
+## Keeping studio up to date
+
+studio can tell you when a newer release exists. Do this at the start of a session, and no more than once a day:
+
+```
+studio update --check --json
+```
+
+Read `status`:
+
+- `current`, `unknown` or `disabled`: say nothing about updates.
+- `available` and `auto` is `"on"`: the user already agreed to automatic updates. Run `studio update --yes`, then tell them the new version and a short summary of what was added (use `notes`, or the "What's new" the command prints). Remind them to restart you, so new tools load.
+- `available`, `auto` is not `"on"` and `ask_due` is true: tell the user a new version exists, with a two to four line summary of what it adds, and offer three choices: **update now**; **update now and update automatically from here on** (run `studio update --auto on`, then `studio update --yes`); **not now** (run `studio update --snooze`, which keeps you from asking again for three days).
+- `available` and `ask_due` is false: say nothing.
+
+Rules:
+
+- Never install an update without the user's yes, except when `auto` is `"on"`.
+- If you cannot run commands on the user's own computer (you run on a server, on the web, or somewhere that cannot reach their files), do not try to update it. Tell them a new version exists and ask them to run `studio update` themselves. If you do have access to their files, offer to run it for them.
+- A hosted studio is updated by whoever runs the server, not by `studio update`.
+- If the user wants no more automatic updates, run `studio update --auto off`. If they want no checks at all, run `studio update --checks off`.
+- `studio update` keeps any instruction file the user has edited and writes the new text beside it as `<name>.new`. Tell them if that happened so they can merge it.

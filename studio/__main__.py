@@ -29,6 +29,8 @@
                                   bearer tokens for agents (stored hashed; shown once)
   user add EMAIL [--role viewer|commenter|editor|admin] [--decks deck=role,...] | list | remove EMAIL
                                   who may do what once signed in (roles; per-deck overrides)
+  update [--check] [--json] [--yes] [--auto on|off|ask] [--checks on|off] [--snooze] [--workspace DIR]
+                                  check for a newer release and install it (agents: see AGENTS.md); --check only reads
   layouts                         list the available layouts and their props
   blocks                          list the available blocks (the pieces slides are made of)
 """
@@ -48,6 +50,48 @@ def main(argv):
         from . import __version__
         print(f"studio {__version__}")
         return 0
+    if cmd == "update":
+        from . import update as U
+        a, ws, i = argv[1:], os.getcwd(), 0
+        if "--workspace" in a:
+            ws = os.path.abspath(a[a.index("--workspace") + 1])
+        for opt in ("auto", "checks"):
+            if "--" + opt in a:
+                v = a[a.index("--" + opt) + 1]
+                if v not in (("on", "off", "ask") if opt == "auto" else ("on", "off")):
+                    print(f"--{opt} takes {'on, off or ask' if opt == 'auto' else 'on or off'}")
+                    return 2
+                U.set_option(ws, opt, v)
+                print(f"{'automatic updates' if opt == 'auto' else 'the daily update check'}: {v}")
+                return 0
+        if "--snooze" in a:
+            U.set_option(ws, "snooze")
+            print("ok, will not ask again for 3 days")
+            return 0
+        if "--finish" in a:
+            return U.finish(ws, a[a.index("--finish") + 1])
+        if "--check" in a:
+            info = U.check(ws, force="--force" in a)
+            if "--json" in a:
+                print(json.dumps(info))
+            elif info["status"] == "available":
+                print(f"studio {info['latest']} is available (you have {info['current']}).\n{info['notes']}\nRun: studio update --yes")
+            else:
+                print({"current": f"studio {info['current']} is up to date.", "disabled": "update checks are off (studio update --checks on).",
+                       "unknown": "could not check (offline, or no release published yet)."}[info["status"]])
+            return 0
+        if "--yes" not in a:
+            info = U.check(ws, force=True)
+            if info["status"] != "available":
+                print("studio is up to date." if info["status"] == "current" else "could not check (offline, or no release published yet).")
+                return 0
+            print(f"studio {info['latest']} is available (you have {info['current']}).\n{info['notes']}")
+            if not sys.stdin.isatty():
+                print("Run with --yes to install it.")
+                return 1
+            if input("Install it now? [y/N] ").strip().lower() not in ("y", "yes"):
+                return 0
+        return U.apply(ws)
     if cmd == "init":
         from .workspace import init
         root, made, skipped = init(argv[1] if len(argv) > 1 else ".")

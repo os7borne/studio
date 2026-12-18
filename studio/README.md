@@ -19,6 +19,20 @@ Install studio and get me started.
 ```
 Replace `https://github.com/os7borne/studio` with the studio repository address. Without an agent: `pipx install .` from a clone, then `studio init`.
 
+## Updating
+
+```
+studio update            # shows what is new and asks before installing
+studio update --yes      # installs without asking (this is what an agent runs after you say yes)
+studio update --check --json
+```
+
+Updates come from the latest GitHub release. Installing also refreshes the instruction files in your workspace (`AGENTS.md`, `CLAUDE.md`, the Claude skill), rebuilds your pages, and prints what is new. A file you have edited is never overwritten: the new text is written beside it as `<name>.new`.
+
+**Through your agent.** The instruction files tell your agent to run `studio update --check --json` at the start of a session, at most once a day. If there is a new version it tells you what it adds and offers three choices: update now; update now and update automatically from here on (with a summary after each one); or not now (it asks again in three days). If the agent runs somewhere that cannot reach your files, it tells you to run `studio update` yourself. Restart the agent after an update so it loads any new tools.
+
+The check is one plain request to GitHub's public release page and sends nothing about you or your files. Turn automatic updates off with `studio update --auto off`, and the check itself with `studio update --checks off`.
+
 ## Start
 ```
 mkdir my-decks && cd my-decks
