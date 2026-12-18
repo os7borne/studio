@@ -1,0 +1,9 @@
+{
+  "name": "workwithstudio",
+  "compatibility_date": "2026-11-04",
+  "assets": { "directory": "./site", "html_handling": "auto-trailing-slash", "not_found_handling": "404-page" },
+  "routes": [
+    { "pattern": "workwithstudio.app", "custom_domain": true },
+    { "pattern": "www.workwithstudio.app", "custom_domain": true }
+  ]
+}
