@@ -11,7 +11,7 @@ Open Claude Code, Codex, opencode or any coding agent in an empty folder and pas
 ```
 Install studio and get me started.
 1. Copy the files from https://github.com/os7borne/studio into this folder (git clone, or download the zip if git is missing).
-2. Check what is needed and install anything that is missing: Python 3.9 or newer, git, and a Chrome-family browser (used for layout checks and thumbnails; tell me if there is none and carry on without it). Ask me before installing anything system-wide.
+2. Check what is needed and install anything that is missing: Python 3.9 or newer, git, and a Chrome-family browser (used for layout checks, thumbnails and PDF and PNG export; tell me if there is none and carry on without it). Ask me before installing anything system-wide.
 3. Install studio (pipx install, or pip install --user) and confirm `studio --help` runs.
 4. Make a workspace folder (ask me where) and run `studio init` in it.
 5. Read AGENTS.md in the workspace. Then ask me, as a multiple-choice question: do I want to start by creating a template, or by creating a document? If a document: a deck, a memo, a research note, or something else? Then ask for the brief and build it by AGENTS.md. Never invent facts; ask me for anything you are missing.

@@ -31,6 +31,13 @@ fi
 
 say ""
 say "Installed: $(studio --version 2>/dev/null || echo 'studio (open a new terminal if the command is not found yet)')"
+# A Chrome-family browser draws PDF and PNG exports (everything else works without one).
+HAVE_CHROME=""
+[ -n "${STUDIO_CHROME:-}" ] && [ -x "$STUDIO_CHROME" ] && HAVE_CHROME=1
+for c in google-chrome google-chrome-stable chromium chromium-browser chrome microsoft-edge; do command -v "$c" >/dev/null 2>&1 && HAVE_CHROME=1; done
+for a in "/Applications/Google Chrome.app" "/Applications/Chromium.app" "/Applications/Microsoft Edge.app" "/Applications/Brave Browser.app"; do [ -d "$a" ] && HAVE_CHROME=1; done
+[ -n "$HAVE_CHROME" ] || say "Note: no Chrome or Chromium found. PDF and PNG export need one (install Chrome, or set STUDIO_CHROME=/path/to/it); Word, Markdown, web page, Excel and CSV work without."
+
 say ""
 say "Next:"
 say "  mkdir my-decks && cd my-decks"

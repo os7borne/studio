@@ -3,6 +3,10 @@
 > **On a VPS that already runs Caddy (or nginx) with Cloudflare-proxied DNS, use the native route below.** It runs studio as a systemd service on `127.0.0.1`
 > behind your existing web server. The Docker and tunnel steps further down are for a clean VPS.
 
+## PDF and PNG export needs a browser
+
+PDF and PNG exports are drawn by a headless Chrome or Chromium, so the server needs one. `install-vps.sh` uses the one it finds (`google-chrome`, `chromium`, ...) or installs `chromium` through apt, installs the Carlito and Liberation fonts, and writes `STUDIO_CHROME=<path>` into `/etc/studio/studio.env`. The Docker image already contains them. If none can be installed (Ubuntu's `chromium` is a snap, which a service cannot run), install Google Chrome yourself and set `STUDIO_CHROME`; without a browser only PDF and PNG are off. Plan about 500 MB of free memory for a render (the unit allows 1 GB); renders run one at a time. In a container set `STUDIO_CHROME_NO_SANDBOX=1`. Web fonts (the display typeface) load from Google Fonts when the server is online; offline, a fallback is used.
+
 ## Native install on a VPS (Caddy + Cloudflare Access)
 
 Copy the repo to `/opt/studio/src` on the server and run `sh /opt/studio/src/studio/deploy/install-vps.sh` as root. It creates `/opt/studio` (code and venv), `/srv/studio` (workspace and decks), `/etc/studio/studio.env` and `studio.service` (port 3016, not started yet).
