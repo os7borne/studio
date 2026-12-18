@@ -296,7 +296,7 @@ import contextlib
 
 
 @contextlib.contextmanager
-def session(folder, limit=TOTAL_LIMIT, hash_="", extra_notes=None):
+def session(folder, limit=TOTAL_LIMIT, hash_="", extra_notes=None, lock_wait=None):
     """One locked, throwaway browser with the item's page loaded: yields (page, notes, kind). Used by render() and the PowerPoint export."""
     kind = EX.kind_of(folder)
     if kind not in DRAW:
@@ -305,7 +305,7 @@ def session(folder, limit=TOTAL_LIMIT, hash_="", extra_notes=None):
     if not exe:
         raise RenderError("this export needs Chrome or Chromium on the server (install one, or set STUDIO_CHROME to its path)")
     page, notes = EX.html_page(folder)
-    if not LOCK.acquire(timeout=LOCK_WAIT):
+    if not LOCK.acquire(timeout=lock_wait or LOCK_WAIT):
         raise RenderError("another export is being drawn; try again in a minute")
     profile = tempfile.mkdtemp(prefix="studio-render-")
     srv = chrome = None
@@ -332,6 +332,18 @@ def session(folder, limit=TOTAL_LIMIT, hash_="", extra_notes=None):
             srv.server_close()
         shutil.rmtree(profile, ignore_errors=True)
         LOCK.release()
+
+
+def cover(folder, lock_wait=5):
+    """A picture (PNG, 720x405) of a deck's first slide, for its card in the library. Raises RenderError if it cannot be drawn."""
+    with session(folder, limit=45, lock_wait=lock_wait) as (pg, notes, kind):
+        if kind != "deck":
+            raise RenderError("only a deck has a cover")
+        pg.wait_for(READY, what="the deck")
+        pg.eval(FONTS, wait=True, timeout=30)
+        pg.wait_for("document.querySelectorAll('.slide').length>0", what="the first slide")
+        pg.eval("new Promise(r=>setTimeout(r,300))", wait=True)
+        return pg.shot(0, 0, 1440, 810, 0.5)
 
 
 def render(folder, fmt):

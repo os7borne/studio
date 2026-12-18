@@ -213,6 +213,17 @@ finally:
 check("a formula being typed takes cell references from a click and a drag, and stays open", _a == "=SUM(B2" and _b == "=SUM(B2:B5" and _open)
 check("the fill and text colour buttons open differently titled palettes, one at a time", _pal["a"] == "Fill colour" and _pal["b"] == "Text colour" and _pal["n"] >= 60 and _pal["one"] == 1)
 
+
+# the library card for a deck shows a real picture of its cover, kept next to the deck
+import struct as _st
+_deck_dir = os.path.join(_w2, "decks", "quarterly-review")
+_png = RN.cover(_deck_dir)
+_wh = _st.unpack(">II", _png[16:24])
+check("a deck's cover is drawn as a 720 by 405 picture that is not blank", _png[:8] == b"\x89PNG\r\n\x1a\n" and _wh == (720, 405) and len(_png) > 8000)
+_item = _L.scan(os.path.join(_w2, "decks"))["items"]
+_dk = [i for i in _item if i["id"] == "quarterly-review"][0]
+check("the library lists the cover file for every deck and keeps it beside the deck", _dk["thumb"] == "quarterly-review/thumb-cover.png" and os.path.getsize(os.path.join(_deck_dir, "thumb-cover.png")) > 8000)
+
 # temp profiles are cleaned up
 left = [d for d in os.listdir(tempfile.gettempdir()) if d.startswith("studio-render-")]
 check("no browser profile is left behind", left == [])

@@ -29,24 +29,27 @@ def _read(path, default):
 
 
 def _thumb(folder, html_name, bg):
-    """A picture of the first slide, for decks whose cover uses an image. Returns its file name, or None (the page then draws a gradient)."""
-    if not bg.get("image"):
-        return None
+    """A picture of the first slide, drawn by the same renderer as PNG export. Returns its file name, or None (the page then draws a plain card).
+    Kept next to the deck and redrawn only when the deck page is newer."""
     html = os.path.join(folder, html_name)
-    png = os.path.join(folder, "thumb.png")
+    png = os.path.join(folder, "thumb-cover.png")
     if os.path.exists(png) and os.path.getmtime(png) >= os.path.getmtime(html):
-        return "thumb.png"
+        return "thumb-cover.png"
     try:
-        import subprocess
-        from . import check as K
-        exe = K.find_browser()
-        if not exe:
-            return "thumb.png" if os.path.exists(png) else None
-        subprocess.run([exe, "--headless", "--disable-gpu", "--hide-scrollbars", "--window-size=1440,810", "--virtual-time-budget=2500",
-                        f"--screenshot={png}", "file://" + os.path.abspath(html) + "?thumb#1"], capture_output=True, timeout=60)
-        return "thumb.png" if os.path.exists(png) else None
+        from . import render as RD
+        if not RD.available():
+            return "thumb-cover.png" if os.path.exists(png) else None
+        data = RD.cover(folder)
+        tmp = png + ".tmp"
+        with open(tmp, "wb") as f:
+            f.write(data)
+        os.replace(tmp, png)
+        old = os.path.join(folder, "thumb.png")   # the earlier thumbnail, which could come out blank
+        if os.path.exists(old):
+            os.remove(old)
+        return "thumb-cover.png"
     except Exception:  # noqa: BLE001
-        return "thumb.png" if os.path.exists(png) else None
+        return "thumb-cover.png" if os.path.exists(png) else None
 
 
 def _describe_deck(folder):
