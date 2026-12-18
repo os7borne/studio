@@ -75,6 +75,7 @@ studio open
 - [Work from your phone](#work-from-your-phone)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Why Studio?](#why-studio)
+- [Studio and Claude Docs](#studio-and-claude-docs)
 - [Start working](#start-working)
 - [Updating](#updating)
 - [Connect your agent over MCP](#connect-your-agent-over-mcp)
@@ -404,6 +405,28 @@ Studio brings the two together.
 Studio isn't trying to replace your AI agent or lock you into another document format.
 
 It's the workspace where you and your agent get the work done.
+
+## Studio and Claude Docs
+
+They solve different problems and either can be the right tool. This is what each says about itself; where the Claude Docs guidance says nothing, the cell says "not stated", and you should check it in Claude before quoting it. Read on 18 December 2026.
+
+| | Studio | Claude Docs |
+|---|---|---|
+| Kinds of file | Decks, A4 docs and spreadsheets in one library | Docs, with tabs holding text, tables and charts |
+| Where it lives | Plain files on your machine or your own server | In claude.ai |
+| Spreadsheets | Live formulas, tabs, Excel import and export | Not part of the Docs guidance |
+| Your own templates | Yes. Ask your agent to make one, or turn a deck or document you like into one. Templates are kept in the workspace, so a team or a whole company shares them on a hosted studio, and each carries the instructions the agent follows when it fills it in | Not stated |
+| Your own context | Yes. Sources attached to every item, house rules in the workspace instructions your agent reads each session (tone, what to ask, what never to say), and templates that carry their own instructions | Not stated |
+| Comments | Pinned to a slide, block or cell and tagged with the kind of change; an agent acts on them | On words, with replies; Claude can be asked to act from a comment |
+| Version history | Every edit saved and restorable | Version history, where listed |
+| Export | Markdown, HTML, Word, PowerPoint, PDF, PNG, Excel | Word, PDF, Markdown, HTML, text; a copy to Google Docs or Notion |
+| Agent access | An MCP server any MCP agent can use | Claude edits inside claude.ai |
+| On a phone | Read, present and comment | Phone apps with Share and Export |
+| Ownership | Open source (AGPL-3.0); self-host | A hosted Anthropic product |
+
+Claude Docs is the quickest way to write and share one document inside claude.ai. Studio is for people who make decks, documents and spreadsheets all the time, want them as files they own, want templates and house rules that every document starts from, and want an agent working on them through comments.
+
+> **New here?** Ask the admin to add your email, open your studio's address, sign in with the emailed PIN, then open a deck (comment, edit or present, depending on your role). To work from your own computer instead, see Install below.
 
 ---
 
