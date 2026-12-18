@@ -6,6 +6,8 @@
 
 Studio is a lightweight, browser-based workspace for creating, editing and refining presentations, documents and spreadsheets with AI agents.
 
+![Studio at a glance: lightweight by design; HTML-native artefacts; bring your own agents; your own design system and context; fully editable online; export anywhere](docs/images/highlights.png)
+
 Every document Studio generates is an HTML artefact: fast to open, easy to edit and accessible right in your browser. No heavyweight desktop software, proprietary file formats or complicated workflows.
 
 Studio connects to the agents you already use — Claude Code, Codex, opencode, Hermes and others — through MCP. Your agents can create and edit documents directly, while you work alongside them in the browser. Review a slide, click a paragraph or select a cell, leave an instruction, and let your agent make the change. You can also edit everything yourself, in place.
