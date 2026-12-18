@@ -30,7 +30,7 @@ studio check decks/<name>           # fix every ERROR; read every warn
 studio open                         # the user's library in the browser: every deck, searchable (or: studio open decks/<name> for one deck)
 ```
 
-A new workspace is made once with `studio init` (creates `decks/`, this file, `CLAUDE.md`, a Claude skill and a sample deck at `decks/gallery`). Decks are always edited through `studio open`/`studio serve`, never by opening `deck.html` as a file, because only the server can save edits, comments and slide changes into the folder. `check` needs Chrome or Chromium for its rendered checks; without one it runs the static checks only and says so, so tell the user.
+A new workspace is made once with `studio init` (creates `decks/`, this file, `CLAUDE.md`, a Claude skill, the design gallery at `decks/gallery` and three fictional samples: a deck `decks/quarterly-review`, a doc `decks/product-memo` and a sheet `decks/runway-model`). Decks are always edited through `studio open`/`studio serve`, never by opening `deck.html` as a file, because only the server can save edits, comments and slide changes into the folder. `check` needs Chrome or Chromium for its rendered checks; without one it runs the static checks only and says so, so tell the user.
 
 1. **Get the brief.** Ask for: audience, what the deck must make them decide or do, the sections, the facts and files you may use, and any logos or images. Ask before you write, not after.
 2. **Outline first.** Write the section names and a one-sentence claim per slide, and show the user. Slide titles are claims ("Trust, not price, wins investors"), not labels ("Market overview"). Keep titles under 120 characters so they fit two lines.
@@ -203,7 +203,7 @@ A doc is `doc.json` (`meta` + a flat list of `blocks`, each with an `id`) in its
 
 ## Sheets (spreadsheets)
 
-A sheet is `sheets/<name>/sheet.json`: tabs, and cells addressed like `B3`. A cell holds a value (number, text, true/false) or a formula; formulas are text starting with `=` when you set them (`"=SUM(B2:B9)"`). Studio recalculates everything on every change, so you never compute a number yourself.
+A sheet is `sheet.json` in its own folder under `decks/`, like decks and docs: tabs, and cells addressed like `B3`. A cell holds a value (number, text, true/false) or a formula; formulas are text starting with `=` when you set them (`"=SUM(B2:B9)"`). Studio recalculates everything on every change, so you never compute a number yourself.
 
 - Start: `create_sheet`. Ask first: what it is for, who reads it, which columns it needs, where the numbers come from. Never invent numbers.
 - Fill: `set_range(sheet, tab, "A1", [[...], [...]])` writes a whole table; `set_cells` changes individual cells or sets a format and style with `{"v": 1200, "fmt": "$#,##0", "s": {"b": true}}`. `format_cells` formats a range; `set_columns` sets widths and frozen header rows. `read_sheet` shows computed values and formulas.
@@ -220,11 +220,11 @@ Venture templates: `sheet-cap-table` (shareholding pattern plus a new-round calc
 
 ## Export
 
-`export_markdown(item)` gives the text of any deck, doc or sheet as Markdown (a deck as an outline with saved edits applied; charts become tables). Read the `report`: it lists what was lost (images are referenced, not included). `export_html(item)` writes one self-contained view-only web page and returns where. `export_pptx(deck)` writes a native, editable PowerPoint (real text boxes, shapes, tables and charts; read its `report` for what stayed a picture). `export_pdf(item)` and `export_png(item)` draw any deck, doc or sheet (a sheet: every tab, one page each) with a real browser at its true page size (they need Chrome on the server; the error says if it is missing). Docs also have `export_docx` (a native Word file: real headings, lists, tables and charts; read its `report` for what became plain text). Sheets also have `export_xlsx` and `export_csv`. Use these to summarise, quote or hand over content; do not scrape the built HTML.
+`export_markdown(item)` gives the text of any deck, doc or sheet as Markdown (a deck as an outline with saved edits applied; charts become tables). Read the `report`: it lists what was lost (images are referenced, not included). `export_html(item)` writes one self-contained view-only web page and returns where. `export_pptx(deck)` writes a native, editable PowerPoint (real text boxes, shapes, tables and charts; read its `report` for what stayed a picture). `export_pdf(item)` and `export_png(item)` draw any deck, doc or sheet (a sheet: every tab, one page each) with a real browser at its true page size (they need Chrome on the server; the error says if it is missing). Docs also have `export_docx` (a native Word file: real headings, lists, tables and charts; read its `report` for what became plain text). Sheets also have `export_xlsx` (open comments become real Excel notes on their cells; the file prints landscape, one page wide) and `export_csv`. Use these to summarise, quote or hand over content; do not scrape the built HTML.
 
 ## Do not
 
 - Do not edit `deck.html`. It is rebuilt from `deck.json` every time.
 - Do not use `raw` slides or `html` blocks for things a block already does.
-- Do not copy slides from other people's decks as templates for content. Their content is theirs. Use `decks/gallery` to see what each chart and diagram looks like, and `layouts` / `blocks` for props.
+- Do not copy slides from other people's decks as templates for content. Their content is theirs. Use `decks/gallery` to see what each chart and diagram looks like, and `layouts` / `blocks` for props. To see a finished deck, doc or sheet, open the samples `quarterly-review`, `product-memo` and `runway-model` (fictional data, safe to copy the structure from).
 - Do not stop at "it builds". Run `check` and look at the deck (`serve`, then open it) before telling the user it is done.
