@@ -2,14 +2,14 @@ if(/[?&]thumb\b/.test(location.search))document.documentElement.classList.add('t
 
 const slides=[...document.querySelectorAll('.slide')];
 let i=0;
-let CTXW=0;
+let CTXW=0,RAILW=0;
 /* Phones: a portrait phone (under 700px wide) or a phone held sideways. They get a one-row bar, a slide list sheet, swipe, and comments (no editing). */
 const PHQ=matchMedia('(max-width:700px),(max-height:500px) and (pointer:coarse)'),PH=()=>PHQ.matches,PHP=()=>matchMedia('(max-width:700px)').matches;
 document.body.classList.add('deck','phui');var PHU=null;
-function fit(){const ph=PH()&&PHP(),w=innerWidth-CTXW,s=Math.min((w-(ph?32:0))/1440,innerHeight/810),st=document.getElementById('stage');st.style.left=(w/2)+'px';st.style.transform='translate(-50%,-50%) scale('+s+')';
+function fit(){const ph=PH()&&PHP(),w=innerWidth-CTXW-RAILW,s=Math.min((w-(ph?32:0))/1440,innerHeight/810),st=document.getElementById('stage');st.style.left=(RAILW+w/2)+'px';st.style.transform='translate(-50%,-50%) scale('+s+')';
  if(ph){const sh=810*s,top=document.body.classList.contains('cmsheet')?60:52+Math.max(0,(innerHeight-52-92-sh-130)/2);st.style.top=(top+sh/2)+'px';st.style.setProperty('--ips',String(1/s));const c=document.querySelector('.pcap');if(c)c.style.top=(top+sh+22)+'px';}
  else{st.style.top='';st.style.setProperty('--ips','1');}
- const t=document.querySelector('.edtb');if(t)t.style.left=(w/2)+'px';}
+ const t=document.querySelector('.edtb');if(t)t.style.left=(RAILW+w/2)+'px';}
 function show0(n){i=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,k)=>s.classList.toggle('on',k===i));location.hash='#'+(i+1);if(typeof pbUpdate==='function')pbUpdate();if(typeof repin==='function')repin();}
 addEventListener('resize',fit);if(PHQ.addEventListener)PHQ.addEventListener('change',()=>{if(typeof phSync==='function')phSync();fit();});addEventListener('hashchange',()=>{const n=(parseInt(location.hash.slice(1))||1)-1;if(n!==i)show(n);});
 addEventListener('keydown',e=>{
@@ -44,7 +44,7 @@ StudioPill.build(tb,{back:BACK,items:['<span id="edst"></span>',
  {id:'edsave',label:'Save',icon:'sv',hidden:1,title:'Save changes (Cmd+S)'},{id:'edundo',label:'Undo delete',icon:'rs',hidden:1,title:'Bring back the last deleted text box'},
  {id:'edreset',label:'Reset edits',icon:'rs',hidden:1,title:'Discard all saved text edits'},{id:'dlbtn',label:'Download changes',hidden:1,title:'Download your edits and comments as one file'},
  {id:'imbtn',label:'Import changes',hidden:1,title:'Load a changes file'},'sep',
- {id:'edbtn',label:'Edit',icon:'ed',title:'Edit text, move and resize (E)'},{id:'cmbtn',label:'Comment',icon:'cm',title:'Add comments (C)'},{id:'slbtn',label:'Slides',icon:'sl',title:'Reorder, duplicate, delete and add slides'},
+ {id:'edbtn',label:'Edit',icon:'ed',title:'Edit text, move and resize (E)'},{id:'cmbtn',label:'Comment',icon:'cm',title:'Add comments (C)'},{id:'slbtn',label:'Slides',icon:'sl',title:'Show or hide the slide thumbnails'},
  typeof SOURCES!=='undefined'&&SOURCES&&!VIEW_ONLY&&{id:'ctbtn',label:'Context',icon:'ct',title:'Everything this deck was built from'},'sep',
  {id:'pmbtn',label:'Present',icon:'pl',title:'Switch to presentation mode (M)'}]});
 document.body.appendChild(tb);
@@ -168,7 +168,6 @@ addEventListener('keydown',e=>{
  if(e.key==='m'&&!e.metaKey&&!e.ctrlKey){e.stopPropagation();setMode(mode==='edit'?'present':'edit');}
  else if(e.key==='e'&&!e.metaKey&&!e.ctrlKey){e.stopPropagation();if(mode==='edit')setEditing(!editing);}
  else if(e.key==='c'&&!e.metaKey&&!e.ctrlKey){e.stopPropagation();if(mode==='edit')setCommenting(!commenting);}
- else if(e.key==='Escape'&&slp.style.display!=='none'){slClose();}
  else if(e.key==='Escape'&&editing){setEditing(false);}
  else if(e.key==='Escape'&&commenting){setCommenting(false);}
 },true);
@@ -288,7 +287,8 @@ function setMode(m,force){
  if(m==='present'&&DIRTY.size){askDirty(()=>setMode('present'));return;}
  mode=m;document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');
  try{sessionStorage.setItem('deck_mode',m);}catch(e){}
- if(m==='present'){setEditing(false);setCommenting(false);slClose();if(window.ctClose)window.ctClose();st('');}
+ if(m==='present'){setEditing(false);setCommenting(false);if(window.ctClose)window.ctClose();st('');}
+ if(window.railR)railSync();
  else{pb.classList.remove('vis');pm.style.display='none';}
  pbUpdate();if(m==='present')pbWake();}
 document.querySelectorAll('a.bk').forEach(a=>a.addEventListener('click',e=>{if(typeof DIRTY!=='undefined'&&DIRTY.size){e.preventDefault();askDirty(()=>{location.href='/';});}}));
@@ -300,37 +300,60 @@ document.getElementById('imbtn').addEventListener('click',e=>{e.stopPropagation(
 imf.addEventListener('change',()=>{const f=imf.files[0];if(!f)return;f.text().then(t=>{const j=JSON.parse(t);if(j.studio!==1)throw 0;Object.assign(EDITS,j.edits||{});const m={};COMMENTS.forEach(c=>m[c.id]=c);(j.comments||[]).forEach(c=>m[c.id]=c);COMMENTS=Object.values(m);
  try{localStorage.setItem('deck_edits'+SK,JSON.stringify(EDITS,null,1));localStorage.setItem('deck_comments'+SK,JSON.stringify(COMMENTS,null,1));}catch(e){}location.reload();}).catch(()=>st('That is not a studio changes file'));imf.value='';});
 /* ---- slide structure: reorder, duplicate, delete, add. The server changes deck.json and rebuilds; edits and comments follow slide ids. ---- */
-const slp=document.createElement('div');slp.className='slp';slp.style.display='none';document.body.appendChild(slp);
 const slbtn=document.getElementById('slbtn'),slEsc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function slMsg(t){const m=slp.querySelector('.slm');if(m)m.textContent=t||'';}
-function slBuild(){const secOf=s=>{const g=s.querySelector('.tag');return g?g.textContent.trim():'';};
- let h='<div class="slh"><div><span class="sle">Slides</span><h2>'+slides.length+' pages</h2></div><button data-a="close" title="Close" aria-label="Close slides">&times;</button></div><div class="slm"></div><div class="sll">',last='';
- slides.forEach((s,k)=>{const t=s.querySelector('.title'),sec=k===0?'':secOf(s);
-  if(sec!==last){if(sec)h+='<div class="slg">'+slEsc(sec)+'</div>';last=sec;}
-  h+='<div class="slr'+(k===i?' cur':'')+'" data-k="'+k+'"><span class="sln">'+(k+1)+'</span><span class="slt">'+slEsc(((k===0?'Cover':(t?t.textContent:s.dataset.sid))||'').trim())+'</span>'+(k===0?'':'<span class="slb"><button data-a="up" title="Move up"'+(k<2?' disabled':'')+'>&uarr;</button><button data-a="down" title="Move down"'+(k===slides.length-1?' disabled':'')+'>&darr;</button><button data-a="dup" title="Duplicate this slide">Copy</button><button data-a="del" title="Delete this slide">&times;</button></span>')+'</div>';});
- slp.innerHTML=h+'</div><div class="slf"><button class="sladd" data-a="add">+ Add a slide after page '+(i+1)+'</button></div>';
- const c=slp.querySelector('.cur');if(c)c.scrollIntoView({block:'nearest'});}
-function slOpen(){if(window.RLV<3)return;if(window.ctClose)window.ctClose();slBuild();slp.style.display='flex';slbtn.classList.add('on');CTXW=440;fit();try{sessionStorage.setItem('deck_slp','1');}catch(e){}}
-function slClose(){slp.style.display='none';slbtn.classList.remove('on');CTXW=0;fit();try{sessionStorage.removeItem('deck_slp');}catch(e){}}
+/* ---- the slide rail: a live thumbnail of every slide down the left in edit mode. Click to go to a slide; drag to reorder; hover for duplicate and delete.
+   Structure changes go to the server, which changes deck.json and rebuilds; saved edits and comments follow slide ids. ---- */
+const rail=document.createElement('aside');rail.className='rail';rail.setAttribute('aria-label','Slides');rail.style.display='none';document.body.appendChild(rail);
+const RT=152,RW=208;rail.style.setProperty('--rk',String(RT/1440));
+const RI={dup:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+ del:'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14"/></svg>'};
+let railIO=null,railPref='';try{railPref=localStorage.getItem('deck_rail')||'';}catch(e){}
+const canStruct=()=>window.RLV>=3;
+function railMsg(t){const m=rail.querySelector('.rmsg');if(m){m.textContent=t||'';m.style.display=t?'block':'none';}}
+function railThumb(k){const s=slides[k],box=rail.querySelector('.rt[data-k="'+k+'"]');if(!s||!box)return;
+ const c=s.cloneNode(true);c.classList.add('on');c.removeAttribute('id');c.querySelectorAll('[contenteditable]').forEach(x=>x.removeAttribute('contenteditable'));c.querySelectorAll('.cpin').forEach(x=>x.remove());
+ box.textContent='';box.appendChild(c);box.dataset.f='1';}
+function railBuild(){const secOf=sl=>{const g=sl.querySelector('.tag');return g?g.textContent.trim():'';},cs=canStruct();
+ let h='<div class="rhd"><b>Slides</b><span>'+slides.length+'</span></div><div class="rmsg" style="display:none"></div><div class="rls">',last='';
+ slides.forEach((sl,k)=>{const t=sl.querySelector('.title'),sec=k===0?'':secOf(sl),name=((k===0?'Cover':(t?t.textContent:sl.dataset.sid))||'').trim();
+  if(sec!==last){if(sec)h+='<div class="rg">'+slEsc(sec)+'</div>';last=sec;}
+  h+='<div class="rit'+(k===i?' cur':'')+'" data-k="'+k+'"'+(cs&&k?' draggable="true"':'')+' title="'+slEsc(name)+'"><span class="rn">'+(k+1)+'</span><div class="rt" data-k="'+k+'" role="img" aria-label="Slide '+(k+1)+': '+slEsc(name)+'"></div>'
+   +(cs&&k?'<span class="rb"><button data-a="dup" title="Duplicate this slide" aria-label="Duplicate slide '+(k+1)+'">'+RI.dup+'</button><button data-a="del" title="Delete this slide" aria-label="Delete slide '+(k+1)+'">'+RI.del+'</button></span>':'')+'</div>';});
+ rail.innerHTML=h+'</div>'+(cs?'<div class="rft"><button data-a="add" title="Add a slide after the current one">+ Add a slide</button></div>':'');
+ if(railIO)railIO.disconnect();
+ railIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!e.target.dataset.f)railThumb(+e.target.dataset.k);}),{root:rail.querySelector('.rls'),rootMargin:'300px 0px'});
+ rail.querySelectorAll('.rt').forEach(b=>railIO.observe(b));railCur();}
+function railCur(){rail.querySelectorAll('.rit').forEach(x=>x.classList.toggle('cur',+x.dataset.k===i));const c=rail.querySelector('.rit.cur');if(c)c.scrollIntoView({block:'nearest'});}
+function railShow(v){const was=RAILW;RAILW=v?RW:0;rail.style.display=v?'flex':'none';if(slbtn)slbtn.classList.toggle('on',v);if(v)railBuild();if(was!==RAILW)fit();}
+function railSync(){window.railR=1;railShow(mode==='edit'&&!PH()&&railPref!=='0');}
 function slApply(ops,focusId,page){
- if(DIRTY.size){slMsg('Save your changes first (Cmd+S), then change the slides.');return;}
- slMsg('Working...');
+ if(DIRTY.size){railMsg('Save your changes first (Cmd+S), then change the slides.');return;}
+ railMsg('Working...');
  fetch('apply-ops',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ops})}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{
-  if(!ok){slMsg(j.error||'Could not change the slides');return;}
+  if(!ok){railMsg(j.error||'Could not change the slides');return;}
   location.hash='#'+(focusId?j.slides.indexOf(focusId)+2:page);location.reload();})
- .catch(()=>slMsg('Changing slides needs the studio server: python3 -m studio serve <deck folder>. Or edit deck.json, or run: python3 -m studio slides <deck folder> ...'));}
-slp.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button'),row=e.target.closest('.slr');
- if(b){const a=b.dataset.a;if(a==='close'){slClose();return;}
-  if(a==='add'){slApply([{op:'add',after:slides[i].dataset.sid}],null,i+2);return;}
-  const k=+row.dataset.k,id=slides[k].dataset.sid;
-  if(a==='up')slApply([{op:'move',id,before:slides[k-1].dataset.sid}],id);
-  else if(a==='down')slApply([{op:'move',id,after:slides[k+1].dataset.sid}],id);
-  else if(a==='dup')slApply([{op:'dup',id}],null,k+2);
+ .catch(()=>railMsg('Changing slides needs the studio server: python3 -m studio serve <deck folder>. Or edit deck.json, or run: python3 -m studio slides <deck folder> ...'));}
+rail.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button'),it=e.target.closest('.rit');
+ if(b){const a=b.dataset.a;if(a==='add'){slApply([{op:'add',after:slides[i].dataset.sid}],null,i+2);return;}
+  if(!it)return;const k=+it.dataset.k,id=slides[k].dataset.sid;
+  if(a==='dup')slApply([{op:'dup',id}],null,k+2);
   else if(a==='del'&&confirm('Delete page '+(k+1)+'? Its saved edits and comments stay in the files but no longer show anywhere.'))slApply([{op:'delete',id}],null,Math.min(k+1,slides.length-1));
   return;}
- if(row){show(+row.dataset.k);slBuild();}});
-slbtn.addEventListener('click',e=>{e.stopPropagation();slp.style.display==='none'?slOpen():slClose();});
-addEventListener('hashchange',()=>{if(slp.style.display!=='none')slBuild();});
+ if(it){show(+it.dataset.k);railCur();}});
+let railDrag=null;
+const railDrop=()=>{railDrag=null;rail.querySelectorAll('.rit').forEach(x=>x.classList.remove('drag','dbefore','dafter'));};
+rail.addEventListener('dragstart',e=>{const it=e.target.closest('.rit');if(!it||!canStruct()){return;}railDrag=+it.dataset.k;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(railDrag));it.classList.add('drag');});
+rail.addEventListener('dragover',e=>{if(railDrag==null)return;const it=e.target.closest('.rit');if(!it)return;e.preventDefault();rail.querySelectorAll('.rit').forEach(x=>x.classList.remove('dbefore','dafter'));
+ const k=+it.dataset.k;if(k===railDrag)return;const r=it.getBoundingClientRect(),after=k===0||e.clientY>r.top+r.height/2;it.classList.add(after?'dafter':'dbefore');});
+rail.addEventListener('drop',e=>{e.preventDefault();const it=e.target.closest('.rit');if(railDrag==null||!it){railDrop();return;}
+ const k=+it.dataset.k,from=railDrag,r=it.getBoundingClientRect(),after=k===0||e.clientY>r.top+r.height/2;railDrop();if(k===from)return;
+ const id=slides[from].dataset.sid;slApply([after?{op:'move',id,after:slides[k].dataset.sid}:{op:'move',id,before:slides[k].dataset.sid}],id);});
+rail.addEventListener('dragend',railDrop);
+slbtn.addEventListener('click',e=>{e.stopPropagation();const on=rail.style.display==='none';railPref=on?'1':'0';try{localStorage.setItem('deck_rail',railPref);}catch(er){}railShow(on&&mode==='edit'&&!PH());});
+addEventListener('hashchange',()=>{if(window.railR)railCur();});
+{let t=null;const stg=document.getElementById('stage');
+ new MutationObserver(()=>{clearTimeout(t);t=setTimeout(()=>{if(RAILW&&rail.querySelector('.rt[data-k="'+i+'"]'))railThumb(i);},600);}).observe(stg,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['style','src','d','class']});}
+window.railR=1;
 
 /* ---- context: every file, link and answer this deck was built from (decks/<name>/sources.json) ---- */
 const ctbtn=document.getElementById('ctbtn');
@@ -345,7 +368,7 @@ function ctBuild(){const sid=slides[i]?slides[i].dataset.sid:'';let h='<div clas
  if(ctTab==='all'){SRC_GROUPS.forEach(g=>{h+='<section><div class="cgh"><b>'+slEsc(g.name)+'</b><span>'+g.items.length+'</span></div>'+g.items.map(ctRow).join('')+'</section>';});}
  else{const m=[];SRC_GROUPS.forEach(g=>g.items.forEach(it=>{if((it.slides||[]).includes(sid))m.push(it);}));h+=m.length?'<section>'+m.map(ctRow).join('')+'</section>':'<div class="ctempty">No sources are linked to this slide yet. Add a <code>slides</code> list to a source in sources.json to link it here.</div>';}
  ctp.innerHTML=h+'</div><div class="ctf"><button data-a="copy">Copy as a list</button></div>';}
-function ctOpen(){slClose();ctBuild();ctp.style.display='flex';ctbtn.classList.add('on');CTXW=440;fit();try{sessionStorage.setItem('deck_ctp','1');}catch(e){}}
+function ctOpen(){ctBuild();ctp.style.display='flex';ctbtn.classList.add('on');CTXW=440;fit();try{sessionStorage.setItem('deck_ctp','1');}catch(e){}}
 function ctClose(){ctp.style.display='none';ctbtn.classList.remove('on');CTXW=0;fit();try{sessionStorage.removeItem('deck_ctp');}catch(e){}}
 ctp.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
  if(b.dataset.a==='close')ctClose();
@@ -360,13 +383,13 @@ try{if(sessionStorage.getItem('deck_ctp')&&mode==='edit')ctOpen();}catch(e){}
 window.RLV=4;/* what this person may do here: 1 view, 2 comment, 3 edit. Local use and exported files are unrestricted; the server enforces it either way. */
 if(BACK){fetch('/api/me?deck='+encodeURIComponent(location.pathname.split('/')[1]),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(m=>{if(!m)return;window.RLV={viewer:1,commenter:2,editor:3,admin:4}[m.role]||1;
  const hide=(id)=>{const b=document.getElementById(id);if(b)b.style.display='none';};
- if(RLV<3){['edbtn','slbtn','edreset','edundo','edsave'].forEach(hide);if(editing)setEditing(false);if(window.slClose)slClose();}
+ if(RLV<3){['edbtn','slbtn','edreset','edundo','edsave'].forEach(hide);if(editing)setEditing(false);}
  if(RLV<2){hide('cmbtn');if(commenting)setCommenting(false);const mb=pb.querySelector('[data-p="cmt"]');if(mb)mb.remove();}
  const st0=document.getElementById('edst');if(st0&&RLV<3)st0.textContent=RLV<2?'View only':'You can comment';}).catch(()=>{});}
 {let m0='present';try{m0=/mode=edit/.test(location.search)?'edit':(sessionStorage.getItem('deck_mode')||'present');}catch(e){}setMode(VIEW_ONLY||PH()?'present':m0,true);}
 loadEdits();
 fit();show0((parseInt(location.hash.slice(1))||1)-1);
-try{if(sessionStorage.getItem('deck_slp')&&mode==='edit')slOpen();}catch(e){}
+railSync();
 
 /* ---- phone: header, caption, slide list sheet, swipe (comments reuse the desktop code, shown as a bottom sheet) ---- */
 const phd=document.createElement('header');phd.className='phd';phd.innerHTML=(BACK?'<a class="phb" href="/" aria-label="Back to the studio library">'+IC.back+'</a>':'')+'<h1></h1><span class="phc">Commenting</span>';document.body.appendChild(phd);

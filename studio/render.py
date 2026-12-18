@@ -335,15 +335,26 @@ def session(folder, limit=TOTAL_LIMIT, hash_="", extra_notes=None, lock_wait=Non
 
 
 def cover(folder, lock_wait=5):
-    """A picture (PNG, 720x405) of a deck's first slide, for its card in the library. Raises RenderError if it cannot be drawn."""
+    """A picture (PNG) of the first slide of a deck, the first page of a doc or the first tab of a sheet, for its card in the library.
+    Raises RenderError if it cannot be drawn."""
     with session(folder, limit=45, lock_wait=lock_wait) as (pg, notes, kind):
-        if kind != "deck":
-            raise RenderError("only a deck has a cover")
-        pg.wait_for(READY, what="the deck")
+        pg.wait_for(READY, what="the page")
+        if kind == "doc":
+            pg.eval("document.documentElement.style.setProperty('--z','1')")
         pg.eval(FONTS, wait=True, timeout=30)
-        pg.wait_for("document.querySelectorAll('.slide').length>0", what="the first slide")
-        pg.eval("new Promise(r=>setTimeout(r,300))", wait=True)
-        return pg.shot(0, 0, 1440, 810, 0.5)
+        if kind == "deck":
+            pg.wait_for("document.querySelectorAll('.slide').length>0", what="the first slide")
+            pg.eval("new Promise(r=>setTimeout(r,300))", wait=True)
+            return pg.shot(0, 0, 1440, 810, 0.5)
+        if kind == "doc":
+            pg.wait_for("document.querySelectorAll('#pages .sheet').length>0", what="the doc's first page")
+            pg.eval(HIDE_BARS)
+            r = pg.eval("(()=>{const b=document.querySelector('#pages .sheet').getBoundingClientRect();return [b.left+scrollX,b.top+scrollY,b.width,b.height]})()")
+            return pg.shot(r[0], r[1], r[2], r[3], 1)
+        pg.wait_for("!!document.querySelector('#gr td')", what="the grid")
+        pg.eval(HIDE_BARS)
+        r = pg.eval("(()=>{const b=document.querySelector('#gr').getBoundingClientRect();return [b.left+scrollX,b.top+scrollY,Math.min(b.width,1100),Math.min(b.height,620)]})()")
+        return pg.shot(r[0], r[1], r[2], r[3], 1)
 
 
 def render(folder, fmt):

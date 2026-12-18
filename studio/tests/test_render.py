@@ -222,7 +222,36 @@ _wh = _st.unpack(">II", _png[16:24])
 check("a deck's cover is drawn as a 720 by 405 picture that is not blank", _png[:8] == b"\x89PNG\r\n\x1a\n" and _wh == (720, 405) and len(_png) > 8000)
 _item = _L.scan(os.path.join(_w2, "decks"))["items"]
 _dk = [i for i in _item if i["id"] == "quarterly-review"][0]
-check("the library lists the cover file for every deck and keeps it beside the deck", _dk["thumb"] == "quarterly-review/thumb-cover.png" and os.path.getsize(os.path.join(_deck_dir, "thumb-cover.png")) > 8000)
+check("the library lists the cover file for every deck and keeps it beside the deck", _dk["thumb"] == "quarterly-review/thumb-cover-v2.png" and os.path.getsize(os.path.join(_deck_dir, "thumb-cover-v2.png")) > 8000)
+
+
+# decks in edit mode: a left column of live slide thumbnails (click to go, toggle with the Slides button, gone in view mode)
+_dp = os.path.join(_w2, "decks", "quarterly-review", "deck.html")
+_s6 = RN._serve(open(_dp, "rb").read()); _pt6 = _s6.server_address[1]
+_pr6 = tempfile.mkdtemp(prefix="studio-render-")
+_c6 = RN.Chrome(RN.browser(), _pr6, os.environ.get("STUDIO_CHROME_NO_SANDBOX") == "1"); _c6.allow = (f"http://127.0.0.1:{_pt6}/",)
+try:
+    _pg6 = RN.Page(_c6, 1440, 900, 1, _t.time() + 90)
+    _pg6.send("Page.navigate", {"url": f"http://127.0.0.1:{_pt6}/page.html?mode=edit#1"}); _t.sleep(3)
+    _r1 = json.loads(_pg6.eval("JSON.stringify({shown:getComputedStyle(document.querySelector('.rail')).display,items:document.querySelectorAll('.rit').length,slides:document.querySelectorAll('#stage .slide').length,filled:document.querySelectorAll('.rt .slide').length,left:parseFloat(document.getElementById('stage').style.left)})"))
+    _pg6.eval("document.querySelector('.rit[data-k=\"2\"]').click()"); _t.sleep(.6)
+    _r2 = _pg6.eval("[...document.querySelectorAll('#stage .slide')].findIndex(x=>x.classList.contains('on'))")
+    _pg6.eval("document.getElementById('slbtn').click()"); _t.sleep(.3)
+    _r3 = _pg6.eval("getComputedStyle(document.querySelector('.rail')).display")
+    _pg6.eval("document.getElementById('slbtn').click()"); _pg6.eval("document.dispatchEvent(new KeyboardEvent('keydown',{key:'m',bubbles:true}))"); _t.sleep(.3)
+    _r4 = _pg6.eval("getComputedStyle(document.querySelector('.rail')).display")
+finally:
+    _c6.close(); _s6.shutdown(); import shutil as _sh6; _sh6.rmtree(_pr6, ignore_errors=True)
+check("edit mode shows a thumbnail of every slide in a left column and moves the slide over", _r1["shown"] == "flex" and _r1["items"] == _r1["slides"] and _r1["filled"] == _r1["items"] and _r1["left"] > 208)
+check("clicking a thumbnail goes to that slide; the Slides button hides the column; view mode removes it", _r2 == 2 and _r3 == "none" and _r4 == "none")
+
+
+# docs and sheets get a real picture too: the first page, the first tab
+_dm = os.path.join(_w2, "decks", "product-memo"); _sm = os.path.join(_w2, "decks", "runway-model")
+_pd, _ps = RN.cover(_dm), RN.cover(_sm)
+check("a doc's first page and a sheet's first tab are drawn as pictures that are not blank", all(x[:8] == b"\x89PNG\r\n\x1a\n" and len(x) > 8000 for x in (_pd, _ps)))
+_its = {i["id"]: i for i in _L.scan(os.path.join(_w2, "decks"))["items"]}
+check("the library lists a cover picture for a doc and a sheet", _its["product-memo"]["thumb"] == "product-memo/thumb-cover-v2.png" and _its["runway-model"]["thumb"] == "runway-model/thumb-cover-v2.png")
 
 # temp profiles are cleaned up
 left = [d for d in os.listdir(tempfile.gettempdir()) if d.startswith("studio-render-")]

@@ -127,7 +127,7 @@ To silence a figure-without-source note on one slide, set `"sources": false` on 
 
 **Export.** `studio export <deck-dir> [--view] [--comments]` writes `deck-export.html` (or `deck-view.html` with `--view`) with the saved edits baked in, so the file shows the final state without a server. `--view` also removes editing and commenting. Images are still read from `assets/`, so the folder must travel with the file until single-file sharing (Phase 4).
 
-**Slide order.** In edit mode, the **Slides** button opens a list of every page. Move up or down, Copy, Delete, or add a slide after the current one. This needs `studio serve`: the server changes `deck.json` (the old copy is kept as `deck.json.bak`), rebuilds, and reloads the page. Rules: a slide takes the section of the slide it lands next to; a section cannot be emptied; the home slide cannot be deleted; links must still resolve. A refused change says why and writes nothing. Edits and comments follow slide ids, so they stay with their slides. Same operations on the command line: `studio slides <deck-dir> move ID --after ID | dup ID | delete ID | add --after ID --title "..."`.
+**Slide order.** In edit mode, the **Slides** column on the left shows a live thumbnail of every page: drag to reorder, hover for Copy and Delete, or add a slide after the current one. This needs `studio serve`: the server changes `deck.json` (the old copy is kept as `deck.json.bak`), rebuilds, and reloads the page. Rules: a slide takes the section of the slide it lands next to; a section cannot be emptied; the home slide cannot be deleted; links must still resolve. A refused change says why and writes nothing. Edits and comments follow slide ids, so they stay with their slides. Same operations on the command line: `studio slides <deck-dir> move ID --after ID | dup ID | delete ID | add --after ID --title "..."`.
 
 ## Status
 Every slide type is typed: cover, summary, section-index, closing-ask, case-study, and `blocks`. studio started as the tooling for one working deck and has grown into a library of decks and other documents, with agents connected over MCP.
@@ -272,6 +272,8 @@ In the library's **Templates** view, **View** opens a template: its name, descri
 Decks, docs and any future kind use the same dark pill at the bottom of the page. It is built by one shared file, `engine/pill.js` (`StudioPill.build`, `StudioPill.setLabel`, one icon set), and styled by the `.edtb` rules in `engine/style.css`. A new kind of document should call `StudioPill.build` and add its own buttons, not draw a bar of its own.
 
 ## On a phone
+
+In edit mode on a larger screen, a column of live slide thumbnails runs down the left: click one to go to that slide, drag to reorder, hover for duplicate and delete, and use Add a slide at the bottom. The Slides button hides or shows it, and it follows your edits as you type.
 
 Decks open with a one-row bar that fits a phone: previous, the slide counter (tap it for a list of every slide), next, comments, and Export for people who are signed in. Swipe to change slide; turn the phone sideways for a bigger slide. People with comment access can tap Comment, tap the slide, pick a kind of change and save; they can read replies and mark comments done. Editing, reordering slides and the Context panel stay on larger screens. Docs and sheets get the same bar: the counter opens Contents (a doc) or Tabs (a sheet), and comments work the same way, from a bottom sheet.
 

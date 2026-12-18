@@ -28,28 +28,35 @@ def _read(path, default):
         return default
 
 
-def _thumb(folder, html_name, bg):
-    """A picture of the first slide, drawn by the same renderer as PNG export. Returns its file name, or None (the page then draws a plain card).
-    Kept next to the deck and redrawn only when the deck page is newer."""
+_BUDGET = [None]   # pictures one scan may still draw; the rest fill in on the next refresh, so a big library still opens quickly
+
+
+def _thumb(folder, html_name, bg=None):
+    """A picture of the first slide, page or tab, drawn by the same renderer as PNG export. Returns its file name, or None (the page then draws a plain card).
+    Kept next to the item and redrawn only when its page is newer."""
     html = os.path.join(folder, html_name)
-    png = os.path.join(folder, "thumb-cover.png")
+    png = os.path.join(folder, "thumb-cover-v2.png")
+    if not os.path.exists(html):
+        return None
     if os.path.exists(png) and os.path.getmtime(png) >= os.path.getmtime(html):
-        return "thumb-cover.png"
+        return "thumb-cover-v2.png"
     try:
         from . import render as RD
-        if not RD.available():
-            return "thumb-cover.png" if os.path.exists(png) else None
+        if not RD.available() or (_BUDGET[0] is not None and _BUDGET[0] <= 0):
+            return "thumb-cover-v2.png" if os.path.exists(png) else None
+        if _BUDGET[0] is not None:
+            _BUDGET[0] -= 1
         data = RD.cover(folder)
         tmp = png + ".tmp"
         with open(tmp, "wb") as f:
             f.write(data)
         os.replace(tmp, png)
-        old = os.path.join(folder, "thumb.png")   # the earlier thumbnail, which could come out blank
-        if os.path.exists(old):
-            os.remove(old)
-        return "thumb-cover.png"
+        for old in ("thumb.png", "thumb-cover.png"):   # earlier versions: the first could come out blank, the second was drawn too small
+            if os.path.exists(os.path.join(folder, old)):
+                os.remove(os.path.join(folder, old))
+        return "thumb-cover-v2.png"
     except Exception:  # noqa: BLE001
-        return "thumb-cover.png" if os.path.exists(png) else None
+        return "thumb-cover-v2.png" if os.path.exists(png) else None
 
 
 def _describe_deck(folder):
@@ -128,6 +135,7 @@ def _history(folder):
 def scan(root):
     """List every item under root (one level of folders). A folder that fails to read is shown with its error, never hidden."""
     items = []
+    _BUDGET[0] = 4
     for name in sorted(os.listdir(root)):
         folder = os.path.join(root, name)
         if not os.path.isdir(folder) or name.startswith((".", "_")):
@@ -139,6 +147,8 @@ def scan(root):
             try:
                 item.update(k["describe"](folder))
                 item["history"] = _history(folder)
+                if kind in ("doc", "sheet") and item.get("open") and not item.get("thumb"):
+                    item["thumb"] = _thumb(folder, item["open"])
                 item["open"] = f"{name}/{item['open']}" if item.get("open") else None
                 if item.get("thumb"):
                     item["thumb"] = f"{name}/{item['thumb']}"
