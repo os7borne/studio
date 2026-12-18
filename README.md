@@ -317,6 +317,8 @@ You can also include comments when exporting, which is useful when handing a dra
 
 Studio works in a mobile browser.
 
+> **Phone access needs a hosted Studio.** Your phone opens Studio at its web address, so it works when Studio is hosted online (see [Hosting Studio](#hosting-studio)). A Studio running only on your own computer isn't reachable from your phone.
+
 Read documents, present slides, navigate your work and leave comments from your phone. The mobile interface uses a compact bottom bar, with menus for slides, document contents and spreadsheet tabs, and swipe navigation between slides.
 
 Commenters can leave feedback on individual elements and read replies.
