@@ -129,16 +129,16 @@ check("a long tab is cut at 500 rows and says so", any("500" in n for n in r.not
 
 # ---- errors
 try:
-    EX.export(f, "pdf")
+    EX.export(f, "odt")
     check("an unknown format is refused", False)
 except EX.ExportError as e:
-    check("an unknown format is refused with the list of what works", "docx, md, html" in str(e))
+    check("an unknown format is refused with the list of what works", "docx, pdf, png, md, html" in str(e))
 try:
     EX.export(f, "csv")
 except EX.ExportError as e:
-    check("a doc cannot be exported as csv and the error lists its formats", "docx, md, html" in str(e))
+    check("a doc cannot be exported as csv and the error lists its formats", "docx, pdf, png, md, html" in str(e))
 check("a folder that is not an item is refused", fails(EX.export, ws, "md"))
-check("formats_for tells each kind what it can do", EX.formats_for(f) == ["docx", "md", "html"] and "xlsx" in EX.formats_for(sd) and EX.formats_for(ws) == [])
+check("formats_for tells each kind what it can do", EX.formats_for(f) == ["docx", "pdf", "png", "md", "html"] and "xlsx" in EX.formats_for(sd) and EX.formats_for(ws) == [])
 
 # ---- agent tools
 names = {t["name"] for t in s.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})["result"]["tools"]}

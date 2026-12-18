@@ -15,8 +15,8 @@ from html.parser import HTMLParser
 
 from . import formulas as F
 
-FORMATS = {"doc": ("docx", "md", "html"), "deck": ("md", "html"), "sheet": ("md", "html", "csv", "xlsx")}
-TYPES = {"docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "md": "text/markdown; charset=utf-8", "html": "text/html; charset=utf-8", "csv": "text/csv; charset=utf-8",
+FORMATS = {"doc": ("docx", "pdf", "png", "md", "html"), "deck": ("pdf", "png", "md", "html"), "sheet": ("xlsx", "csv", "pdf", "png", "md", "html")}
+TYPES = {"pdf": "application/pdf", "png": "image/png", "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "md": "text/markdown; charset=utf-8", "html": "text/html; charset=utf-8", "csv": "text/csv; charset=utf-8",
          "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
 MAX_INLINE_FILE = 8 * 1024 * 1024
 MAX_INLINE_TOTAL = 40 * 1024 * 1024
@@ -393,6 +393,9 @@ def export(folder, fmt, tab=None):
     if fmt not in FORMATS[k]:
         raise ExportError(f"a {k} can be exported as {', '.join(FORMATS[k])}")
     name = os.path.basename(os.path.abspath(folder))
+    if fmt in ("pdf", "png"):
+        from . import render as RN
+        return RN.render(folder, fmt)
     if fmt == "docx":
         from . import docx_export as DX
         data, notes = DX.build(folder)

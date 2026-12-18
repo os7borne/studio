@@ -41,7 +41,7 @@ INSTRUCTIONS = (
 )
 
 
-WRITE_TOOLS = {"export_docx", "export_html", "create_sheet", "set_cells", "set_range", "format_cells", "set_columns", "add_tab", "remove_tab", "build_sheet", "import_xlsx", "import_csv", "export_xlsx", "template_from_item", "update_template", "reset_template", "update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
+WRITE_TOOLS = {"export_pdf", "export_png", "export_docx", "export_html", "create_sheet", "set_cells", "set_range", "format_cells", "set_columns", "add_tab", "remove_tab", "build_sheet", "import_xlsx", "import_csv", "export_xlsx", "template_from_item", "update_template", "reset_template", "update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
                "create_doc", "set_doc_meta", "add_block", "update_block", "move_block", "delete_block", "build_doc", "delete_template", "delete_item"}
 
 
@@ -600,6 +600,28 @@ class Server:
                 import base64
                 out["data_base64"] = base64.b64encode(r.data).decode()
             return out
+
+        @self.tool("export_pdf", "Write a deck, doc or sheet as a PDF next to it in the library as <name>.pdf. It is drawn by a real browser at the true page size (a doc is A4, a deck is 16:9 slides, one per page), so it looks like the page does. Needs Chrome on the server; the error says if it is missing. A sheet draws its first tab. Returns the file path and a report.",
+                   {"item": STR}, ["item"])
+        def export_pdf(item):
+            return _export_drawn(item, "pdf")
+
+        @self.tool("export_png", "Write a deck, doc or sheet as PNG images next to it in the library: one image for a single page, otherwise a zip of numbered images named <name>-png.zip (a slide or page each). Drawn by a real browser, so it matches the page. Needs Chrome on the server.",
+                   {"item": STR}, ["item"])
+        def export_png(item):
+            return _export_drawn(item, "png")
+
+        def _export_drawn(item, fmt):
+            d = s.item_dir(item)
+            try:
+                r = EX.export(d, fmt)
+            except EX.ExportError as e:
+                raise ToolError(str(e))
+            path = os.path.join(d, r.filename)
+            with open(path + ".tmp", "wb") as f:
+                f.write(r.data)
+            os.replace(path + ".tmp", path)
+            return {"ok": True, "file": f"{item}/{r.filename}", "bytes": len(r.data), "report": r.notes}
 
         @self.tool("export_docx", "Write a doc as a Word file (.docx) next to it in the library as <name>.docx, and return where. It is a native Word document: headings use Heading 1-3, lists are real lists, tables are real tables, bar, column, line, area, pie and donut charts are native charts whose data opens in Excel, the footer has page numbers. Diagrams and other chart kinds are written as text or a data table; the report says which. Set include_data to get the file as base64 (up to 3 MB).",
                    {"doc": STR, "include_data": {"type": "boolean"}}, ["doc"])
