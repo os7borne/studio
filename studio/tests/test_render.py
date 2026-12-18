@@ -154,6 +154,26 @@ m, rows, chips = _phone_item("sheet", "runway-model", _flow("(()=>{const td=docu
 check("a sheet on a phone: the bar fits in one row", m["l"] >= 0 and m["r"] <= 390 and m["h"] == 52 and m["trk"] == "none")
 check("a sheet on a phone: the counter lists the tabs, and a cell opens the comment sheet", rows == 2 and chips == 5)
 
+
+# Export shows only for people signed in to the library (a page served at /<name>/...), on every kind and every screen size
+def _has_export(kind, name, path, w=1440, h=900):
+    class _Any(RN._One):                      # test only: serve the page at any path, so it can pretend to live at /<name>/<kind>.html
+        def do_GET(self):
+            self.path = "/page.html"; super().do_GET()
+    s3 = http.server.ThreadingHTTPServer(("127.0.0.1", 0), type("H", (_Any,), {"page": open(os.path.join(_w2, "decks", name, kind + ".html"), "rb").read()}))
+    threading.Thread(target=s3.serve_forever, daemon=True).start(); pt = s3.server_address[1]
+    pr = tempfile.mkdtemp(prefix="studio-render-")
+    c3 = RN.Chrome(RN.browser(), pr, os.environ.get("STUDIO_CHROME_NO_SANDBOX") == "1"); c3.allow = (f"http://127.0.0.1:{pt}/",)
+    try:
+        pg = RN.Page(c3, w, h, 1, _t.time() + 90)
+        pg.send("Page.navigate", {"url": f"http://127.0.0.1:{pt}{path}"}); _t.sleep(3)
+        return bool(pg.eval("!!document.querySelector('.pbar [data-p=\"ex\"]')"))
+    finally:
+        c3.close(); s3.shutdown(); import shutil as _sh3; _sh3.rmtree(pr, ignore_errors=True)
+for _k, _nm in (("deck", "quarterly-review"), ("doc", "product-memo"), ("sheet", "runway-model")):
+    check(f"a {_k} opened outside the library has no Export button", not _has_export(_k, _nm, "/page.html"))
+    check(f"a {_k} opened from the library has an Export button, on desktop and on a phone", _has_export(_k, _nm, f"/{_nm}/{_k}.html") and _has_export(_k, _nm, f"/{_nm}/{_k}.html", 390, 844))
+
 # temp profiles are cleaned up
 left = [d for d in os.listdir(tempfile.gettempdir()) if d.startswith("studio-render-")]
 check("no browser profile is left behind", left == [])

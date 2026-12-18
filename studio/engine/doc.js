@@ -75,7 +75,7 @@ StudioPill.build(bar,{back:showBack,items:['<span id="edst"></span>',
  {id:'vwbtn',label:'View',icon:'ey',title:'Switch to view mode (M)'}]});
 $('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 const pb=document.createElement('div');pb.className='pbar';
-StudioPill.buildPresent(pb,{back:showBack,menuLabel:'Contents',extras:STATIC?[{p:'pr',icon:'pr',title:'Print or save as PDF'}]:[{p:'cmt',icon:'cm',title:'Comments',cls:'mo'},{p:'ex',icon:'ex',title:'Export'}]});
+StudioPill.buildPresent(pb,{back:showBack,menuLabel:'Contents',extras:STATIC?[{p:'pr',icon:'pr',title:'Print or save as PDF'}]:[{p:'cmt',icon:'cm',title:'Comments',cls:'mo'}].concat(showBack?[{p:'ex',icon:'ex',title:'Export'}]:[])});
 document.body.appendChild(pb);
 const pm=document.createElement('div');pm.className='pmenu';document.body.appendChild(pm);
 const z2=n=>String(n).padStart(2,'0');

@@ -351,12 +351,12 @@ StudioPill.build(bar,{back:showBack,items:['<span id="edst"></span>',
  '<input type="color" id="bgc" value="#FFF2CC" title="Fill colour">','<input type="color" id="tcc" value="#0F2038" title="Text colour">','<button id="nof" class="ic" title="Remove fill and text colour">∅</button>',
  '<select id="al" title="Align"><option value="">Align</option><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select>',
  '<select id="fm" title="Number format">'+FMTS.map(f=>'<option value="'+esc(f[0])+'">'+esc(f[1])+'</option>').join('')+'</select>','sep',
- {id:'cm',label:'Comment',icon:'cm',title:'Comment on a cell (C)'},{id:'dl',icon:'ex',title:'Export'},'sep',
+ {id:'cm',label:'Comment',icon:'cm',title:'Comment on a cell (C)'},showBack&&{id:'dl',icon:'ex',title:'Export'},'sep',
  {id:'vwbtn',label:'View',icon:'ey',title:'Switch to view mode (M)'}]});
 $('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 $$('#bar button').forEach(b=>{if(!b.textContent.trim()&&!b.id.match(/^(bb|bi|nof)$/))b.classList.add('ic');});
 const pb=document.createElement('div');pb.className='pbar';
-StudioPill.buildPresent(pb,{back:showBack,menuLabel:'Tabs',extras:STATIC?[{p:'pr',icon:'pr',title:'Print'}]:[{p:'cmt',icon:'cm',title:'Comments',cls:'mo'},{p:'ex',icon:'ex',title:'Export'}]});
+StudioPill.buildPresent(pb,{back:showBack,menuLabel:'Tabs',extras:STATIC?[{p:'pr',icon:'pr',title:'Print'}]:[{p:'cmt',icon:'cm',title:'Comments',cls:'mo'}].concat(showBack?[{p:'ex',icon:'ex',title:'Export'}]:[])});
 document.body.appendChild(pb);
 const pm=document.createElement('div');pm.className='pmenu';document.body.appendChild(pm);
 PHU=StudioPill.phone.init({pb:pb,title:'Tabs',hint:'Tap a cell to leave a comment',toggle:()=>setCommenting(!COMMENTING),pick:k=>gotoTab(+k),rows:()=>S.tabs.map((t,k)=>({n:k+1,t:t.name,k:k,cur:k===ti}))});
@@ -368,7 +368,7 @@ pb.addEventListener('click',e=>{e.stopPropagation();const el=e.target.closest('[
 pm.addEventListener('click',e=>{e.stopPropagation();const d=e.target.closest('[data-pg]');if(d){pm.style.display='none';gotoTab(+d.dataset.pg);}});
 document.addEventListener('click',e=>{if(!pm.contains(e.target)&&!pb.contains(e.target))pm.style.display='none';},true);
 function openExport(el){const tn=encodeURIComponent(T().name);StudioPill.exportMenu(el,[{label:'Excel',hint:'.xlsx: formulas, formats and widths kept',href:base+'export.xlsx'},{label:'CSV, this tab',hint:'.csv: the values as shown',href:base+'export.csv?tab='+tn},'sep',{label:'PDF',hint:'.pdf: every tab, landscape',href:base+'export.pdf'},{label:'PNG images',hint:'.png, or a zip with one image per tab',href:base+'export.png'},{label:'Print',hint:'Use the browser print dialog',fn:()=>print()},{label:'Markdown',hint:'.md: every tab as a table',href:base+'export.md'},{label:'Web page',hint:'.html: a read-only copy in one file',href:base+'export.html'}]);}
-$('#dl').onclick=e=>openExport(e.currentTarget);$('#undo').onclick=doUndo;$('#vwbtn').onclick=()=>setMode('present');$('#cm').onclick=()=>setCommenting(!COMMENTING);
+if($('#dl'))$('#dl').onclick=e=>openExport(e.currentTarget);$('#undo').onclick=doUndo;$('#vwbtn').onclick=()=>setMode('present');$('#cm').onclick=()=>setCommenting(!COMMENTING);
 $('#bb').onmousedown=$('#bi').onmousedown=e=>e.preventDefault();
 $('#bb').onclick=()=>toggle('b');$('#bi').onclick=()=>toggle('i');
 $('#bgc').onchange=e=>{const v=e.target.value;styleSel(s=>{s.bg=v;return s;});};
