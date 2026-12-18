@@ -34,11 +34,15 @@ Open a deck and press **Edit**. A column on the left shows every slide as it rea
 
 Decks are built from a small set of layouts and a fixed type scale, so a slide made by an agent looks like it belongs next to one you made. Charts and diagrams are drawn from the data on the slide, and a check flags text that overflows, charts with missing data and claims with no source before the deck goes out.
 
-## Spreadsheets with real formulas
+## Spreadsheets your agent can work in
 
 ![A spreadsheet: a twelve-month model with subscribers, revenue, costs, net profit and cash balance](docs/images/sheet.png)
 
-Sheets have tabs, 45 formula functions, number formats, fills and text colours, and Excel import and export. Typing `=SUM(` and then clicking or dragging cells writes the references for you, so you don't count columns by eye. Comment on a cell the same way you would on a slide, and the agent sees which cell you mean.
+These are working spreadsheets, not tables with a formula box. Tabs, 45 functions, number formats, fills and text colours, frozen header rows, undo and redo, and copy and paste to and from Excel and Google Sheets. Typing `=SUM(` and then clicking or dragging cells writes the references for you, so you don't count columns by eye.
+
+The difference is who else can work in them. Your agent can read a sheet, change cells, write formulas and build a new model from a brief, and you can open the same sheet and change a number yourself. Comment on a cell the way you would on a slide ("this should be 12% growth, not 8%") and the agent sees which cell you mean and changes it. Formulas recalculate as they go, so the totals you read are the totals in the file.
+
+If you open an Excel file in studio, anything that can't be carried over, such as charts, images, macros, merged cells or conditional formats, is listed in a note, not dropped silently.
 
 ## Documents that look finished
 
@@ -47,6 +51,21 @@ Sheets have tabs, 45 formula functions, number formats, fills and text colours, 
 Memos, reports and research notes are laid out on A4 pages with a consistent type scale and themes, so they look like documents and not like web pages. Start from a template (memo, report, research note) or from blank, and add your own templates for the kinds of document you make every week.
 
 **Make your own templates.** Ask your agent: "make a template for our weekly client update", or point it at a deck or document you already like and ask it to turn that into a template. It keeps the structure, wording and styling, and tells itself what to ask you each time it fills the template in. Your templates appear in the library next to the built-in ones, and you can change them later by asking.
+
+## Send it in the format your reader uses
+
+![The Export menu on a spreadsheet: Excel, CSV, PDF, PNG images, Markdown and a web page](docs/images/export.png)
+
+Nobody on the other end needs studio. Export gives you real Office files that open and edit normally:
+
+- **Decks become PowerPoint (.pptx).** Text is real text boxes, the slide title is the title placeholder, tables are real tables, and bar, column, line, area, pie and donut charts are native charts whose data opens in Excel. Cards and panels come across as shapes, and the theme's colours and fonts become the file's theme, so anything new you add in PowerPoint matches.
+- **Documents become Word (.docx).** Headings use Heading 1 to 3, so the navigation pane and a table of contents work. Lists, tables, bold, italic and links are the real thing, charts are native Word charts, and the footer carries page numbers.
+- **Sheets become Excel (.xlsx).** Formulas stay formulas, with their formats, column widths and frozen rows. Or export CSV for one tab.
+- **Everything also exports to PDF, PNG images, Markdown or one self-contained web page.**
+
+These are standard Office files, so they open in Microsoft Word, PowerPoint and Excel, and in Google Drive, where you can open them with Docs, Slides and Sheets and carry on editing. Icons in decks are saved as pictures with a PNG fallback so older versions of PowerPoint still show them.
+
+Each export comes with a short report of anything that couldn't be carried over, such as a web font that isn't installed or a chart type PowerPoint doesn't have, so the file never surprises you. You can also export with the comments included, which is useful when you're handing a draft to someone else to review.
 
 ## One library for all of it
 
