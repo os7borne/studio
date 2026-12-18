@@ -18,6 +18,6 @@ To publish a change, from the repo root (logged in to Cloudflare with `wrangler 
 wrangler deploy
 ```
 
-It is not connected to GitHub, so pushing to `main` does not redeploy it. Run the command after changing anything in `site/`.
+Pushing a change to `site/` or `wrangler.jsonc` on `main` redeploys it automatically through `.github/workflows/deploy-site.yml`, which needs the repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. You can also run the command above by hand, or start the workflow from the Actions tab.
 
 The hosted Studio at `studio.osborne.vc` is a separate system and is not affected.
