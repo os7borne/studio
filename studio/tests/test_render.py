@@ -188,6 +188,31 @@ finally:
     _c4.close(); _s4.shutdown(); import shutil as _sh4; _sh4.rmtree(_pr4, ignore_errors=True)
 check("the library on a phone keeps its search and filters in two short rows", _m4["bar"] <= 120 and _m4["sameRow"] and _m4["sw"] <= 390)
 
+
+# sheets: typing a formula and clicking or dragging cells writes the references; the colour buttons open a titled palette
+_sp = os.path.join(_w2, "decks", "runway-model", "sheet.html")
+class _AnySheet(RN._One):
+    def do_GET(self):
+        self.path = "/page.html"; super().do_GET()
+_s5 = http.server.ThreadingHTTPServer(("127.0.0.1", 0), type("H", (_AnySheet,), {"page": open(_sp, "rb").read()}))
+threading.Thread(target=_s5.serve_forever, daemon=True).start(); _pt5 = _s5.server_address[1]
+_pr5 = tempfile.mkdtemp(prefix="studio-render-")
+_c5 = RN.Chrome(RN.browser(), _pr5, os.environ.get("STUDIO_CHROME_NO_SANDBOX") == "1"); _c5.allow = (f"http://127.0.0.1:{_pt5}/",)
+try:
+    _pg5 = RN.Page(_c5, 1440, 900, 1, _t.time() + 90)
+    _pg5.send("Page.navigate", {"url": f"http://127.0.0.1:{_pt5}/lib/sheet.html"}); _t.sleep(3)
+    _pg5.eval("document.dispatchEvent(new KeyboardEvent('keydown',{key:'m',bubbles:true}))"); _t.sleep(.5)
+    _M = "(r,c,t)=>{const td=document.querySelector('td[data-r=\"'+r+'\"][data-c=\"'+c+'\"]');td.dispatchEvent(new MouseEvent(t,{bubbles:true,cancelable:true}));}"
+    _pg5.eval("(()=>{const td=document.querySelector('td[data-r=\"12\"][data-c=\"2\"]');td.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));td.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));const e=document.querySelector('#ed');e.value='=SUM(';e.setSelectionRange(5,5);e.dispatchEvent(new Event('input',{bubbles:true}))})()")
+    _a = _pg5.eval(f"(()=>{{const m={_M};m(2,2,'mousedown');m(2,2,'mouseup');return document.querySelector('#ed').value}})()")
+    _b = _pg5.eval(f"(()=>{{const m={_M};m(2,2,'mousedown');m(5,2,'mouseover');m(5,2,'mouseup');window.dispatchEvent(new MouseEvent('mouseup'));return document.querySelector('#ed').value}})()")
+    _open = _pg5.eval("document.querySelector('#ed').style.display!=='none'")
+    _pal = json.loads(_pg5.eval("(()=>{document.querySelector('#bgc').click();const a=document.querySelector('.clrpop .cph').textContent,n=document.querySelectorAll('.clrpop .cps').length;document.querySelector('#tcc').click();return JSON.stringify({a:a,n:n,b:document.querySelector('.clrpop .cph').textContent,one:document.querySelectorAll('.clrpop').length})})()"))
+finally:
+    _c5.close(); _s5.shutdown(); import shutil as _sh5; _sh5.rmtree(_pr5, ignore_errors=True)
+check("a formula being typed takes cell references from a click and a drag, and stays open", _a == "=SUM(B2" and _b == "=SUM(B2:B5" and _open)
+check("the fill and text colour buttons open differently titled palettes, one at a time", _pal["a"] == "Fill colour" and _pal["b"] == "Text colour" and _pal["n"] >= 60 and _pal["one"] == 1)
+
 # temp profiles are cleaned up
 left = [d for d in os.listdir(tempfile.gettempdir()) if d.startswith("studio-render-")]
 check("no browser profile is left behind", left == [])

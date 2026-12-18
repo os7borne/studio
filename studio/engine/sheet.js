@@ -182,19 +182,19 @@ function startEdit(text,caretEnd){
  acUpdate();
  return true;
 }
-function stopEdit(){editing=false;ed.style.display='none';gr.focus({preventScroll:true});}
+function stopEdit(){editing=false;clearPt();ptR=null;ed.style.display='none';gr.focus({preventScroll:true});}
 function commitEdit(){
- if(!editing)return;acHide();const ref=refOf(sel.ar,sel.ac),text=ed.value;editing=false;ed.style.display='none';
+ if(!editing)return;acHide();clearPt();ptR=null;const ref=refOf(sel.ar,sel.ac),text=ed.value;editing=false;ed.style.display='none';
  if(text!==editText(ref)){
   const prev=rawOf(ref);setCells({[ref]:valueFor(ref,text)},{[ref]:prev});
  }
  syncBar();
 }
 function setCells(m,inv){const tab=T().name;return run([{op:'cells',tab,cells:m}],[{op:'cells',tab,cells:inv}]);}
-function cancelEdit(){editing=false;acHide();ed.style.display='none';syncBar();gr.focus({preventScroll:true});}
-ed.addEventListener('input',()=>{fx.value=ed.value;});
+function cancelEdit(){editing=false;clearPt();ptR=null;acHide();ed.style.display='none';syncBar();gr.focus({preventScroll:true});}
+ed.addEventListener('input',()=>{fx.value=ed.value;ptR=null;clearPt();});
 fx.addEventListener('focus',()=>{if(!editing&&CAN&&MODE==='edit'&&!COMMENTING){startEdit(null,true);fx.focus();}});
-fx.addEventListener('input',()=>{if(editing)ed.value=fx.value;});
+fx.addEventListener('input',()=>{if(editing)ed.value=fx.value;ptR=null;clearPt();});
 // ---- formula autocomplete: type = then a function name; Up/Down choose, Tab or Enter completes, Esc closes
 const FNS=S.fns||[],acEl=document.createElement('div');acEl.className='ac';document.body.appendChild(acEl);
 let acItems=[],acI=0,acTok='';
@@ -259,6 +259,25 @@ function styleSel(fn,fmt){
  setCells(m,inv);
 }
 
+// ---- point mode: while a formula is being typed, clicking or dragging cells writes their reference into it
+let ptR=null,ptA=null;
+const edEl=()=>document.activeElement===fx?fx:ed;
+function ptCan(el){const v=el.value;if(v[0]!=='=')return false;const b=v.slice(0,el.selectionStart).trimEnd();return b.length>0&&'=(,+-*/^&<>;:'.includes(b[b.length-1]);}
+function clearPt(){$$('td.pt').forEach(x=>x.classList.remove('pt'));}
+function ptPut(s0,r1,c1,r2,c2){
+ const el=edEl(),ra=Math.min(r1,r2),rb=Math.max(r1,r2),ca=Math.min(c1,c2),cb=Math.max(c1,c2);
+ const t=(ra===rb&&ca===cb)?refOf(ra,ca):refOf(ra,ca)+':'+refOf(rb,cb),v=el.value,oldEnd=ptR&&ptR.start===s0?ptR.end:s0;
+ el.value=v.slice(0,s0)+t+v.slice(oldEnd);ed.value=fx.value=el.value;el.setSelectionRange(s0+t.length,s0+t.length);
+ ptR={start:s0,end:s0+t.length,text:t};clearPt();
+ for(let r=ra;r<=rb;r++)for(let c=ca;c<=cb;c++){const td=tdAt(r,c);if(td)td.classList.add('pt');}
+ acHide();
+}
+function ptStart(td,e){
+ const el=edEl(),caret=el.selectionStart;let s0;
+ if(ptR&&caret===ptR.end&&el.value.slice(ptR.start,ptR.end)===ptR.text)s0=ptR.start;else if(ptCan(el))s0=caret;else return false;
+ e.preventDefault();const r=+td.dataset.r,c=+td.dataset.c;ptA={r,c};ptPut(s0,r,c,r,c);drag='pt';el.focus();return true;
+}
+
 // ---------------------------------------------------------------- mouse
 let drag=false,rz=null;
 gw.addEventListener('mousedown',e=>{
@@ -266,6 +285,7 @@ gw.addEventListener('mousedown',e=>{
  if(rs&&MODE==='edit'&&CAN){const c=+rs.dataset.c;rz={c,x:e.clientX,w:colW(T(),c),col:tbl.querySelector('colgroup').children[c]};e.preventDefault();return;}
  const th=e.target.closest('th'),td=e.target.closest('td');
  if(e.target===ed)return;
+ if(editing&&td&&!COMMENTING&&ptStart(td,e))return;
  commitEdit();
  if(td){const r=+td.dataset.r,c=+td.dataset.c;
   if(COMMENTING){sel={ar:r,ac:c,fr:r,fc:c};paintSel();cmCell(r,c,e);return;}
@@ -276,7 +296,7 @@ gw.addEventListener('mousedown',e=>{
  else if(th&&th.dataset.r){const r=+th.dataset.r;sel={ar:r,ac:1,fr:r,fc:Math.min(NC,T().ncols||1)};paintSel();drag='row';e.preventDefault();}
 });
 gw.addEventListener('mouseover',e=>{
- if(!drag)return;const td=e.target.closest('td');if(td&&drag===true){sel.fr=+td.dataset.r;sel.fc=+td.dataset.c;paintSel();}
+ if(!drag)return;const td=e.target.closest('td');if(drag==='pt'&&td&&ptR&&ptA){ptPut(ptR.start,ptA.r,ptA.c,+td.dataset.r,+td.dataset.c);return;}if(td&&drag===true){sel.fr=+td.dataset.r;sel.fc=+td.dataset.c;paintSel();}
  const th=e.target.closest('th');if(th&&drag==='col'&&th.dataset.c){sel.ac=Math.min(sel.ac,+th.dataset.c);sel.fc=+th.dataset.c;paintSel();}
 });
 addEventListener('mousemove',e=>{if(rz){const w=Math.max(30,Math.min(600,rz.w+e.clientX-rz.x));rz.col.style.width=w+'px';rz.nw=w;}});
@@ -348,7 +368,7 @@ const FMTS=[['','General'],['#,##0','1,234'],['#,##0.00','1,234.56'],['0%','12%'
 StudioPill.build(bar,{back:showBack,items:['<span id="edst"></span>',
  {id:'undo',icon:'rs',title:'Undo (⌘Z)'},'sep',
  '<button id="bb" class="ic" title="Bold (⌘B)"><b>B</b></button>','<button id="bi" class="ic" title="Italic (⌘I)"><i style="font-family:Georgia,serif">I</i></button>',
- '<input type="color" id="bgc" value="#FFF2CC" title="Fill colour">','<input type="color" id="tcc" value="#0F2038" title="Text colour">','<button id="nof" class="ic" title="Remove fill and text colour">∅</button>',
+ '<button id="bgc" class="ic clr" title="Fill colour" aria-label="Fill colour"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg><i class="cb" style="background:#FFF2CC"></i></button>','<button id="tcc" class="ic clr" title="Text colour" aria-label="Text colour"><b class="ta">A</b><i class="cb" style="background:#0F2038"></i></button>','<button id="nof" class="ic" title="Remove fill and text colour" aria-label="Remove fill and text colour">∅</button>',
  '<select id="al" title="Align"><option value="">Align</option><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select>',
  '<select id="fm" title="Number format">'+FMTS.map(f=>'<option value="'+esc(f[0])+'">'+esc(f[1])+'</option>').join('')+'</select>','sep',
  {id:'cm',label:'Comment',icon:'cm',title:'Comment on a cell (C)'},showBack&&{id:'dl',icon:'ex',title:'Export'},'sep',
@@ -371,8 +391,9 @@ function openExport(el){const tn=encodeURIComponent(T().name);StudioPill.exportM
 if($('#dl'))$('#dl').onclick=e=>openExport(e.currentTarget);$('#undo').onclick=doUndo;$('#vwbtn').onclick=()=>setMode('present');$('#cm').onclick=()=>setCommenting(!COMMENTING);
 $('#bb').onmousedown=$('#bi').onmousedown=e=>e.preventDefault();
 $('#bb').onclick=()=>toggle('b');$('#bi').onclick=()=>toggle('i');
-$('#bgc').onchange=e=>{const v=e.target.value;styleSel(s=>{s.bg=v;return s;});};
-$('#tcc').onchange=e=>{const v=e.target.value;styleSel(s=>{s.color=v;return s;});};
+[['bgc','bg','Fill colour','No fill'],['tcc','color','Text colour','Default text colour']].forEach(([id,key,title,none])=>{const b=$('#'+id);b.onmousedown=e=>e.preventDefault();
+ b.onclick=()=>StudioPill.palette(b,{title:title,value:((rawOf(refOf(sel.fr,sel.fc))||{}).s||{})[key],clearLabel:none,
+  onPick:v=>{b.querySelector('.cb').style.background=v;styleSel(s=>{s[key]=v;return s;});},onClear:()=>styleSel(s=>{delete s[key];return s;})});});
 $('#nof').onclick=()=>styleSel(s=>{delete s.bg;delete s.color;return s;});
 $('#al').onchange=e=>{const v=e.target.value;if(!v)return;styleSel(s=>{s.al=v;return s;});e.target.value='';gr.focus();};
 $('#fm').onchange=e=>{styleSel(null,e.target.value);gr.focus();};

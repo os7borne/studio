@@ -42,9 +42,10 @@ body.sheetpage .pbar [data-p="fs"]{display:none}
 body.sheetpage #toast{bottom:116px}
 .edtb select{height:38px;border:1px solid #3a404b;background:#15171c;color:#fff;border-radius:999px;font:600 14px Calibri,Arial,sans-serif;padding:0 10px;cursor:pointer}
 .edtb select:focus{outline:none;border-color:#5b8def}
-.edtb input[type=color]{width:30px;height:30px;border:2px solid #3a404b;border-radius:50%;padding:0;background:none;cursor:pointer}
-.edtb input[type=color]::-webkit-color-swatch-wrapper{padding:0}.edtb input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.edtb .clr{position:relative}.edtb .clr .cb{position:absolute;left:8px;right:8px;bottom:5px;height:4px;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}.edtb .clr .ta{font:700 16px/1 Georgia,serif;margin-bottom:5px}.edtb .clr svg{margin-bottom:5px}
+td.pt{outline:2px dashed #2563EB;outline-offset:-2px;background-image:linear-gradient(rgba(37,99,235,.10),rgba(37,99,235,.10))}
 .edtb button.ic{padding:0;width:38px;justify-content:center}
+.edtb #bb,.edtb #bi{color:#fff}
 .edtb button:disabled{opacity:.35;pointer-events:none}
 @media(max-width:700px){.edtb{gap:4px;padding:6px 8px;overflow-x:auto}.edtb button{padding:0 9px}.edtb .bk{display:none}}
 body.pa{overflow:visible;height:auto;background:#fff}

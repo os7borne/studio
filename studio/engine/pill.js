@@ -104,5 +104,32 @@ window.StudioPill=(function(){
    sel.after(ch);document.body.classList.add('cmsheet');
    setTimeout(()=>{if(!anchor||!anchor.getBoundingClientRect||!pop.isConnected)return;const r=anchor.getBoundingClientRect();if(r.bottom>innerHeight-pop.offsetHeight-12||r.top<60)anchor.scrollIntoView({block:'start'});},40);}
  };
- return {ICONS:ICONS,build:build,buildPresent:buildPresent,setLabel:setLabel,exportMenu:exportMenu,closeExport:closeExport,phone:phone};
+ /* A colour palette popover: a titled panel with a "none" choice, a grid of swatches, recent colours and a hex box.
+    o: {title, value, clearLabel, onPick(hex), onClear()} */
+ const hsl=(h,s,l)=>{s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0');};return('#'+f(0)+f(8)+f(4)).toUpperCase();};
+ const PAL=[['#FFFFFF','#F1F5F9','#E2E8F0','#CBD5E1','#94A3B8','#64748B','#475569','#334155','#1E293B','#000000']].concat([[90,88],[85,76],[78,58],[74,44],[70,30]].map(sl=>[0,24,45,95,150,182,208,228,268,322].map(h=>hsl(h,sl[0],sl[1]))));
+ let palEl=null,palOff=null;
+ function closePalette(){if(palEl){palEl.remove();palEl=null;}if(palOff){document.removeEventListener('mousedown',palOff,true);document.removeEventListener('keydown',palOff,true);palOff=null;}}
+ const recents=()=>{try{return JSON.parse(localStorage.getItem('studio_recent_colours')||'[]').filter(x=>/^#[0-9A-F]{6}$/.test(x)).slice(0,8);}catch(e){return[];}};
+ const remember=v=>{try{localStorage.setItem('studio_recent_colours',JSON.stringify([v].concat(recents().filter(x=>x!==v)).slice(0,8)));}catch(e){}};
+ function palette(anchor,o){
+  closePalette();const cur=String(o.value||'').toUpperCase(),sw=v=>'<button type="button" class="cps'+(v===cur?' on':'')+'" data-c="'+v+'" style="background:'+v+'" title="'+v+'" aria-label="'+v+'"></button>',rec=recents();
+  const p=document.createElement('div');p.className='clrpop';p.setAttribute('role','dialog');p.setAttribute('aria-label',o.title);
+  p.innerHTML='<div class="cph">'+esc(o.title)+'</div><button type="button" class="cpn" data-a="n"><span class="cpx"></span>'+esc(o.clearLabel||'None')+'</button>'
+   +'<div class="cpg">'+PAL.map(r=>r.map(sw).join('')).join('')+'</div>'
+   +(rec.length?'<div class="cpl">Recent</div><div class="cpr">'+rec.map(sw).join('')+'</div>':'')
+   +'<div class="cpl">Custom</div><div class="cphx"><i class="cpv" style="background:'+(/^#[0-9A-F]{6}$/.test(cur)?cur:'#FFFFFF')+'"></i><input type="text" maxlength="7" spellcheck="false" placeholder="#RRGGBB" value="'+(/^#[0-9A-F]{6}$/.test(cur)?cur:'')+'" aria-label="Hex colour"><button type="button" data-a="h">Apply</button></div>';
+  document.body.appendChild(p);palEl=p;
+  const r=anchor.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;
+  p.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';p.style.top=(r.bottom+8+h>innerHeight?Math.max(8,r.top-h-8):r.bottom+8)+'px';
+  const pick=v=>{v=v.toUpperCase();remember(v);closePalette();o.onPick(v);},hx=p.querySelector('input');
+  p.addEventListener('mousedown',e=>{if(e.target!==hx)e.preventDefault();});
+  hx.addEventListener('input',()=>{const m=/^#?([0-9a-f]{6})$/i.exec(hx.value.trim());if(m)p.querySelector('.cpv').style.background='#'+m[1];});
+  hx.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();p.querySelector('[data-a="h"]').click();}});
+  p.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.c){pick(b.dataset.c);}else if(b.dataset.a==='n'){closePalette();o.onClear();}
+   else if(b.dataset.a==='h'){const m=/^#?([0-9a-f]{6})$/i.exec(hx.value.trim());if(m)pick('#'+m[1]);else{hx.style.borderColor='#C0392B';hx.focus();}}});
+  palOff=e=>{if(e.type==='keydown'){if(e.key==='Escape'){e.stopPropagation();closePalette();}return;}if(!p.contains(e.target)&&!anchor.contains(e.target))closePalette();};
+  document.addEventListener('mousedown',palOff,true);document.addEventListener('keydown',palOff,true);
+ }
+ return {ICONS:ICONS,build:build,buildPresent:buildPresent,setLabel:setLabel,exportMenu:exportMenu,closeExport:closeExport,phone:phone,palette:palette,closePalette:closePalette};
 })();
