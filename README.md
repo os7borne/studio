@@ -4,6 +4,8 @@
 
 **Where you and your agents get work done together.**
 
+**[workwithstudio.app](https://workwithstudio.app)** · [Live demo](https://workwithstudio.app/demo) · [Install](#install)
+
 Studio is a lightweight, browser-based workspace for creating, editing and refining presentations, documents and spreadsheets with AI agents.
 
 Work happens directly in your browser. Studio uses HTML-native artefacts, making documents fast to open, easy to edit and simple to share. You don't need heavyweight desktop software to work on them.
