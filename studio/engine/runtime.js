@@ -285,6 +285,7 @@ function setMode(m,force){
  if(PH()&&m!=='present')m='present';
  if(m===mode&&!force)return;
  if(m==='present'&&DIRTY.size){askDirty(()=>setMode('present'));return;}
+ if(!force&&MOTION()){document.body.classList.add('modeswap');clearTimeout(window.swapT);window.swapT=setTimeout(()=>document.body.classList.remove('modeswap'),420);}
  mode=m;document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');
  try{sessionStorage.setItem('deck_mode',m);}catch(e){}
  if(m==='present'){setEditing(false);setCommenting(false);if(window.ctClose)window.ctClose();st('');}
@@ -324,7 +325,8 @@ function railBuild(){const secOf=sl=>{const g=sl.querySelector('.tag');return g?
  railIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting&&!e.target.dataset.f)railThumb(+e.target.dataset.k);}),{root:rail.querySelector('.rls'),rootMargin:'300px 0px'});
  rail.querySelectorAll('.rt').forEach(b=>railIO.observe(b));railCur();}
 function railCur(){rail.querySelectorAll('.rit').forEach(x=>x.classList.toggle('cur',+x.dataset.k===i));const c=rail.querySelector('.rit.cur');if(c)c.scrollIntoView({block:'nearest'});}
-function railShow(v){const was=RAILW;RAILW=v?RW:0;rail.style.display=v?'flex':'none';if(slbtn)slbtn.classList.toggle('on',v);if(v)railBuild();if(was!==RAILW)fit();}
+let railT=0;const MOTION=()=>!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+function railShow(v){const was=RAILW;RAILW=v?RW:0;clearTimeout(railT);rail.classList.remove('out');if(v)rail.style.display='flex';else if(was&&MOTION()){rail.classList.add('out');railT=setTimeout(()=>{rail.style.display='none';rail.classList.remove('out');},280);}else rail.style.display='none';if(slbtn)slbtn.classList.toggle('on',v);if(v)railBuild();if(was!==RAILW)fit();}
 function railSync(){window.railR=1;railShow(mode==='edit'&&!PH()&&railPref!=='0');}
 function slApply(ops,focusId,page){
  if(DIRTY.size){railMsg('Save your changes first (Cmd+S), then change the slides.');return;}
