@@ -262,7 +262,7 @@ body.commenting .slide{cursor:crosshair}
 .rb button{width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:0;border-radius:6px;background:rgba(20,24,31,.88);color:#fff;cursor:pointer}.rb button:hover{background:#3b82f6}.rb button[data-a=del]:hover{background:#c0392b}
 .rit.drag{opacity:.4}.rit.dbefore:before,.rit.dafter:after{content:"";position:absolute;left:4px;right:4px;height:3px;border-radius:2px;background:#3b82f6}.rit.dbefore:before{top:-5px}.rit.dafter:after{bottom:-5px}
 .rft{padding:10px;border-top:1px solid #262c36}.rft button{width:100%;height:36px;border:1px dashed #4a566a;border-radius:8px;background:transparent;color:#cdd8e6;font:600 13px system-ui,sans-serif;cursor:pointer}.rft button:hover{background:#1e2430;border-color:#6b7a90}
-body.mode-present .rail,html.thumb .rail{display:none!important}
+body.mode-present .rail:not(.out),html.thumb .rail{display:none!important}
 @media (max-width:700px),(max-height:500px) and (pointer:coarse){.rail{display:none!important}}
 .edtb #dlbtn,.edtb #imbtn,.edtb #slbtn{border-color:#3a404b}
 
@@ -389,6 +389,17 @@ body.phui .pbar .mo,.phd,.pcap,.pchint,.pms,.pmsx{display:none}
 .clrpop .cphx{display:flex;align-items:center;gap:8px}.clrpop .cpv{flex:none;width:30px;height:30px;border:1px solid #C5CED9;border-radius:6px}
 .clrpop .cphx input{flex:1;min-width:0;height:32px;border:1px solid #C5CED9;border-radius:6px;padding:0 8px;font:13px ui-monospace,Menlo,monospace;text-transform:uppercase}
 .clrpop .cphx button{height:32px;padding:0 12px;border:0;border-radius:6px;background:#0F2038;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer}
+
+/* Switching between view and edit mode: the slide glides to its new place, the side list and bars ease in and out. */
+@media (prefers-reduced-motion:no-preference){
+ body.modeswap #stage{transition:left .32s cubic-bezier(.2,.8,.2,1),transform .32s cubic-bezier(.2,.8,.2,1),top .32s cubic-bezier(.2,.8,.2,1)}
+ body.modeswap .rail:not(.out){animation:swRailIn .3s cubic-bezier(.2,.8,.2,1) backwards}
+ .rail.out{animation:swRailOut .28s cubic-bezier(.4,0,.8,.4) forwards;pointer-events:none}
+ body.modeswap .edtb,body.modeswap .pbar{animation:swUp .32s cubic-bezier(.2,.8,.2,1) backwards}
+}
+@keyframes swRailIn{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+@keyframes swRailOut{from{opacity:1;transform:none}to{opacity:0;transform:translateX(-16px)}}
+@keyframes swUp{from{opacity:0;transform:translateX(-50%) translateY(12px)}to{opacity:1;transform:translateX(-50%)}}
 
 /* ---- docs: A4 pages (1240 x 1754 px = 794 x 1123 px at 96 dpi once printed at .6395, a hair under 1123 so a page never spills a blank one) ---- */
 html,body{height:auto;overflow:auto;background:#e9edf3}
@@ -960,11 +971,14 @@ function setRead(on){
 }
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&READ)setRead(false);});
 document.addEventListener('click',e=>{if(!READ||e.target.closest('.pbar,.pmenu'))return;goPage(CUR+(e.clientX<innerWidth*.3?-1:1));});
+const MOTION=()=>!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+function swapMode(){if(MOTION()){document.body.classList.add('modeswap');clearTimeout(window.swapT);window.swapT=setTimeout(()=>document.body.classList.remove('modeswap'),420);}}
 function setMode(m,force){
  if(m==='edit'&&StudioPill.phone.is())m='present';
  if(m===MODE&&!force)return;
  if(m==='edit'&&!(CAN||CANC)){toast('You can view this document but not edit or comment on it');return;}
  if(m==='edit'&&READ)setRead(false);
+ if(!force)swapMode();
  MODE=m;document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');
  try{sessionStorage.setItem('docMode'+location.pathname,m);}catch(e){}
  if(m==='present'){if(EDIT)setEdit(false);if(COMMENTING)setCommenting(false);}

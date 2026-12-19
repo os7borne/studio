@@ -29,7 +29,7 @@
   +'.dm-k{display:inline-block;min-width:24px;text-align:center;padding:1px 8px;border:1px solid #cbd5e3;border-bottom-width:2px;border-radius:7px;background:#f6f8fb;font:600 14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}'
   +'.dm-x{position:absolute;right:8px;top:8px;width:28px;height:28px;border:0;background:none;border-radius:50%;cursor:pointer;color:#4d5d73;font-size:20px;line-height:1}.dm-x:hover{background:#eef2f7}'
   +'.dm-a{display:inline-block;margin-right:8px;padding:8px 16px;border-radius:999px;border:2px solid #0b1f3f;background:#0b1f3f;color:#fff;font:700 14px -apple-system,Segoe UI,Roboto,Arial,sans-serif;text-decoration:none;cursor:pointer}.dm-a.o{background:#fff;color:#0b1f3f}'
-  +'.pbar button[data-p="info"].on{background:rgba(255,255,255,.2)}@media print{.dm-pop,.dm-tip{display:none!important}}';
+  +'.pbar button[data-p="info"].on{background:rgba(255,255,255,.2)}body.phui.deck .pbar a.bk{display:flex!important;font-size:0;gap:0;width:40px;height:40px;padding:0;justify-content:center;flex:none}body.phui.deck .pbar a.bk svg{width:20px;height:20px}body.phui.deck .pbar>i.sep:first-of-type{display:block;margin:0 2px}@media print{.dm-pop,.dm-tip{display:none!important}}';
   var INFO='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>';
   var tip=null,pop=null,step=0,tourOff=false;
   function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstChild;}
@@ -60,16 +60,17 @@
   onComment=function(c){if(c&&c.length){window.__dmCommented=true;tour();}};
   function addInfo(){
     document.querySelectorAll('.pbar,.edtb').forEach(function(b){
-      if(!b.querySelector('a.bk')&&!/phui/.test(document.body.className)){b.insertAdjacentHTML('afterbegin','<a class="bk" href="/demo" title="Back to the demo"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Studio</a><i class="sep"></i>');}
+      if(!b.querySelector('a.bk')){b.insertAdjacentHTML('afterbegin','<a class="bk" href="/demo" title="Back to the demo"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Studio</a><i class="sep"></i>');}
       var bk=b.querySelector('a.bk');if(bk){bk.setAttribute('href','/demo');bk.title='Back to the demo';}
       b.querySelectorAll('[data-p="ex"],#exbtn').forEach(function(x){x.remove();});
       if(!b.querySelector('[data-p="info"]')){var bt=document.createElement('button');bt.type='button';bt.className='nv';bt.setAttribute('data-p','info');bt.title='About this demo';bt.setAttribute('aria-label','About this demo');bt.innerHTML=INFO;bt.onclick=function(e){e.stopPropagation();openPop();};b.appendChild(bt);}
     });
   }
+  function fixPhone(){document.querySelectorAll('a.phb').forEach(function(a){a.setAttribute('href','/demo');a.setAttribute('aria-label','Back to the demo');});}
   function ready(){
     var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
     var n=0,t=setInterval(function(){
-      addInfo();n++;if(n>12)clearInterval(t);
+      addInfo();fixPhone();n++;if(n>12)clearInterval(t);
     },250);
     new MutationObserver(function(){tour();}).observe(document.body,{attributes:true,attributeFilter:['class']});
     document.addEventListener('keydown',function(e){if(e.key==='Escape')closePop();});
