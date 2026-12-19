@@ -1,4 +1,5 @@
 """Serve a deck folder and save edits.json and comments.json from the browser."""
+import gzip
 import http.server
 import json
 import os
@@ -271,8 +272,14 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 body, ctype = json.dumps(data).encode("utf-8"), "application/json"
             if body is None:
                 return super().do_GET()
+            gz = len(body) > 1024 and "gzip" in self.headers.get("Accept-Encoding", "") and (ctype.startswith("text/") or ctype == "application/json")
+            if gz:   # the page and the library list are large and repeat a lot, so they compress well
+                body = gzip.compress(body, 5)
             self.send_response(200)
             self.send_header("Content-Type", ctype)
+            if gz:
+                self.send_header("Content-Encoding", "gzip")
+                self.send_header("Vary", "Accept-Encoding")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -583,8 +590,17 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             self.end_headers()
             self.wfile.write(body)
 
+        def send_response(self, code, message=None):
+            self._status = code
+            super().send_response(code, message)
+
         def end_headers(self):
-            self.send_header("Cache-Control", "no-store")
+            p = self.path.split("?", 1)
+            if getattr(self, "_status", 0) == 200 and len(p) == 2 and "v=" in p[1] and p[0].rsplit("/", 1)[-1].startswith("thumb-") and p[0].endswith(".png"):
+                # a cover picture asked for by version: a changed item gets a new version, so this one can be kept for good (still private to the browser)
+                self.send_header("Cache-Control", "private, max-age=31536000, immutable")
+            else:
+                self.send_header("Cache-Control", "no-store")
             if guard:
                 self.send_header("X-Content-Type-Options", "nosniff")
                 self.send_header("Referrer-Policy", "no-referrer")

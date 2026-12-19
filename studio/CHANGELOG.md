@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.4
+- **Speed:** the library page loads faster on a hosted Studio. Cover pictures are now kept by the browser, with a new picture fetched whenever an item changes, and the page and library list are sent compressed.
+
 ## 0.2.3
 - **Edit mode:** the viewport is now framed in edit mode, with a margin, a rounded blue outline and a small EDITING tag, on decks, docs and sheets. The frame eases in and out when you switch modes (no motion if your system is set to reduce motion), and is hidden when printing and on phones. View mode is unchanged.
 

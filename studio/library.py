@@ -151,6 +151,10 @@ def scan(root):
                     item["thumb"] = _thumb(folder, item["open"])
                 item["open"] = f"{name}/{item['open']}" if item.get("open") else None
                 if item.get("thumb"):
+                    try:
+                        item["thumb_v"] = int(os.path.getmtime(os.path.join(folder, item["thumb"])))   # the page asks for the picture by this number, so the browser can keep it
+                    except OSError:
+                        pass
                     item["thumb"] = f"{name}/{item['thumb']}"
             except Exception as e:  # noqa: BLE001
                 item.update({"title": name, "summary": "", "search": [], "color": "#595959", "open": None, "modified": os.path.getmtime(folder),
