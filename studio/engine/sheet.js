@@ -406,12 +406,10 @@ $('#nof').onclick=()=>styleSel(s=>{delete s.bg;delete s.color;return s;});
 $('#al').onchange=e=>{const v=e.target.value;if(!v)return;styleSel(s=>{s.al=v;return s;});e.target.value='';gr.focus();};
 $('#fm').onchange=e=>{styleSel(null,e.target.value);gr.focus();};
 $('#fz').onchange=e=>{if(!e.target.value)return;const v=e.target.value.split(',').map(Number),t=T(),o=t.freeze||{rows:0,cols:0};if(v[0]===o.rows&&v[1]===o.cols)return;run([{op:'freeze',tab:t.name,rows:v[0],cols:v[1]}],[{op:'freeze',tab:t.name,rows:o.rows||0,cols:o.cols||0}]);gr.focus();};
-const MOTION=()=>!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
-function swapMode(){if(MOTION()){document.body.classList.add('modeswap');clearTimeout(window.swapT);window.swapT=setTimeout(()=>document.body.classList.remove('modeswap'),420);}}
-function setMode(m,force){
+function setMode(m){
  if(m==='edit'&&StudioPill.phone.is())m='present';
  if(m==='edit'&&!(CAN||CANC)){toast('You can view this sheet but not edit or comment on it');return;}
- commitEdit();if(m!==MODE)swapMode();MODE=m;document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');document.body.classList.toggle('ro',m!=='edit'||!CAN);
+ commitEdit();MODE=m;document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');document.body.classList.toggle('ro',m!=='edit'||!CAN);
  try{sessionStorage.setItem('shMode'+location.pathname,m);}catch(e){}
  if(m==='present'&&COMMENTING)setCommenting(false);
  $('#undo').style.display=CAN?'':'none';$$('#bar .ic,#bar select,#bar input[type=color]').forEach(x=>{if(x.id!=='dl')x.style.display=CAN?'':'none';});

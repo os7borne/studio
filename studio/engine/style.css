@@ -258,7 +258,7 @@ body.commenting .slide{cursor:crosshair}
 .rb button{width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:0;border-radius:6px;background:rgba(20,24,31,.88);color:#fff;cursor:pointer}.rb button:hover{background:#3b82f6}.rb button[data-a=del]:hover{background:#c0392b}
 .rit.drag{opacity:.4}.rit.dbefore:before,.rit.dafter:after{content:"";position:absolute;left:4px;right:4px;height:3px;border-radius:2px;background:#3b82f6}.rit.dbefore:before{top:-5px}.rit.dafter:after{bottom:-5px}
 .rft{padding:10px;border-top:1px solid #262c36}.rft button{width:100%;height:36px;border:1px dashed #4a566a;border-radius:8px;background:transparent;color:#cdd8e6;font:600 13px system-ui,sans-serif;cursor:pointer}.rft button:hover{background:#1e2430;border-color:#6b7a90}
-body.mode-present .rail:not(.out),html.thumb .rail{display:none!important}
+body.mode-present .rail,html.thumb .rail{display:none!important}
 @media (max-width:700px),(max-height:500px) and (pointer:coarse){.rail{display:none!important}}
 .edtb #dlbtn,.edtb #imbtn,.edtb #slbtn{border-color:#3a404b}
 
@@ -385,14 +385,3 @@ body.phui .pbar .mo,.phd,.pcap,.pchint,.pms,.pmsx{display:none}
 .clrpop .cphx{display:flex;align-items:center;gap:8px}.clrpop .cpv{flex:none;width:30px;height:30px;border:1px solid #C5CED9;border-radius:6px}
 .clrpop .cphx input{flex:1;min-width:0;height:32px;border:1px solid #C5CED9;border-radius:6px;padding:0 8px;font:13px ui-monospace,Menlo,monospace;text-transform:uppercase}
 .clrpop .cphx button{height:32px;padding:0 12px;border:0;border-radius:6px;background:#0F2038;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer}
-
-/* Switching between view and edit mode: the slide glides to its new place, the side list and bars ease in and out. */
-@media (prefers-reduced-motion:no-preference){
- body.modeswap #stage{transition:left .32s cubic-bezier(.2,.8,.2,1),transform .32s cubic-bezier(.2,.8,.2,1),top .32s cubic-bezier(.2,.8,.2,1)}
- body.modeswap .rail:not(.out){animation:swRailIn .3s cubic-bezier(.2,.8,.2,1) backwards}
- .rail.out{animation:swRailOut .28s cubic-bezier(.4,0,.8,.4) forwards;pointer-events:none}
- body.modeswap .edtb,body.modeswap .pbar{animation:swUp .32s cubic-bezier(.2,.8,.2,1) backwards}
-}
-@keyframes swRailIn{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
-@keyframes swRailOut{from{opacity:1;transform:none}to{opacity:0;transform:translateX(-16px)}}
-@keyframes swUp{from{opacity:0;transform:translateX(-50%) translateY(12px)}to{opacity:1;transform:translateX(-50%)}}

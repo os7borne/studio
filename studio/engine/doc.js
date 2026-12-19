@@ -121,14 +121,11 @@ function setRead(on){
 }
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&READ)setRead(false);});
 document.addEventListener('click',e=>{if(!READ||e.target.closest('.pbar,.pmenu'))return;goPage(CUR+(e.clientX<innerWidth*.3?-1:1));});
-const MOTION=()=>!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
-function swapMode(){if(MOTION()){document.body.classList.add('modeswap');clearTimeout(window.swapT);window.swapT=setTimeout(()=>document.body.classList.remove('modeswap'),420);}}
 function setMode(m,force){
  if(m==='edit'&&StudioPill.phone.is())m='present';
  if(m===MODE&&!force)return;
  if(m==='edit'&&!(CAN||CANC)){toast('You can view this document but not edit or comment on it');return;}
  if(m==='edit'&&READ)setRead(false);
- if(!force)swapMode();
  MODE=m;document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');
  try{sessionStorage.setItem('docMode'+location.pathname,m);}catch(e){}
  if(m==='present'){if(EDIT)setEdit(false);if(COMMENTING)setCommenting(false);}
