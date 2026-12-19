@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.2
+- **Project:** Studio now has a website at workwithstudio.app, with a read-only demo, and the README links to it. No changes to the app itself.
+
 ## 0.2.1
 - **Sheets:** a Freeze control in the edit toolbar (none, 1 to 3 rows, 1 column, or 1 row and 1 column), with undo. A frozen row now keeps its row number in view while the rows below scroll.
 

@@ -8,3 +8,4 @@ dist/
 .env
 *.bak
 .DS_Store
+.wrangler/
