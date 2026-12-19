@@ -390,13 +390,15 @@ body.phui .pbar .mo,.phd,.pcap,.pchint,.pms,.pmsx{display:none}
 .clrpop .cphx input{flex:1;min-width:0;height:32px;border:1px solid #C5CED9;border-radius:6px;padding:0 8px;font:13px ui-monospace,Menlo,monospace;text-transform:uppercase}
 .clrpop .cphx button{height:32px;padding:0 12px;border:0;border-radius:6px;background:#0F2038;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer}
 
-/* Edit mode: a soft blue glow just inside the edge of the window (stronger on a deck, whose editor is dark). */
-body.mode-edit::after{content:"";position:fixed;inset:0;z-index:28;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(47,111,237,.5),inset 0 0 44px 4px rgba(47,111,237,.30);animation:editGlow .35s ease both}
-body.deck.mode-edit::after{box-shadow:inset 0 0 0 1px rgba(110,160,255,.85),inset 0 0 64px 10px rgba(70,125,245,.55)}
-@keyframes editGlow{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){body.mode-edit::after{animation:none}}
-@media print{body.mode-edit::after{display:none!important}}
-html.thumb body.mode-edit::after{display:none!important}
+/* Edit mode: the viewport is framed. A margin and a rounded blue outline sit just inside the window edge, with an EDITING tag. */
+body.mode-edit::after{content:"";position:fixed;inset:12px;z-index:28;pointer-events:none;border-radius:12px;border:2px solid #2f6fed;box-shadow:0 0 0 18px #fff}
+body.deck.mode-edit::after{box-shadow:0 0 0 18px #1b2330}
+body.mode-edit::before{content:"EDITING";position:fixed;left:30px;top:3px;z-index:60;pointer-events:none;background:#2f6fed;color:#fff;font:700 11px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.08em;padding:5px 11px;border-radius:999px}
+body.deck.mode-edit .rail{left:14px;top:14px;bottom:14px;border-radius:10px 0 0 10px}
+body.deck.mode-edit .ctp{right:14px;top:14px;bottom:14px}
+@media (max-width:700px){body.mode-edit::after,body.mode-edit::before{display:none}}
+@media print{body.mode-edit::after,body.mode-edit::before{display:none!important}}
+html.thumb body.mode-edit::after,html.thumb body.mode-edit::before{display:none!important}
 </style></head><body class='mode-present'><script src="/assets/demo.js"></script><div id='stage'>
 <section class="slide cover" data-sid="cover" style="background:#073763">
 <div style="position:absolute;left:104px;top:105px;width:640px;font-family:var(--font-display);font-size:56px;line-height:1.12;color:#fff">Pinecrest Coffee: launching the cold-brew subscription</div>
@@ -798,10 +800,10 @@ let CTXW=0,RAILW=0;
 /* Phones: a portrait phone (under 700px wide) or a phone held sideways. They get a one-row bar, a slide list sheet, swipe, and comments (no editing). */
 const PHQ=matchMedia('(max-width:700px),(max-height:500px) and (pointer:coarse)'),PH=()=>PHQ.matches,PHP=()=>matchMedia('(max-width:700px)').matches;
 document.body.classList.add('deck','phui');var PHU=null;
-function fit(){const ph=PH()&&PHP(),w=innerWidth-CTXW-RAILW,s=Math.min((w-(ph?32:0))/1440,innerHeight/810),st=document.getElementById('stage');st.style.left=(RAILW+w/2)+'px';st.style.transform='translate(-50%,-50%) scale('+s+')';
+function fit(){const ph=PH()&&PHP(),I=(!PH()&&innerWidth>700&&document.body.classList.contains('mode-edit'))?14:0,w=innerWidth-2*I-CTXW-RAILW,s=Math.min((w-(ph?32:0))/1440,(innerHeight-2*I)/810),st=document.getElementById('stage');st.style.left=(I+RAILW+w/2)+'px';st.style.transform='translate(-50%,-50%) scale('+s+')';
  if(ph){const sh=810*s,top=document.body.classList.contains('cmsheet')?60:52+Math.max(0,(innerHeight-52-92-sh-130)/2);st.style.top=(top+sh/2)+'px';st.style.setProperty('--ips',String(1/s));const c=document.querySelector('.pcap');if(c)c.style.top=(top+sh+22)+'px';}
  else{st.style.top='';st.style.setProperty('--ips','1');}
- const t=document.querySelector('.edtb');if(t)t.style.left=(RAILW+w/2)+'px';}
+ const t=document.querySelector('.edtb');if(t)t.style.left=(I+RAILW+w/2)+'px';}
 function show0(n){i=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,k)=>s.classList.toggle('on',k===i));location.hash='#'+(i+1);if(typeof pbUpdate==='function')pbUpdate();if(typeof repin==='function')repin();}
 addEventListener('resize',fit);if(PHQ.addEventListener)PHQ.addEventListener('change',()=>{if(typeof phSync==='function')phSync();fit();});addEventListener('hashchange',()=>{const n=(parseInt(location.hash.slice(1))||1)-1;if(n!==i)show(n);});
 addEventListener('keydown',e=>{
@@ -1082,7 +1084,7 @@ function setMode(m,force){
  if(m==='present'){setEditing(false);setCommenting(false);if(window.ctClose)window.ctClose();st('');}
  if(window.railR)railSync();
  else{pb.classList.remove('vis');pm.style.display='none';}
- pbUpdate();if(m==='present')pbWake();}
+ fit();pbUpdate();if(m==='present')pbWake();}
 document.querySelectorAll('a.bk').forEach(a=>a.addEventListener('click',e=>{if(typeof DIRTY!=='undefined'&&DIRTY.size){e.preventDefault();askDirty(()=>{location.href='/';});}}));
 document.getElementById('pmbtn').addEventListener('click',e=>{e.stopPropagation();setMode('present');});
 /* ---- changes file: for a deck opened from disk, which cannot write to its folder ---- */

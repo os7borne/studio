@@ -6,10 +6,10 @@ let CTXW=0,RAILW=0;
 /* Phones: a portrait phone (under 700px wide) or a phone held sideways. They get a one-row bar, a slide list sheet, swipe, and comments (no editing). */
 const PHQ=matchMedia('(max-width:700px),(max-height:500px) and (pointer:coarse)'),PH=()=>PHQ.matches,PHP=()=>matchMedia('(max-width:700px)').matches;
 document.body.classList.add('deck','phui');var PHU=null;
-function fit(){const ph=PH()&&PHP(),w=innerWidth-CTXW-RAILW,s=Math.min((w-(ph?32:0))/1440,innerHeight/810),st=document.getElementById('stage');st.style.left=(RAILW+w/2)+'px';st.style.transform='translate(-50%,-50%) scale('+s+')';
+function fit(){const ph=PH()&&PHP(),I=(!PH()&&innerWidth>700&&document.body.classList.contains('mode-edit'))?14:0,w=innerWidth-2*I-CTXW-RAILW,s=Math.min((w-(ph?32:0))/1440,(innerHeight-2*I)/810),st=document.getElementById('stage');st.style.left=(I+RAILW+w/2)+'px';st.style.transform='translate(-50%,-50%) scale('+s+')';
  if(ph){const sh=810*s,top=document.body.classList.contains('cmsheet')?60:52+Math.max(0,(innerHeight-52-92-sh-130)/2);st.style.top=(top+sh/2)+'px';st.style.setProperty('--ips',String(1/s));const c=document.querySelector('.pcap');if(c)c.style.top=(top+sh+22)+'px';}
  else{st.style.top='';st.style.setProperty('--ips','1');}
- const t=document.querySelector('.edtb');if(t)t.style.left=(RAILW+w/2)+'px';}
+ const t=document.querySelector('.edtb');if(t)t.style.left=(I+RAILW+w/2)+'px';}
 function show0(n){i=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,k)=>s.classList.toggle('on',k===i));location.hash='#'+(i+1);if(typeof pbUpdate==='function')pbUpdate();if(typeof repin==='function')repin();}
 addEventListener('resize',fit);if(PHQ.addEventListener)PHQ.addEventListener('change',()=>{if(typeof phSync==='function')phSync();fit();});addEventListener('hashchange',()=>{const n=(parseInt(location.hash.slice(1))||1)-1;if(n!==i)show(n);});
 addEventListener('keydown',e=>{
@@ -290,7 +290,7 @@ function setMode(m,force){
  if(m==='present'){setEditing(false);setCommenting(false);if(window.ctClose)window.ctClose();st('');}
  if(window.railR)railSync();
  else{pb.classList.remove('vis');pm.style.display='none';}
- pbUpdate();if(m==='present')pbWake();}
+ fit();pbUpdate();if(m==='present')pbWake();}
 document.querySelectorAll('a.bk').forEach(a=>a.addEventListener('click',e=>{if(typeof DIRTY!=='undefined'&&DIRTY.size){e.preventDefault();askDirty(()=>{location.href='/';});}}));
 document.getElementById('pmbtn').addEventListener('click',e=>{e.stopPropagation();setMode('present');});
 /* ---- changes file: for a deck opened from disk, which cannot write to its folder ---- */

@@ -69,3 +69,12 @@ body.pa>*:not(#pa){display:none!important}
 .ac b{font-weight:700}.ac b i{font-style:normal;color:#7fb0ff}
 .ac span{color:#aab2c0;font-size:12px}.ac em{font-style:normal;color:#8b93a1;font-size:12px}
 .ac .hint{cursor:default;background:none;color:#8b93a1;font-size:12px;padding:5px 10px 2px}
+
+/* Edit mode: everything moves in to leave the frame's margin (see style.css). */
+@media (min-width:701px){
+body.sheetpage.mode-edit .shhd{left:14px;right:14px;top:14px;border-radius:10px 10px 0 0}
+body.sheetpage.mode-edit .fbar{left:14px;right:14px;top:60px}
+body.sheetpage.mode-edit #gr{left:14px;right:14px;top:92px;bottom:52px}
+body.sheetpage.mode-edit .tabs{left:14px;right:14px;bottom:14px;border-radius:0 0 10px 10px}
+body.sheetpage.mode-edit .edtb,body.sheetpage.mode-edit .pbar{bottom:68px}
+}
