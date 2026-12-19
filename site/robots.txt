@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://workwithstudio.app/sitemap.xml
