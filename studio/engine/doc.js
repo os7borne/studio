@@ -126,7 +126,7 @@ function setMode(m,force){
  if(m===MODE&&!force)return;
  if(m==='edit'&&!(CAN||CANC)){toast('You can view this document but not edit or comment on it');return;}
  if(m==='edit'&&READ)setRead(false);
- MODE=m;document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');
+ MODE=m;try{if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&innerWidth>700){var b=document.body;b.classList.add('glide');clearTimeout(window.__gl);window.__gl=setTimeout(function(){b.classList.remove('glide')},520);}}catch(e){}document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');
  try{sessionStorage.setItem('docMode'+location.pathname,m);}catch(e){}
  if(m==='present'){if(EDIT)setEdit(false);if(COMMENTING)setCommenting(false);}
  else{pb.classList.remove('vis');pm.style.display='none';}

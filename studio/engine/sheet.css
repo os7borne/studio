@@ -72,6 +72,7 @@ body.pa>*:not(#pa){display:none!important}
 
 /* Edit mode: everything moves in to leave the frame's margin (see style.css). */
 @media (min-width:701px){
+body.sheetpage.glide .shhd,body.sheetpage.glide .fbar,body.sheetpage.glide #gr,body.sheetpage.glide .tabs,body.sheetpage.glide .edtb,body.sheetpage.glide .pbar{transition:left .32s cubic-bezier(.4,0,.2,1),right .32s cubic-bezier(.4,0,.2,1),top .32s cubic-bezier(.4,0,.2,1),bottom .32s cubic-bezier(.4,0,.2,1),border-radius .32s}
 body.sheetpage.mode-edit .shhd{left:14px;right:14px;top:14px;border-radius:10px 10px 0 0}
 body.sheetpage.mode-edit .fbar{left:14px;right:14px;top:60px}
 body.sheetpage.mode-edit #gr{left:14px;right:14px;top:92px;bottom:52px}

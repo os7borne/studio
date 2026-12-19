@@ -409,7 +409,7 @@ $('#fz').onchange=e=>{if(!e.target.value)return;const v=e.target.value.split(','
 function setMode(m){
  if(m==='edit'&&StudioPill.phone.is())m='present';
  if(m==='edit'&&!(CAN||CANC)){toast('You can view this sheet but not edit or comment on it');return;}
- commitEdit();MODE=m;document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');document.body.classList.toggle('ro',m!=='edit'||!CAN);
+ commitEdit();MODE=m;try{if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&innerWidth>700){var b=document.body;b.classList.add('glide');clearTimeout(window.__gl);window.__gl=setTimeout(function(){b.classList.remove('glide')},520);}}catch(e){}document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');document.body.classList.toggle('ro',m!=='edit'||!CAN);
  try{sessionStorage.setItem('shMode'+location.pathname,m);}catch(e){}
  if(m==='present'&&COMMENTING)setCommenting(false);
  $('#undo').style.display=CAN?'':'none';$$('#bar .ic,#bar select,#bar input[type=color]').forEach(x=>{if(x.id!=='dl')x.style.display=CAN?'':'none';});

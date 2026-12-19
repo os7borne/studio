@@ -285,7 +285,7 @@ function setMode(m,force){
  if(PH()&&m!=='present')m='present';
  if(m===mode&&!force)return;
  if(m==='present'&&DIRTY.size){askDirty(()=>setMode('present'));return;}
- mode=m;document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');
+ mode=m;try{if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&innerWidth>700){var b=document.body;b.classList.add('glide');clearTimeout(window.__gl);window.__gl=setTimeout(function(){b.classList.remove('glide')},520);}}catch(e){}document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');
  try{sessionStorage.setItem('deck_mode',m);}catch(e){}
  if(m==='present'){setEditing(false);setCommenting(false);if(window.ctClose)window.ctClose();st('');}
  if(window.railR)railSync();

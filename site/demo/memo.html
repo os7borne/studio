@@ -390,15 +390,23 @@ body.phui .pbar .mo,.phd,.pcap,.pchint,.pms,.pmsx{display:none}
 .clrpop .cphx input{flex:1;min-width:0;height:32px;border:1px solid #C5CED9;border-radius:6px;padding:0 8px;font:13px ui-monospace,Menlo,monospace;text-transform:uppercase}
 .clrpop .cphx button{height:32px;padding:0 12px;border:0;border-radius:6px;background:#0F2038;color:#fff;font:600 13px system-ui,sans-serif;cursor:pointer}
 
-/* Edit mode: the viewport is framed. A margin and a rounded blue outline sit just inside the window edge, with an EDITING tag. */
-body.mode-edit::after{content:"";position:fixed;inset:12px;z-index:28;pointer-events:none;border-radius:12px;border:2px solid #2f6fed;box-shadow:0 0 0 18px #fff}
+/* Edit mode: the viewport is framed. A margin and a rounded blue outline sit just inside the window edge, with an EDITING tag.
+   The frame is always present and eases between its two states; the transitions run only while body.glide is set (see setMode). */
+body::after{content:"";position:fixed;inset:0;z-index:28;pointer-events:none;border-radius:0;border:2px solid transparent;box-shadow:0 0 0 0 #fff}
+body.deck::after{box-shadow:0 0 0 0 #1b2330}
+body.mode-edit::after{inset:12px;border-radius:12px;border-color:#2f6fed;box-shadow:0 0 0 18px #fff}
 body.deck.mode-edit::after{box-shadow:0 0 0 18px #1b2330}
-body.mode-edit::before{content:"EDITING";position:fixed;left:30px;top:3px;z-index:60;pointer-events:none;background:#2f6fed;color:#fff;font:700 11px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.08em;padding:5px 11px;border-radius:999px}
+body::before{content:"EDITING";position:fixed;left:30px;top:3px;z-index:60;pointer-events:none;background:#2f6fed;color:#fff;font:700 11px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.08em;padding:5px 11px;border-radius:999px;opacity:0;transform:translateY(6px)}
+body.mode-edit::before{opacity:1;transform:none}
+html.thumb body::after,html.thumb body::before,body.mode-present::after,body.mode-present::before{display:none!important}
+body.glide::after{transition:inset .32s cubic-bezier(.4,0,.2,1),border-radius .32s cubic-bezier(.4,0,.2,1),border-color .32s,box-shadow .32s cubic-bezier(.4,0,.2,1)}
+body.glide::before{transition:opacity .25s .08s,transform .3s .08s cubic-bezier(.2,.8,.2,1)}
+body.glide #stage,body.glide .edtb{transition:left .32s cubic-bezier(.4,0,.2,1),top .32s cubic-bezier(.4,0,.2,1),transform .32s cubic-bezier(.4,0,.2,1)}
+body.glide .rail,body.glide .ctp{transition:left .32s cubic-bezier(.4,0,.2,1),right .32s cubic-bezier(.4,0,.2,1),top .32s cubic-bezier(.4,0,.2,1),bottom .32s cubic-bezier(.4,0,.2,1),border-radius .32s}
 body.deck.mode-edit .rail{left:14px;top:14px;bottom:14px;border-radius:10px 0 0 10px}
 body.deck.mode-edit .ctp{right:14px;top:14px;bottom:14px}
-@media (max-width:700px){body.mode-edit::after,body.mode-edit::before{display:none}}
-@media print{body.mode-edit::after,body.mode-edit::before{display:none!important}}
-html.thumb body.mode-edit::after,html.thumb body.mode-edit::before{display:none!important}
+@media (max-width:700px){body::after,body::before{display:none}}
+@media print{body::after,body::before{display:none!important}}
 
 /* ---- docs: A4 pages (1240 x 1754 px = 794 x 1123 px at 96 dpi once printed at .6395, a hair under 1123 so a page never spills a blank one) ---- */
 html,body{height:auto;overflow:auto;background:#e9edf3}
@@ -975,7 +983,7 @@ function setMode(m,force){
  if(m===MODE&&!force)return;
  if(m==='edit'&&!(CAN||CANC)){toast('You can view this document but not edit or comment on it');return;}
  if(m==='edit'&&READ)setRead(false);
- MODE=m;document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');
+ MODE=m;try{if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&innerWidth>700){var b=document.body;b.classList.add('glide');clearTimeout(window.__gl);window.__gl=setTimeout(function(){b.classList.remove('glide')},520);}}catch(e){}document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');
  try{sessionStorage.setItem('docMode'+location.pathname,m);}catch(e){}
  if(m==='present'){if(EDIT)setEdit(false);if(COMMENTING)setCommenting(false);}
  else{pb.classList.remove('vis');pm.style.display='none';}

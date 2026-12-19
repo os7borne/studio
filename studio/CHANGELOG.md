@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.3
+- **Edit mode:** the viewport is now framed in edit mode, with a margin, a rounded blue outline and a small EDITING tag, on decks, docs and sheets. The frame eases in and out when you switch modes (no motion if your system is set to reduce motion), and is hidden when printing and on phones. View mode is unchanged.
+
 ## 0.2.2
 - **Project:** Studio now has a website at workwithstudio.app, with a read-only demo, and the README links to it. No changes to the app itself.
 
