@@ -25,7 +25,7 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}body{background:#fff}i
 @keyframes dnx{0%,21.5%{opacity:0}23.5%,100%{opacity:1}}
 @keyframes fl{0%,17%{background:transparent}19.5%{background:rgba(109,74,255,.2)}28%,100%{background:transparent}}
 @media (prefers-reduced-motion: reduce){.tab,.panel,.bub,.cur,.panel .old,.panel .new,.panel .op,.panel .dn,.panel .flash{animation:none!important}.panel .cur{display:none}.panel:not(:first-child){display:none}.cur{display:none}}
-.agentname{display:inline-flex;align-items:center;height:44px;padding:0 18px;border:1px solid #d6deea;border-radius:10px;background:#fff;font-weight:700;font-size:17px;color:#0c1b33}
+.agentname img{border-radius:7px;display:block}.agentname{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 18px;border:1px solid #d6deea;border-radius:10px;background:#fff;font-weight:700;font-size:17px;color:#0c1b33}
 .tscroll{overflow-x:auto}.ct{min-width:760px}
 .copybtn:hover{filter:brightness(1.15)}.dcard{transition:box-shadow .15s,transform .15s}.dcard:hover{box-shadow:0 14px 34px rgba(12,27,51,.14);transform:translateY(-2px)}
 .fchip{cursor:pointer}
