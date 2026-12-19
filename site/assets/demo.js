@@ -60,8 +60,8 @@
   onComment=function(c){if(c&&c.length){window.__dmCommented=true;tour();}};
   function addInfo(){
     document.querySelectorAll('.pbar,.edtb').forEach(function(b){
-      if(!b.querySelector('a.bk')&&!/phui/.test(document.body.className)){b.insertAdjacentHTML('afterbegin','<a class="bk" href="/" title="Back to the Studio website"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Studio</a><i class="sep"></i>');}
-      var bk=b.querySelector('a.bk');if(bk)bk.title='Back to the Studio website';
+      if(!b.querySelector('a.bk')&&!/phui/.test(document.body.className)){b.insertAdjacentHTML('afterbegin','<a class="bk" href="/demo" title="Back to the demo"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Studio</a><i class="sep"></i>');}
+      var bk=b.querySelector('a.bk');if(bk){bk.setAttribute('href','/demo');bk.title='Back to the demo';}
       b.querySelectorAll('[data-p="ex"],#exbtn').forEach(function(x){x.remove();});
       if(!b.querySelector('[data-p="info"]')){var bt=document.createElement('button');bt.type='button';bt.className='nv';bt.setAttribute('data-p','info');bt.title='About this demo';bt.setAttribute('aria-label','About this demo');bt.innerHTML=INFO;bt.onclick=function(e){e.stopPropagation();openPop();};b.appendChild(bt);}
     });
