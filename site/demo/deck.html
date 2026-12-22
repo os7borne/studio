@@ -850,8 +850,11 @@ window.StudioPill=(function(){
              '<select id="x">...</select>'        any raw HTML (an app's own controls keep their own handlers)
              {id, tip, html, cls}                 a tool button; tip is its name, shown on hover
              {id, tip, label, menu: true}         a button with a drop-down arrow and a changing label
+             {id, tip, options:[[value,label],...]}  a drop-down list; onTool(id, select, value) when it changes
+             {id, tip, color:'#FFF2CC', glyph:'fill'|'text'}  a colour button with a swatch under its icon; open StudioPill.palette from onTool
+             any item may carry dom:'elementId' to give its element a page id (for an app's older handlers)
              {hint: 'text'}                       a quiet note at the right, shown while the bar is idle
-    The returned element has: state(id, {on, dis, label}), idle(bool), enable(bool) (shows the bar in edit mode).
+    The returned element has: state(id, {on, dis, label, value (drop-down), color (swatch)}), idle(bool), enable(bool) (shows the bar in edit mode).
     StudioPill.toolbar.menu(anchor, [{k, label, cur}], onPick)   a small menu under a button; click the button again to close it
     StudioPill.toolbar.link(anchor, {href, removable, onApply(url or ''), onCancel, onError(msg)})   the link box; refuses unsafe addresses
     StudioPill.toolbar.close()  closes any menu or link box */
@@ -864,6 +867,7 @@ window.StudioPill=(function(){
   ol:tbSvg('<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.6 14.5c.4-.9 2.3-.9 2.3.4 0 .9-1.2 1.2-2.3 2.6H6M3.6 18.2h2.1l-1 1.1c.8-.1 1.4.3 1.4 1s-.7 1.1-1.5 1.1c-.5 0-.9-.1-1.2-.4"/>',1.6),
   clear:tbSvg('<path d="M5 5h14M12 5v6"/><path d="m4 20 8-8M12 20l8-8"/>'),
   undo:tbSvg('<path d="M4 9h10a5 5 0 010 10H8M4 9l4-4M4 9l4 4"/>'),
+  fill:tbSvg('<path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/>'),
   redo:tbSvg('<path d="M20 9H10a5 5 0 000 10h6M20 9l-4-4M20 9l-4 4"/>')
  };
  let tbPop=null,tbPopKind='';
@@ -876,13 +880,17 @@ window.StudioPill=(function(){
    if(!x)return '';if(x==='sep')return '<i></i>';if(typeof x==='string')return x;
    if(x.hint)return '<span class="hint">'+esc(x.hint)+'</span>';
    const a=' data-t="'+esc(x.id)+'"'+(x.tip?' data-tip="'+esc(x.tip)+'" aria-label="'+esc(x.tip)+'"':'');
-   if(x.menu)return '<button type="button" class="sel"'+a+'><span class="tl">'+esc(x.label||'')+'</span>'+tbIcons.chev+'</button>';
-   return '<button type="button"'+(x.cls?' class="'+x.cls+'"':'')+a+'>'+(x.html||'')+'</button>';}).join('');
+   const d=x.dom?' id="'+esc(x.dom)+'"':'';
+   if(x.options)return '<select'+d+' data-t="'+esc(x.id)+'"'+(x.tip?' title="'+esc(x.tip)+'" aria-label="'+esc(x.tip)+'"':'')+'>'+x.options.map(v=>'<option value="'+esc(v[0])+'">'+esc(v[1])+'</option>').join('')+'</select>';
+   if(x.color!==undefined)return '<button type="button" class="clr"'+d+a+'>'+(x.glyph==='text'?'<b class="ta">A</b>':tbIcons.fill)+'<i class="cb" style="background:'+esc(x.color)+'"></i></button>';
+   if(x.menu)return '<button type="button" class="sel"'+d+a+'><span class="tl">'+esc(x.label||'')+'</span>'+tbIcons.chev+'</button>';
+   return '<button type="button"'+(x.cls?' class="'+x.cls+'"':'')+d+a+'>'+(x.html||'')+'</button>';}).join('');
   tb.insertAdjacentHTML('beforeend','<span class="svst" role="status" aria-live="polite"></span>');
   document.body.appendChild(tb);
   tb.addEventListener('mousedown',e=>{if(!e.target.closest('.tbpop,select,input'))e.preventDefault();});   // a tool must not take the text selection away
+  tb.addEventListener('change',e=>{const l=e.target.closest('select[data-t]');if(l&&o.onTool)o.onTool(l.dataset.t,l,l.value);});
   tb.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.classList.contains('dis'))return;if(o.onTool)o.onTool(b.dataset.t,b);});
-  tb.state=(id,s)=>{const b=tb.querySelector('[data-t="'+id+'"]');if(!b)return;if('on' in s)b.classList.toggle('on',!!s.on);if('dis' in s)b.classList.toggle('dis',!!s.dis);if('label' in s){const l=b.querySelector('.tl');if(l)l.textContent=s.label;}};
+  tb.state=(id,s)=>{const b=tb.querySelector('[data-t="'+id+'"]');if(!b)return;if('on' in s)b.classList.toggle('on',!!s.on);if('dis' in s)b.classList.toggle('dis',!!s.dis);if('label' in s){const l=b.querySelector('.tl');if(l)l.textContent=s.label;}if('value' in s)b.value=s.value;if('color' in s){const c=b.querySelector('.cb');if(c)c.style.background=s.color;}};
   tb.idle=v=>tb.classList.toggle('idle',!!v);
   // Save status at the right end: 'saving', 'saved' (fades after a moment), 'dirty' (waiting for you to save), 'error'
   let svT=null;

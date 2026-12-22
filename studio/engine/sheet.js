@@ -54,7 +54,7 @@ function run(ops,inv,quiet){
  if(inv){undo.push({f:ops,i:inv});if(undo.length>100)undo.shift();redo=[];}
  p.then(j=>{applyResult(j);if(!quiet)updUndo();});updUndo();return p;
 }
-function updUndo(){const u=$('#undo');if(u)u.disabled=!undo.length;}
+function updUndo(){const u=$('#undo'),r=$('#redo');if(u)u.disabled=!undo.length;if(r)r.disabled=!redo.length;}
 function doUndo(){const e=undo.pop();if(!e)return;redo.push(e);send(e.i).then(j=>{applyResult(j);updUndo();});}
 function doRedo(){const e=redo.pop();if(!e)return;undo.push(e);send(e.f).then(j=>{applyResult(j);updUndo();});}
 
@@ -392,13 +392,14 @@ const FMTS=[['','General'],['#,##0','1,234'],['#,##0.00','1,234.56'],['0%','12%'
 StudioPill.build(bar,{back:showBack,items:['<span id="edst"></span>',
  {id:'cm',label:'Comment',icon:'cm',title:'Comment on a cell (C)'},showBack&&{id:'dl',icon:'ex',title:'Export'},'sep',
  {id:'vwbtn',label:'View',icon:'ey',title:'Switch to view mode (M)'}]});
-// The formatting tools live in the shared top tool bar (StudioPill.toolbar); the elements keep their ids, so the handlers below are unchanged.
-const TB=StudioPill.toolbar({items:['<button id="undo" class="ic" data-tip="Undo (⌘Z)" aria-label="Undo">'+StudioPill.ICONS.rs+'</button>','sep',
- '<button id="bb" class="ic" aria-label="Bold" data-tip="Bold (⌘B)"><b>B</b></button>','<button id="bi" class="ic" aria-label="Italic" data-tip="Italic (⌘I)"><i style="font-family:Georgia,serif">I</i></button>',
- '<button id="bgc" class="ic clr" data-tip="Fill colour" aria-label="Fill colour"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg><i class="cb" style="background:#FFF2CC"></i></button>','<button id="tcc" class="ic clr" data-tip="Text colour" aria-label="Text colour"><b class="ta">A</b><i class="cb" style="background:#0F2038"></i></button>','<button id="nof" class="ic" data-tip="Remove fill and text colour" aria-label="Remove fill and text colour">∅</button>',
- '<select id="al" title="Align"><option value="">Align</option><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select>',
- '<select id="fz" title="Freeze rows and columns so they stay in view while you scroll"><option value="0,0">Freeze: none</option><option value="1,0">Freeze: 1 row</option><option value="2,0">Freeze: 2 rows</option><option value="3,0">Freeze: 3 rows</option><option value="0,1">Freeze: 1 column</option><option value="1,1">Freeze: 1 row, 1 column</option></select>',
- '<select id="fm" title="Number format">'+FMTS.map(f=>'<option value="'+esc(f[0])+'">'+esc(f[1])+'</option>').join('')+'</select>'
+// The formatting tools live in the shared top tool bar (StudioPill.toolbar). Each keeps a page id (dom) so the handlers below find it.
+const TBI=StudioPill.toolbar.icons;
+const TB=StudioPill.toolbar({items:[{id:'undo',dom:'undo',tip:'Undo (⌘Z)',html:TBI.undo},{id:'redo',dom:'redo',tip:'Redo (⇧⌘Z)',html:TBI.redo},'sep',
+ {id:'bold',dom:'bb',tip:'Bold (⌘B)',html:TBI.bold},{id:'italic',dom:'bi',tip:'Italic (⌘I)',html:TBI.italic},'sep',
+ {id:'fill',dom:'bgc',tip:'Fill colour',color:'#FFF2CC',glyph:'fill'},{id:'tcolor',dom:'tcc',tip:'Text colour',color:'#0F2038',glyph:'text'},{id:'nof',dom:'nof',tip:'Remove fill and text colour',html:'∅'},'sep',
+ {id:'align',dom:'al',tip:'Align',options:[['','Align'],['left','Left'],['center','Centre'],['right','Right']]},
+ {id:'freeze',dom:'fz',tip:'Freeze rows and columns so they stay in view while you scroll',options:[['0,0','Freeze: none'],['1,0','Freeze: 1 row'],['2,0','Freeze: 2 rows'],['3,0','Freeze: 3 rows'],['0,1','Freeze: 1 column'],['1,1','Freeze: 1 row, 1 column']]},
+ {id:'numfmt',dom:'fm',tip:'Number format',options:FMTS}
  ]});
 $('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 $$('#bar button').forEach(b=>{if(!b.textContent.trim()&&!b.id.match(/^(bb|bi|nof)$/))b.classList.add('ic');});
@@ -415,7 +416,7 @@ pb.addEventListener('click',e=>{e.stopPropagation();const el=e.target.closest('[
 pm.addEventListener('click',e=>{e.stopPropagation();const d=e.target.closest('[data-pg]');if(d){pm.style.display='none';gotoTab(+d.dataset.pg);}});
 document.addEventListener('click',e=>{if(!pm.contains(e.target)&&!pb.contains(e.target))pm.style.display='none';},true);
 function openExport(el){const tn=encodeURIComponent(T().name);StudioPill.exportMenu(el,[{label:'Excel',hint:'.xlsx: formulas, formats and widths kept',href:base+'export.xlsx'},{label:'CSV, this tab',hint:'.csv: the values as shown',href:base+'export.csv?tab='+tn},'sep',{label:'PDF',hint:'.pdf: every tab, landscape',href:base+'export.pdf'},{label:'PNG images',hint:'.png, or a zip with one image per tab',href:base+'export.png'},{label:'Print',hint:'Use the browser print dialog',fn:()=>print()},{label:'Markdown',hint:'.md: every tab as a table',href:base+'export.md'},{label:'Web page',hint:'.html: a read-only copy in one file',href:base+'export.html'}]);}
-if($('#dl'))$('#dl').onclick=e=>openExport(e.currentTarget);$('#undo').onclick=doUndo;$('#vwbtn').onclick=()=>setMode('present');$('#cm').onclick=()=>setCommenting(!COMMENTING);
+if($('#dl'))$('#dl').onclick=e=>openExport(e.currentTarget);$('#undo').onclick=doUndo;$('#redo').onclick=doRedo;updUndo();$('#vwbtn').onclick=()=>setMode('present');$('#cm').onclick=()=>setCommenting(!COMMENTING);
 $('#bb').onmousedown=$('#bi').onmousedown=e=>e.preventDefault();
 $('#bb').onclick=()=>toggle('b');$('#bi').onclick=()=>toggle('i');
 [['bgc','bg','Fill colour','No fill'],['tcc','color','Text colour','Default text colour']].forEach(([id,key,title,none])=>{const b=$('#'+id);b.onmousedown=e=>e.preventDefault();
