@@ -31,10 +31,10 @@ Open your agent in an empty folder (it needs to be able to run commands on your 
 ```text
 Install Studio and get me started.
 
-1. Clone https://github.com/os7borne/studio into this folder.
-2. Check for Python 3.9 or newer, git and a Chrome-family browser.
+1. Check for Python 3.9 or newer and a Chrome-family browser.
    Ask before installing anything system-wide.
-3. Install Studio using pipx or pip and confirm that studio --help works.
+2. Install Studio from PyPI: pipx install studio-work (or pip).
+3. Confirm that studio --help works.
 4. Ask me where I want my workspace and run studio init there.
 5. Read AGENTS.md and explain how Studio works.
 6. Ask whether I want to create a template or a document.
@@ -48,10 +48,10 @@ Install Studio and get me started.
 Without an agent:
 
 ```bash
-git clone https://github.com/os7borne/studio
-cd studio
+pipx install studio-work                  # any system with Python 3.9+
+# or, with Homebrew:
+brew install os7borne/tap/studio-work
 
-pipx install .
 mkdir my-workspace
 cd my-workspace
 
