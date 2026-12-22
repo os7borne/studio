@@ -407,6 +407,40 @@ body.deck.mode-edit .rail{left:14px;top:14px;bottom:14px;border-radius:10px 0 0 
 body.deck.mode-edit .ctp{right:14px;top:14px;bottom:14px}
 @media (max-width:700px){body::after,body::before{display:none}}
 @media print{body::after,body::before{display:none!important}}
+
+/* The top tool bar (see StudioPill.toolbar in pill.js): light, inside the blue edit frame, shared by docs, sheets and decks.
+   It shows in edit mode when the app has called enable(true) (body.tbon). Each app makes room for it in its own layout. */
+#tbar{display:none;position:fixed;left:14px;right:14px;top:14px;height:48px;z-index:32;align-items:center;gap:2px;padding:0 12px;box-sizing:border-box;background:#fff;border-bottom:1px solid #dbe3ef;border-radius:10px 10px 0 0;font-family:Calibri,Carlito,Arial,sans-serif}
+#tbar button{position:relative;display:grid;place-items:center;height:32px;min-width:32px;padding:0;border:0;border-radius:7px;background:transparent;color:#42536b;cursor:pointer;font:600 14px Calibri,Carlito,Arial,sans-serif;transition:background .15s,color .15s}
+#tbar button:hover:not(.dis):not(:disabled){background:#eef3ff;color:#2f6fed}
+#tbar button.on{background:#dfe9ff;color:#1f5bd6}
+#tbar button.dis,#tbar button:disabled{opacity:.35;cursor:default;pointer-events:none}
+#tbar button:focus-visible,#tbar select:focus-visible{outline:2px solid #2f6fed;outline-offset:1px}
+#tbar>i{display:block;flex:none;width:1px;height:18px;margin:0 6px;background:#e1e7f0}   /* dividers only: a tool may hold its own <i> */
+#tbar button svg:not([width]){width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}   /* the pill's icons draw from CSS */
+#tbar button.sel{display:flex;align-items:center;gap:6px;min-width:118px;justify-content:space-between;padding:0 9px 0 11px}
+#tbar select{height:32px;border:1px solid #dbe3ef;background:#fff;color:#42536b;border-radius:7px;font:600 14px Calibri,Carlito,Arial,sans-serif;padding:0 8px;cursor:pointer;margin-left:2px}
+#tbar select:hover{border-color:#b9c7dc;color:#2f6fed}
+#tbar .g{font:700 15px Arial,sans-serif;line-height:1}#tbar .g.i{font:italic 400 16px Georgia,serif}#tbar .g.u{font:700 15px Arial,sans-serif;text-decoration:underline}
+#tbar .clr .cb{position:absolute;left:7px;right:7px;bottom:4px;height:3px;border-radius:2px;box-shadow:0 0 0 1px rgba(15,32,56,.18)}#tbar .clr .ta{font:700 16px/1 Georgia,serif;margin-bottom:4px}#tbar .clr svg{margin-bottom:4px}
+#tbar .hint{display:none;margin-left:auto;font-size:13px;color:#7a8aa0}
+#tbar.idle .hint{display:block}
+#tbar button[data-tip]::after{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 10px);transform:translate(-50%,-4px);background:#0f1115;color:#fff;font:600 12px/1 Calibri,Carlito,Arial,sans-serif;white-space:nowrap;padding:7px 10px;border-radius:7px;box-shadow:0 6px 16px rgba(8,16,32,.3);opacity:0;pointer-events:none;transition:opacity .12s .25s,transform .12s .25s;z-index:70}
+#tbar button[data-tip]::before{content:"";position:absolute;left:50%;top:calc(100% + 5px);transform:translate(-50%,-4px) rotate(45deg);width:8px;height:8px;background:#0f1115;opacity:0;pointer-events:none;transition:opacity .12s .25s,transform .12s .25s;z-index:70}
+#tbar button[data-tip]:hover:not(.dis)::after{opacity:1;transform:translate(-50%,0)}#tbar button[data-tip]:hover:not(.dis)::before{opacity:1;transform:translate(-50%,0) rotate(45deg)}
+.tbpop{position:fixed;z-index:80;background:#fff;border:1px solid #dbe3ef;border-radius:10px;box-shadow:0 10px 28px rgba(15,32,56,.2);padding:6px;font-family:Calibri,Carlito,Arial,sans-serif}
+.tbpop.tbm{display:flex;flex-direction:column;min-width:170px}
+.tbpop.tbm button{text-align:left;border:0;background:transparent;padding:8px 12px;border-radius:7px;font:600 14px Calibri,Carlito,Arial,sans-serif;color:#1b2330;cursor:pointer}
+.tbpop.tbm button:hover{background:#eef3ff;color:#2f6fed}.tbpop.tbm button.tbcur{background:#dfe9ff;color:#1f5bd6}
+.tbpop.tblink{display:flex;gap:6px;align-items:center;padding:8px}
+.tbpop.tblink input{width:260px;height:32px;border:1px solid #cbd5e3;border-radius:7px;padding:0 10px;font:14px Calibri,Carlito,Arial,sans-serif;outline:none}
+.tbpop.tblink input:focus{border-color:#2f6fed;box-shadow:0 0 0 3px rgba(47,111,237,.15)}
+.tbpop.tblink button{height:32px;padding:0 12px;border:0;border-radius:7px;background:#2f6fed;color:#fff;font:700 13px Calibri,Carlito,Arial,sans-serif;cursor:pointer}
+.tbpop.tblink button.rm{background:#f1f4f9;color:#42536b}
+@media (min-width:701px){body.mode-edit.tbon #tbar{display:flex}}
+@media print{#tbar,.tbpop{display:none!important}}
+html.thumb #tbar{display:none!important}
+body.reading #tbar{display:none!important}
 </style></head><body class='mode-present'><script src="/assets/demo.js"></script><div id='stage'>
 <section class="slide cover" data-sid="cover" style="background:#073763">
 <div style="position:absolute;left:104px;top:105px;width:640px;font-family:var(--font-display);font-size:56px;line-height:1.12;color:#fff">Pinecrest Coffee: launching the cold-brew subscription</div>
@@ -798,7 +832,69 @@ window.StudioPill=(function(){
   palOff=e=>{if(e.type==='keydown'){if(e.key==='Escape'){e.stopPropagation();closePalette();}return;}if(!p.contains(e.target)&&!anchor.contains(e.target))closePalette();};
   document.addEventListener('mousedown',palOff,true);document.addEventListener('keydown',palOff,true);
  }
- return {ICONS:ICONS,build:build,buildPresent:buildPresent,setLabel:setLabel,exportMenu:exportMenu,closeExport:closeExport,phone:phone,palette:palette,closePalette:closePalette};
+ /* ---- the top tool bar: a light bar inside the edit frame, shared by every kind of document.
+    StudioPill.toolbar({items: [...], onTool: (id, button) => ...}) builds #tbar and appends it to <body>.
+      items: 'sep'                                a divider
+             '<select id="x">...</select>'        any raw HTML (an app's own controls keep their own handlers)
+             {id, tip, html, cls}                 a tool button; tip is its name, shown on hover
+             {id, tip, label, menu: true}         a button with a drop-down arrow and a changing label
+             {hint: 'text'}                       a quiet note at the right, shown while the bar is idle
+    The returned element has: state(id, {on, dis, label}), idle(bool), enable(bool) (shows the bar in edit mode).
+    StudioPill.toolbar.menu(anchor, [{k, label, cur}], onPick)   a small menu under a button; click the button again to close it
+    StudioPill.toolbar.link(anchor, {href, removable, onApply(url or ''), onCancel, onError(msg)})   the link box; refuses unsafe addresses
+    StudioPill.toolbar.close()  closes any menu or link box */
+ const tbSvg=(d,w)=>'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="'+(w||2)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+ const tbIcons={
+  chev:'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+  bold:'<span class="g b">B</span>',italic:'<span class="g i">I</span>',underline:'<span class="g u">U</span>',
+  link:tbSvg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>'),
+  ul:tbSvg('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>'),
+  ol:tbSvg('<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.6 14.5c.4-.9 2.3-.9 2.3.4 0 .9-1.2 1.2-2.3 2.6H6M3.6 18.2h2.1l-1 1.1c.8-.1 1.4.3 1.4 1s-.7 1.1-1.5 1.1c-.5 0-.9-.1-1.2-.4"/>',1.6),
+  clear:tbSvg('<path d="M5 5h14M12 5v6"/><path d="m4 20 8-8M12 20l8-8"/>')
+ };
+ let tbPop=null,tbPopKind='';
+ function tbClose(){if(tbPop){tbPop.remove();tbPop=null;tbPopKind='';}}
+ function tbPlace(p,x){const r=x.getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left))+'px';p.style.top=(r.bottom+8)+'px';}
+ document.addEventListener('mousedown',e=>{if(tbPop&&!e.target.closest('.tbpop,#tbar'))tbClose();});
+ function toolbar(o){
+  const tb=document.createElement('div');tb.id='tbar';
+  tb.innerHTML=o.items.map(x=>{
+   if(!x)return '';if(x==='sep')return '<i></i>';if(typeof x==='string')return x;
+   if(x.hint)return '<span class="hint">'+esc(x.hint)+'</span>';
+   const a=' data-t="'+esc(x.id)+'"'+(x.tip?' data-tip="'+esc(x.tip)+'" aria-label="'+esc(x.tip)+'"':'');
+   if(x.menu)return '<button type="button" class="sel"'+a+'><span class="tl">'+esc(x.label||'')+'</span>'+tbIcons.chev+'</button>';
+   return '<button type="button"'+(x.cls?' class="'+x.cls+'"':'')+a+'>'+(x.html||'')+'</button>';}).join('');
+  document.body.appendChild(tb);
+  tb.addEventListener('mousedown',e=>{if(!e.target.closest('.tbpop,select,input'))e.preventDefault();});   // a tool must not take the text selection away
+  tb.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.classList.contains('dis'))return;if(o.onTool)o.onTool(b.dataset.t,b);});
+  tb.state=(id,s)=>{const b=tb.querySelector('[data-t="'+id+'"]');if(!b)return;if('on' in s)b.classList.toggle('on',!!s.on);if('dis' in s)b.classList.toggle('dis',!!s.dis);if('label' in s){const l=b.querySelector('.tl');if(l)l.textContent=s.label;}};
+  tb.idle=v=>tb.classList.toggle('idle',!!v);
+  tb.enable=v=>document.body.classList.toggle('tbon',!!v);
+  return tb;
+ }
+ toolbar.icons=tbIcons;toolbar.close=tbClose;
+ toolbar.menu=(anchor,items,onPick)=>{
+  const was=tbPopKind==='menu';tbClose();if(was)return;
+  const p=document.createElement('div');p.className='tbpop tbm';tbPop=p;tbPopKind='menu';
+  p.innerHTML=items.map(i=>'<button type="button" data-k="'+esc(i.k)+'"'+(i.cur?' class="tbcur"':'')+'>'+esc(i.label)+'</button>').join('');
+  document.body.appendChild(p);tbPlace(p,anchor);
+  p.addEventListener('mousedown',e=>e.preventDefault());
+  p.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){tbClose();onPick(b.dataset.k);}});
+ };
+ /* Web, mail, phone, page-anchor and relative links only. An address with no scheme gets https:// in front. Returns the safe address, '' to remove, or null if refused. */
+ const safeUrl=v=>{v=String(v||'').trim();if(!v)return '';if(!/^[a-z][a-z0-9+.-]*:|^#|^\.{0,2}\//i.test(v))v='https://'+v;return /^(https?:|mailto:|tel:|#|\/|\.\/|\.\.\/)/i.test(v)?v:null;};
+ toolbar.safeUrl=safeUrl;
+ toolbar.link=(anchor,o)=>{
+  tbClose();const p=document.createElement('div');p.className='tbpop tblink';tbPop=p;tbPopKind='link';
+  p.innerHTML='<input type="text" placeholder="Paste or type a link" spellcheck="false" aria-label="Link address"><button type="button" class="ap">Apply</button>'+(o.removable?'<button type="button" class="rm">Remove</button>':'');
+  document.body.appendChild(p);tbPlace(p,anchor);
+  const inp=p.querySelector('input');inp.value=o.href||'';inp.focus();inp.select();
+  const apply=()=>{const u=safeUrl(inp.value);if(u===null){if(o.onError)o.onError('That kind of link is not allowed. Use a web, mail or phone link.');return;}tbClose();o.onApply(u);};
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apply();}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();tbClose();if(o.onCancel)o.onCancel();}});
+  p.querySelector('.ap').onclick=apply;
+  const rm=p.querySelector('.rm');if(rm)rm.onclick=()=>{tbClose();o.onApply('');};
+ };
+ return {ICONS:ICONS,build:build,buildPresent:buildPresent,setLabel:setLabel,exportMenu:exportMenu,closeExport:closeExport,phone:phone,palette:palette,closePalette:closePalette,toolbar:toolbar};
 })();
 if(/[?&]thumb\b/.test(location.search))document.documentElement.classList.add('thumb');
 

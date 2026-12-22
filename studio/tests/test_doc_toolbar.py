@@ -115,8 +115,8 @@ try:
     click(pg, '#tbar [data-t="ul"]'); time.sleep(2.5)
     b = blocks()["p2"]
     check("the bulleted list button turns a paragraph into a list", b["type"] == "bullets" and len(b["items"]) == 1)
-    css = open(os.path.join(os.path.dirname(os.path.dirname(__file__)), "engine", "doc.css")).read()
-    check("the stylesheet shows the bar only on wide screens and hides it when printing", "@media (min-width:701px){body.mode-edit.tbon #tbar{display:flex}" in css and "@media print{#tbar" in css)
+    css = open(os.path.join(os.path.dirname(os.path.dirname(__file__)), "engine", "style.css")).read()
+    check("the shared stylesheet shows the bar only on wide screens and hides it when printing", "@media (min-width:701px){body.mode-edit.tbon #tbar{display:flex}" in css and "@media print{#tbar" in css)
 finally:
     c.close()
     shutil.rmtree(pr, ignore_errors=True)

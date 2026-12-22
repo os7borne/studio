@@ -40,13 +40,7 @@ body.sheetpage .edtb,body.sheetpage .pbar{bottom:54px;max-width:calc(100vw - 24p
 body.sheetpage .pmenu{bottom:116px}
 body.sheetpage .pbar [data-p="fs"]{display:none}
 body.sheetpage #toast{bottom:116px}
-.edtb select{height:38px;border:1px solid #3a404b;background:#15171c;color:#fff;border-radius:999px;font:600 14px Calibri,Arial,sans-serif;padding:0 10px;cursor:pointer}
-.edtb select:focus{outline:none;border-color:#5b8def}
-.edtb .clr{position:relative}.edtb .clr .cb{position:absolute;left:8px;right:8px;bottom:5px;height:4px;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}.edtb .clr .ta{font:700 16px/1 Georgia,serif;margin-bottom:5px}.edtb .clr svg{margin-bottom:5px}
 td.pt{outline:2px dashed #2563EB;outline-offset:-2px;background-image:linear-gradient(rgba(37,99,235,.10),rgba(37,99,235,.10))}
-.edtb button.ic{padding:0;width:38px;justify-content:center}
-.edtb #bb,.edtb #bi{color:#fff}
-.edtb button:disabled{opacity:.35;pointer-events:none}
 @media(max-width:700px){.edtb{gap:4px;padding:6px 8px;overflow-x:auto}.edtb button{padding:0 9px}.edtb .bk{display:none}}
 body.pa{overflow:visible;height:auto;background:#fff}
 body.pa>*:not(#pa){display:none!important}
@@ -85,3 +79,9 @@ body.sheetpage.mode-edit .edtb,body.sheetpage.mode-edit .pbar{bottom:68px}
 #stats b{font-weight:600;color:#5B6B80;margin-right:2px}
 @media (min-width:701px){body.sheetpage.mode-edit #stats{right:26px;bottom:14px}}
 @media (max-width:700px),print{#stats{display:none!important}}
+/* the shared top tool bar sits under the title bar in edit mode; the formula bar and grid move down to make room */
+@media (min-width:701px){
+body.sheetpage #tbar{top:60px;height:44px;border-radius:0;border-top:1px solid #dce2ea}
+body.sheetpage.mode-edit.tbon .fbar{top:104px}
+body.sheetpage.mode-edit.tbon #gr{top:136px}
+}

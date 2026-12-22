@@ -389,14 +389,16 @@ function toggle(kind){
 const bar=document.createElement('div');bar.id='bar';document.body.appendChild(bar);
 const FMTS=[['','General'],['#,##0','1,234'],['#,##0.00','1,234.56'],['0%','12%'],['0.0%','12.3%'],['$#,##0','$1,234'],['$#,##0.00','$1,234.56'],['yyyy-mm-dd','2026-12-31']];
 StudioPill.build(bar,{back:showBack,items:['<span id="edst"></span>',
- {id:'undo',icon:'rs',title:'Undo (⌘Z)'},'sep',
- '<button id="bb" class="ic" title="Bold (⌘B)"><b>B</b></button>','<button id="bi" class="ic" title="Italic (⌘I)"><i style="font-family:Georgia,serif">I</i></button>',
- '<button id="bgc" class="ic clr" title="Fill colour" aria-label="Fill colour"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg><i class="cb" style="background:#FFF2CC"></i></button>','<button id="tcc" class="ic clr" title="Text colour" aria-label="Text colour"><b class="ta">A</b><i class="cb" style="background:#0F2038"></i></button>','<button id="nof" class="ic" title="Remove fill and text colour" aria-label="Remove fill and text colour">∅</button>',
- '<select id="al" title="Align"><option value="">Align</option><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select>',
- '<select id="fz" title="Freeze rows and columns so they stay in view while you scroll"><option value="0,0">Freeze: none</option><option value="1,0">Freeze: 1 row</option><option value="2,0">Freeze: 2 rows</option><option value="3,0">Freeze: 3 rows</option><option value="0,1">Freeze: 1 column</option><option value="1,1">Freeze: 1 row, 1 column</option></select>',
- '<select id="fm" title="Number format">'+FMTS.map(f=>'<option value="'+esc(f[0])+'">'+esc(f[1])+'</option>').join('')+'</select>','sep',
  {id:'cm',label:'Comment',icon:'cm',title:'Comment on a cell (C)'},showBack&&{id:'dl',icon:'ex',title:'Export'},'sep',
  {id:'vwbtn',label:'View',icon:'ey',title:'Switch to view mode (M)'}]});
+// The formatting tools live in the shared top tool bar (StudioPill.toolbar); the elements keep their ids, so the handlers below are unchanged.
+const TB=StudioPill.toolbar({items:['<button id="undo" class="ic" data-tip="Undo (⌘Z)" aria-label="Undo">'+StudioPill.ICONS.rs+'</button>','sep',
+ '<button id="bb" class="ic" aria-label="Bold" data-tip="Bold (⌘B)"><b>B</b></button>','<button id="bi" class="ic" aria-label="Italic" data-tip="Italic (⌘I)"><i style="font-family:Georgia,serif">I</i></button>',
+ '<button id="bgc" class="ic clr" data-tip="Fill colour" aria-label="Fill colour"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg><i class="cb" style="background:#FFF2CC"></i></button>','<button id="tcc" class="ic clr" data-tip="Text colour" aria-label="Text colour"><b class="ta">A</b><i class="cb" style="background:#0F2038"></i></button>','<button id="nof" class="ic" data-tip="Remove fill and text colour" aria-label="Remove fill and text colour">∅</button>',
+ '<select id="al" title="Align"><option value="">Align</option><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select>',
+ '<select id="fz" title="Freeze rows and columns so they stay in view while you scroll"><option value="0,0">Freeze: none</option><option value="1,0">Freeze: 1 row</option><option value="2,0">Freeze: 2 rows</option><option value="3,0">Freeze: 3 rows</option><option value="0,1">Freeze: 1 column</option><option value="1,1">Freeze: 1 row, 1 column</option></select>',
+ '<select id="fm" title="Number format">'+FMTS.map(f=>'<option value="'+esc(f[0])+'">'+esc(f[1])+'</option>').join('')+'</select>'
+ ]});
 $('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 $$('#bar button').forEach(b=>{if(!b.textContent.trim()&&!b.id.match(/^(bb|bi|nof)$/))b.classList.add('ic');});
 const pb=document.createElement('div');pb.className='pbar';
@@ -428,7 +430,7 @@ function setMode(m){
  commitEdit();MODE=m;try{if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&innerWidth>700){var b=document.body;b.classList.add('glide');clearTimeout(window.__gl);window.__gl=setTimeout(function(){b.classList.remove('glide')},520);}}catch(e){}document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');document.body.classList.toggle('ro',m!=='edit'||!CAN);
  try{sessionStorage.setItem('shMode'+location.pathname,m);}catch(e){}
  if(m==='present'&&COMMENTING)setCommenting(false);
- $('#undo').style.display=CAN?'':'none';$$('#bar .ic,#bar select,#bar input[type=color]').forEach(x=>{if(x.id!=='dl')x.style.display=CAN?'':'none';});
+ TB.enable(CAN);
  fx.readOnly=!(m==='edit'&&CAN);renderTabs();
 }
 // ---------------------------------------------------------------- comments pinned to a cell (the same comments.json a deck or doc uses)

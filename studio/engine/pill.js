@@ -131,5 +131,67 @@ window.StudioPill=(function(){
   palOff=e=>{if(e.type==='keydown'){if(e.key==='Escape'){e.stopPropagation();closePalette();}return;}if(!p.contains(e.target)&&!anchor.contains(e.target))closePalette();};
   document.addEventListener('mousedown',palOff,true);document.addEventListener('keydown',palOff,true);
  }
- return {ICONS:ICONS,build:build,buildPresent:buildPresent,setLabel:setLabel,exportMenu:exportMenu,closeExport:closeExport,phone:phone,palette:palette,closePalette:closePalette};
+ /* ---- the top tool bar: a light bar inside the edit frame, shared by every kind of document.
+    StudioPill.toolbar({items: [...], onTool: (id, button) => ...}) builds #tbar and appends it to <body>.
+      items: 'sep'                                a divider
+             '<select id="x">...</select>'        any raw HTML (an app's own controls keep their own handlers)
+             {id, tip, html, cls}                 a tool button; tip is its name, shown on hover
+             {id, tip, label, menu: true}         a button with a drop-down arrow and a changing label
+             {hint: 'text'}                       a quiet note at the right, shown while the bar is idle
+    The returned element has: state(id, {on, dis, label}), idle(bool), enable(bool) (shows the bar in edit mode).
+    StudioPill.toolbar.menu(anchor, [{k, label, cur}], onPick)   a small menu under a button; click the button again to close it
+    StudioPill.toolbar.link(anchor, {href, removable, onApply(url or ''), onCancel, onError(msg)})   the link box; refuses unsafe addresses
+    StudioPill.toolbar.close()  closes any menu or link box */
+ const tbSvg=(d,w)=>'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="'+(w||2)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+ const tbIcons={
+  chev:'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+  bold:'<span class="g b">B</span>',italic:'<span class="g i">I</span>',underline:'<span class="g u">U</span>',
+  link:tbSvg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>'),
+  ul:tbSvg('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>'),
+  ol:tbSvg('<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.6 14.5c.4-.9 2.3-.9 2.3.4 0 .9-1.2 1.2-2.3 2.6H6M3.6 18.2h2.1l-1 1.1c.8-.1 1.4.3 1.4 1s-.7 1.1-1.5 1.1c-.5 0-.9-.1-1.2-.4"/>',1.6),
+  clear:tbSvg('<path d="M5 5h14M12 5v6"/><path d="m4 20 8-8M12 20l8-8"/>')
+ };
+ let tbPop=null,tbPopKind='';
+ function tbClose(){if(tbPop){tbPop.remove();tbPop=null;tbPopKind='';}}
+ function tbPlace(p,x){const r=x.getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left))+'px';p.style.top=(r.bottom+8)+'px';}
+ document.addEventListener('mousedown',e=>{if(tbPop&&!e.target.closest('.tbpop,#tbar'))tbClose();});
+ function toolbar(o){
+  const tb=document.createElement('div');tb.id='tbar';
+  tb.innerHTML=o.items.map(x=>{
+   if(!x)return '';if(x==='sep')return '<i></i>';if(typeof x==='string')return x;
+   if(x.hint)return '<span class="hint">'+esc(x.hint)+'</span>';
+   const a=' data-t="'+esc(x.id)+'"'+(x.tip?' data-tip="'+esc(x.tip)+'" aria-label="'+esc(x.tip)+'"':'');
+   if(x.menu)return '<button type="button" class="sel"'+a+'><span class="tl">'+esc(x.label||'')+'</span>'+tbIcons.chev+'</button>';
+   return '<button type="button"'+(x.cls?' class="'+x.cls+'"':'')+a+'>'+(x.html||'')+'</button>';}).join('');
+  document.body.appendChild(tb);
+  tb.addEventListener('mousedown',e=>{if(!e.target.closest('.tbpop,select,input'))e.preventDefault();});   // a tool must not take the text selection away
+  tb.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.classList.contains('dis'))return;if(o.onTool)o.onTool(b.dataset.t,b);});
+  tb.state=(id,s)=>{const b=tb.querySelector('[data-t="'+id+'"]');if(!b)return;if('on' in s)b.classList.toggle('on',!!s.on);if('dis' in s)b.classList.toggle('dis',!!s.dis);if('label' in s){const l=b.querySelector('.tl');if(l)l.textContent=s.label;}};
+  tb.idle=v=>tb.classList.toggle('idle',!!v);
+  tb.enable=v=>document.body.classList.toggle('tbon',!!v);
+  return tb;
+ }
+ toolbar.icons=tbIcons;toolbar.close=tbClose;
+ toolbar.menu=(anchor,items,onPick)=>{
+  const was=tbPopKind==='menu';tbClose();if(was)return;
+  const p=document.createElement('div');p.className='tbpop tbm';tbPop=p;tbPopKind='menu';
+  p.innerHTML=items.map(i=>'<button type="button" data-k="'+esc(i.k)+'"'+(i.cur?' class="tbcur"':'')+'>'+esc(i.label)+'</button>').join('');
+  document.body.appendChild(p);tbPlace(p,anchor);
+  p.addEventListener('mousedown',e=>e.preventDefault());
+  p.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b){tbClose();onPick(b.dataset.k);}});
+ };
+ /* Web, mail, phone, page-anchor and relative links only. An address with no scheme gets https:// in front. Returns the safe address, '' to remove, or null if refused. */
+ const safeUrl=v=>{v=String(v||'').trim();if(!v)return '';if(!/^[a-z][a-z0-9+.-]*:|^#|^\.{0,2}\//i.test(v))v='https://'+v;return /^(https?:|mailto:|tel:|#|\/|\.\/|\.\.\/)/i.test(v)?v:null;};
+ toolbar.safeUrl=safeUrl;
+ toolbar.link=(anchor,o)=>{
+  tbClose();const p=document.createElement('div');p.className='tbpop tblink';tbPop=p;tbPopKind='link';
+  p.innerHTML='<input type="text" placeholder="Paste or type a link" spellcheck="false" aria-label="Link address"><button type="button" class="ap">Apply</button>'+(o.removable?'<button type="button" class="rm">Remove</button>':'');
+  document.body.appendChild(p);tbPlace(p,anchor);
+  const inp=p.querySelector('input');inp.value=o.href||'';inp.focus();inp.select();
+  const apply=()=>{const u=safeUrl(inp.value);if(u===null){if(o.onError)o.onError('That kind of link is not allowed. Use a web, mail or phone link.');return;}tbClose();o.onApply(u);};
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apply();}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();tbClose();if(o.onCancel)o.onCancel();}});
+  p.querySelector('.ap').onclick=apply;
+  const rm=p.querySelector('.rm');if(rm)rm.onclick=()=>{tbClose();o.onApply('');};
+ };
+ return {ICONS:ICONS,build:build,buildPresent:buildPresent,setLabel:setLabel,exportMenu:exportMenu,closeExport:closeExport,phone:phone,palette:palette,closePalette:closePalette,toolbar:toolbar};
 })();

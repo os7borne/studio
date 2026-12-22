@@ -1,0 +1,80 @@
+"""The sheet's formatting tools live in the shared top tool bar, not the bottom pill. Run: python3 -m studio.tests.test_sheet_toolbar"""
+import http.server
+import json
+import os
+import shutil
+import tempfile
+import threading
+import time
+
+from studio import render as RN, serve as SV, sheet
+
+ok = 0
+
+
+def check(name, cond):
+    global ok
+    assert cond, "FAIL " + name
+    print("PASS", name)
+    ok += 1
+
+
+root = tempfile.mkdtemp(prefix="studio-shtbar-")
+sheet.scaffold("s1", "Toolbar sheet", root)
+f = os.path.join(root, "s1")
+spec = sheet.load(f)
+tab = spec["tabs"][0]["name"]
+sheet.set_cells(spec, tab, {"A1": "Item", "B1": 10, "B2": 20})
+sheet.save(f, spec)
+sheet.build(f)
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), SV.make_handler(root, library=True, quiet=True))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+port = srv.server_address[1]
+pr = tempfile.mkdtemp(prefix="studio-render-")
+c = RN.Chrome(RN.browser(), pr, os.environ.get("STUDIO_CHROME_NO_SANDBOX") == "1")
+c.allow = (f"http://127.0.0.1:{port}/",)
+
+
+def saved_cell(ref):
+    return json.load(open(os.path.join(f, "sheet.json")))["tabs"][0]["cells"].get(ref, {})
+
+
+def click(pg, sel):
+    r = json.loads(pg.eval("(()=>{const b=document.querySelector('%s').getBoundingClientRect();return JSON.stringify([b.left+b.width/2,b.top+b.height/2])})()" % sel))
+    for t in ("mouseMoved", "mousePressed", "mouseReleased"):
+        pg.send("Input.dispatchMouseEvent", {"type": t, "x": r[0], "y": r[1], "button": "left", "clickCount": 1})
+
+
+try:
+    pg = RN.Page(c, 1280, 760, 1, time.time() + 150)
+    pg.send("Page.navigate", {"url": f"http://127.0.0.1:{port}/s1/sheet.html"})
+    time.sleep(3.5)
+    check("the tool bar is not shown in view mode", pg.eval("getComputedStyle(document.getElementById('tbar')).display") == "none")
+    pg.eval("document.dispatchEvent(new KeyboardEvent('keydown',{key:'m',bubbles:true}))")
+    time.sleep(.9)
+    check("it appears in edit mode, under the title bar", pg.eval("getComputedStyle(document.getElementById('tbar')).display") == "flex" and pg.eval("Math.round(document.getElementById('tbar').getBoundingClientRect().top)") == 60)
+    check("the formula bar and grid move down to make room", pg.eval("Math.round(document.querySelector('.fbar').getBoundingClientRect().top)") == 104 and pg.eval("Math.round(document.getElementById('gr').getBoundingClientRect().top)") == 136)
+    tools = pg.eval("[...document.querySelectorAll('#tbar button, #tbar select')].map(b=>b.id).join(',')")
+    check("Undo, Bold, Italic, fill, text colour, clear, Align, Freeze and Number format are in the bar", tools == "undo,bb,bi,bgc,tcc,nof,al,fz,fm")
+    pill = pg.eval("[...document.querySelectorAll('.edtb button, .edtb a')].map(b=>b.id||b.className).join(',')")
+    check("the bottom pill keeps only Studio, Comment, Export and View", "bb" not in pill and "al" not in pill and "cm" in pill and "vwbtn" in pill)
+    click(pg, 'td[data-r="2"][data-c="2"]')
+    time.sleep(.3)
+    click(pg, "#bb")
+    time.sleep(1.6)
+    check("Bold from the top bar is saved on the selected cell", saved_cell("B2").get("s", {}).get("b") is True)
+    click(pg, "#undo")
+    time.sleep(1.6)
+    check("Undo from the top bar takes it back", not saved_cell("B2").get("s", {}).get("b"))
+    pg.eval("(()=>{const z=document.getElementById('fz');z.value='1,0';z.dispatchEvent(new Event('change',{bubbles:true}))})()")
+    time.sleep(1.6)
+    check("the Freeze menu in the top bar freezes a row", json.load(open(os.path.join(f, "sheet.json")))["tabs"][0]["freeze"]["rows"] == 1)
+    pg.eval("(()=>{const a=document.getElementById('al');a.value='center';a.dispatchEvent(new Event('change',{bubbles:true}))})()")
+    time.sleep(1.6)
+    check("the Align menu in the top bar aligns the selected cell", saved_cell("B2").get("s", {}).get("al") == "center")
+    check("hover labels are on the buttons", pg.eval("document.getElementById('bb').dataset.tip") == "Bold (⌘B)")
+finally:
+    c.close()
+    shutil.rmtree(pr, ignore_errors=True)
+    srv.shutdown()
+print(f"all passed ({ok})")

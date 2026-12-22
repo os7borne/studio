@@ -1,7 +1,9 @@
 # Changelog
 
 ## Unreleased
-- **Docs:** a tool bar across the top in edit mode, inside the blue frame, with a block type menu (paragraph, headings 1 to 3, quote, bulleted and numbered list), Bold, Italic, Underline, Link (Ctrl or Cmd K), list buttons and Clear formatting. The tools match the text you have selected and keep your selection while you use them. Links accept web, mail, phone and page links only.
+- **Tool bar:** edit mode now has a light tool bar across the top, inside the blue frame, built once and shared by every kind of document.
+  - **Docs:** a block type menu (paragraph, headings 1 to 3, quote, bulleted and numbered list), Bold, Italic, Underline, Link (Ctrl or Cmd K), the list buttons and Clear formatting. The tools match the text you have selected and keep your selection while you use them. Links accept web, mail, phone and page links only.
+  - **Sheets:** the formatting tools moved up from the bottom pill: Undo, Bold, Italic, fill and text colour, remove colour, Align, Freeze and Number format. The pill keeps Studio, Comment, Export and View.
 - **Docs:** the bar above a block in edit mode is redesigned: a navy bar with line icons (move up, move down, duplicate, edit all settings, delete) and a blue Add block button. Each icon shows its name when you hover it or tab to it, and the bar stays reachable for a moment after the pointer leaves the block.
 
 ## 0.2.5
