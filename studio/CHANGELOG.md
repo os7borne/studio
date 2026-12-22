@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.5
 - **Sheets:** select two or more cells and a readout at the right of the tab bar shows Average, Count, Sum, Min and Max (and how many of the cells are numbers when some hold text), like the status bar in Excel. It adds up the real values, not the rounded text on screen.
 
 ## 0.2.4
