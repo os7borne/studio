@@ -267,9 +267,12 @@ def _dist_infos(name, site):
 
 
 def install_method(prefix=None, here=None):
-    """How this copy was installed: 'brew', 'uvx', 'uv', 'pipx', 'pip', or 'source' (a checkout or an editable install)."""
+    """How this copy was installed: 'npm', 'npx', 'brew', 'uvx', 'uv', 'pipx', 'pip', or 'source' (a checkout or an editable install)."""
     here = here or HERE
     site = os.path.dirname(here)
+    folder = site.replace("\\", "/")
+    if folder.endswith("/node_modules/studio-work"):
+        return "npx" if "/_npx/" in folder else "npm"
     if not (_dist_infos(DIST, site) or _dist_infos(OLD_DIST, site)):
         return "source"
     p = (prefix or sys.prefix).replace("\\", "/")
@@ -297,6 +300,11 @@ def upgrade_command(method, version=None):
     pip = [sys.executable, "-m", "pip", "install", "--quiet", "--upgrade", spec]
     if method == "source":
         return None, "this studio runs from a source folder: update that folder (for example with git pull)."
+    if method == "npm":
+        return None, (f"studio was installed with npm. Run:  npm install -g {DIST}@latest\n"
+                      f"then, to refresh this workspace:  studio update --finish {__version__}")
+    if method == "npx":
+        return None, f"you are running studio with npx; start it as `npx {DIST}@latest` to get the new version."
     if method == "brew":
         return None, (f"studio was installed with Homebrew. Run:  brew upgrade {DIST}\n"
                       f"then, to refresh this workspace:  studio update --finish {__version__}")

@@ -9,3 +9,7 @@ dist/
 *.bak
 .DS_Store
 .wrangler/
+npm/studio/
+npm/README.md
+npm/LICENSE
+*.tgz

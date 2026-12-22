@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.2
+- **npm:** `npm install -g studio-work` (Python 3.9 or newer is still needed). On an npm install, `studio update` tells you the commands to run.
+
 ## 0.3.1
 - **Homebrew:** `brew install os7borne/tap/studio-work`. On a Homebrew install, `studio update` tells you the commands to run.
 

@@ -1,0 +1,13 @@
+{
+  "name": "studio-work",
+  "version": "0.3.2",
+  "description": "Build editable, checkable decks, docs and sheets, for people and AI agents. Needs Python 3.9 or newer.",
+  "license": "AGPL-3.0-only",
+  "author": "Osborne Saldanha",
+  "homepage": "https://workwithstudio.app",
+  "repository": { "type": "git", "url": "git+https://github.com/os7borne/studio.git", "directory": "npm" },
+  "bin": { "studio": "bin/studio.js", "studio-work": "bin/studio.js" },
+  "files": ["bin/", "run.py", "studio/"],
+  "scripts": { "prepack": "node prepack.js" },
+  "engines": { "node": ">=18" }
+}

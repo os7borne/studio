@@ -76,6 +76,10 @@ try:
     os.makedirs(new_info); os.makedirs(old_info)
     check("the install method is read from the environment's path",
           [U.install_method(p, here) for p in ("/h/.local/share/uv/tools/studio-work", "/h/.local/share/pipx/venvs/studio-work", "/h/.cache/uv/archive-v0/ab12", "/usr")] == ["uv", "pipx", "uvx", "pip"])
+    check("npm and npx installs are told what to do", [U.install_method("/usr", h) for h in ("/n/lib/node_modules/studio-work/studio", "/h/.npm/_npx/ab/node_modules/studio-work/studio")] == ["npm", "npx"]
+          and all(U.upgrade_command(m)[0] is None and "studio-work@latest" in U.upgrade_command(m)[1] for m in ("npm", "npx")))
+    pkg = os.path.join(os.path.dirname(U.HERE), "npm", "package.json")
+    check("the npm package has the same version", not os.path.exists(pkg) or json.load(open(pkg))["version"] == V)
     check("a Homebrew install is told to use brew", all(U.install_method(p, here) == "brew" for p in ("/opt/homebrew/Cellar/studio-work/1.0/libexec", "/opt/homebrew/opt/studio-work/libexec"))
           and U.upgrade_command("brew")[0] is None and "brew upgrade studio-work" in U.upgrade_command("brew")[1])
     check("a tool environment under the old name asks for one reinstall", U.old_tool_env("pipx", "/h/pipx/venvs/studio") and not U.old_tool_env("pipx", "/h/pipx/venvs/studio-work"))
