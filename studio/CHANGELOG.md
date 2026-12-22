@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Docs:** the bar above a block in edit mode is redesigned: a navy bar with line icons (move up, move down, duplicate, edit all settings, delete) and a blue Add block button. Each icon shows its name when you hover it or tab to it, and the bar stays reachable for a moment after the pointer leaves the block.
+
 ## 0.2.5
 - **Sheets:** select two or more cells and a readout at the right of the tab bar shows Average, Count, Sum, Min and Max (and how many of the cells are numbers when some hold text), like the status bar in Excel. It adds up the real values, not the rounded text on screen.
 
