@@ -441,3 +441,7 @@ body.reading #tbar{display:none!important}
 body.deck.mode-edit.tbon .rail{top:62px;border-radius:0 0 0 10px}
 body.deck.mode-edit.tbon .ctp{top:62px}
 @media (max-width:700px){body.deck.mode-edit.tbon .rail,body.deck.mode-edit.tbon .ctp{top:0}}
+#tbar .svst{margin-left:auto;font:600 13px Calibri,Carlito,Arial,sans-serif;color:#7a8aa0;white-space:nowrap;transition:opacity .5s;padding-left:12px}
+#tbar .svst:empty{display:none}
+#tbar .svst.saved{color:#1e8e5a}#tbar .svst.dirty{color:#b7791f}#tbar .svst.error{color:#c0392b}#tbar .svst.fade{opacity:0}
+#tbar.idle .svst{display:none}

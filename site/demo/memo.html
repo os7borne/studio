@@ -445,6 +445,10 @@ body.reading #tbar{display:none!important}
 body.deck.mode-edit.tbon .rail{top:62px;border-radius:0 0 0 10px}
 body.deck.mode-edit.tbon .ctp{top:62px}
 @media (max-width:700px){body.deck.mode-edit.tbon .rail,body.deck.mode-edit.tbon .ctp{top:0}}
+#tbar .svst{margin-left:auto;font:600 13px Calibri,Carlito,Arial,sans-serif;color:#7a8aa0;white-space:nowrap;transition:opacity .5s;padding-left:12px}
+#tbar .svst:empty{display:none}
+#tbar .svst.saved{color:#1e8e5a}#tbar .svst.dirty{color:#b7791f}#tbar .svst.error{color:#c0392b}#tbar .svst.fade{opacity:0}
+#tbar.idle .svst{display:none}
 
 /* ---- docs: A4 pages (1240 x 1754 px = 794 x 1123 px at 96 dpi once printed at .6395, a hair under 1123 so a page never spills a blank one) ---- */
 html,body{height:auto;overflow:auto;background:#e9edf3}
@@ -943,11 +947,17 @@ window.StudioPill=(function(){
    const a=' data-t="'+esc(x.id)+'"'+(x.tip?' data-tip="'+esc(x.tip)+'" aria-label="'+esc(x.tip)+'"':'');
    if(x.menu)return '<button type="button" class="sel"'+a+'><span class="tl">'+esc(x.label||'')+'</span>'+tbIcons.chev+'</button>';
    return '<button type="button"'+(x.cls?' class="'+x.cls+'"':'')+a+'>'+(x.html||'')+'</button>';}).join('');
+  tb.insertAdjacentHTML('beforeend','<span class="svst" role="status" aria-live="polite"></span>');
   document.body.appendChild(tb);
   tb.addEventListener('mousedown',e=>{if(!e.target.closest('.tbpop,select,input'))e.preventDefault();});   // a tool must not take the text selection away
   tb.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.classList.contains('dis'))return;if(o.onTool)o.onTool(b.dataset.t,b);});
   tb.state=(id,s)=>{const b=tb.querySelector('[data-t="'+id+'"]');if(!b)return;if('on' in s)b.classList.toggle('on',!!s.on);if('dis' in s)b.classList.toggle('dis',!!s.dis);if('label' in s){const l=b.querySelector('.tl');if(l)l.textContent=s.label;}};
   tb.idle=v=>tb.classList.toggle('idle',!!v);
+  // Save status at the right end: 'saving', 'saved' (fades after a moment), 'dirty' (waiting for you to save), 'error'
+  let svT=null;
+  tb.saved=st=>{const e=tb.querySelector('.svst');clearTimeout(svT);e.className='svst'+(st?' '+st:'');
+   e.textContent=st==='saving'?'Saving…':st==='saved'?'✓ Saved':st==='dirty'?'● Unsaved changes':st==='error'?'Not saved':'';
+   if(st==='saved')svT=setTimeout(()=>{e.classList.add('fade');},2200);};
   tb.enable=v=>document.body.classList.toggle('tbon',!!v);
   return tb;
  }
@@ -992,14 +1002,17 @@ const blockOf=id=>spec.blocks.find(b=>b.id===id);
 const UNDO={get(k){try{return JSON.parse(sessionStorage.getItem(k)||'[]');}catch(e){return[];}},set(k,v){sessionStorage.setItem(k,JSON.stringify(v.slice(-30)));},
  push(){const u=UNDO.get('docUndo');u.push(spec.blocks);UNDO.set('docUndo',u);UNDO.set('docRedo',[]);},
  drop(){const u=UNDO.get('docUndo');u.pop();UNDO.set('docUndo',u);}};
+let saveUI=()=>{};
 async function send(ops,reload,noUndo){
+ saveUI('saving');
  if(!noUndo&&ops.some(o=>o.op!=='meta'))UNDO.push();
  try{const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ops:ops})});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok){if(!noUndo&&ops.some(o=>o.op!=='meta'))UNDO.drop();toast(j.error||('Not saved ('+r.status+')'));return false;}
+  if(!r.ok){saveUI('error');if(!noUndo&&ops.some(o=>o.op!=='meta'))UNDO.drop();toast(j.error||('Not saved ('+r.status+')'));return false;}
+  saveUI('saved');
   if(reload){sessionStorage.setItem('docY',String(scrollY));sessionStorage.setItem('docEdit',EDIT?'1':'');location.reload();}
   return true;
- }catch(e){if(!noUndo&&ops.some(o=>o.op!=='meta'))UNDO.drop();toast('Not saved: '+e.message);return false;}
+ }catch(e){saveUI('error');if(!noUndo&&ops.some(o=>o.op!=='meta'))UNDO.drop();toast('Not saved: '+e.message);return false;}
 }
 
 // ---- the title block and the page flow
@@ -1241,6 +1254,7 @@ document.addEventListener('focusout',async e=>{
  document.addEventListener('input',()=>sync());
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
  document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'&&EDIT&&edEl()){e.preventDefault();if(!tb.querySelector('[data-t="link"]').classList.contains('dis'))linkBox();}});
+ saveUI=tb.saved;
  sync();
 })();
 

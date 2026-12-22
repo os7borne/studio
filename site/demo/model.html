@@ -441,6 +441,10 @@ body.reading #tbar{display:none!important}
 body.deck.mode-edit.tbon .rail{top:62px;border-radius:0 0 0 10px}
 body.deck.mode-edit.tbon .ctp{top:62px}
 @media (max-width:700px){body.deck.mode-edit.tbon .rail,body.deck.mode-edit.tbon .ctp{top:0}}
+#tbar .svst{margin-left:auto;font:600 13px Calibri,Carlito,Arial,sans-serif;color:#7a8aa0;white-space:nowrap;transition:opacity .5s;padding-left:12px}
+#tbar .svst:empty{display:none}
+#tbar .svst.saved{color:#1e8e5a}#tbar .svst.dirty{color:#b7791f}#tbar .svst.error{color:#c0392b}#tbar .svst.fade{opacity:0}
+#tbar.idle .svst{display:none}
 html,body{height:100%;overflow:hidden;background:#fff}
 body.sheetpage{font:14px Calibri,Carlito,Arial,sans-serif;color:#0F2038;--acc:#1A4F9C;-webkit-user-select:none;user-select:none}
 .shhd{position:fixed;left:0;right:0;top:0;height:46px;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid #DCE2EA;background:#fff;z-index:5}
@@ -695,11 +699,17 @@ window.StudioPill=(function(){
    const a=' data-t="'+esc(x.id)+'"'+(x.tip?' data-tip="'+esc(x.tip)+'" aria-label="'+esc(x.tip)+'"':'');
    if(x.menu)return '<button type="button" class="sel"'+a+'><span class="tl">'+esc(x.label||'')+'</span>'+tbIcons.chev+'</button>';
    return '<button type="button"'+(x.cls?' class="'+x.cls+'"':'')+a+'>'+(x.html||'')+'</button>';}).join('');
+  tb.insertAdjacentHTML('beforeend','<span class="svst" role="status" aria-live="polite"></span>');
   document.body.appendChild(tb);
   tb.addEventListener('mousedown',e=>{if(!e.target.closest('.tbpop,select,input'))e.preventDefault();});   // a tool must not take the text selection away
   tb.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.classList.contains('dis'))return;if(o.onTool)o.onTool(b.dataset.t,b);});
   tb.state=(id,s)=>{const b=tb.querySelector('[data-t="'+id+'"]');if(!b)return;if('on' in s)b.classList.toggle('on',!!s.on);if('dis' in s)b.classList.toggle('dis',!!s.dis);if('label' in s){const l=b.querySelector('.tl');if(l)l.textContent=s.label;}};
   tb.idle=v=>tb.classList.toggle('idle',!!v);
+  // Save status at the right end: 'saving', 'saved' (fades after a moment), 'dirty' (waiting for you to save), 'error'
+  let svT=null;
+  tb.saved=st=>{const e=tb.querySelector('.svst');clearTimeout(svT);e.className='svst'+(st?' '+st:'');
+   e.textContent=st==='saving'?'Saving…':st==='saved'?'✓ Saved':st==='dirty'?'● Unsaved changes':st==='error'?'Not saved':'';
+   if(st==='saved')svT=setTimeout(()=>{e.classList.add('fade');},2200);};
   tb.enable=v=>document.body.classList.toggle('tbon',!!v);
   return tb;
  }
@@ -757,11 +767,12 @@ let tbl=null;
 // ---------------------------------------------------------------- talking to the server (one request at a time, in order)
 function send(ops){
  const p=queue.then(async()=>{
+  TB.saved('saving');
   try{const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ops})});
    const j=await r.json().catch(()=>({}));
-   if(!r.ok){toast(j.error||(r.status===403?'You can view this sheet but not edit it':'Not saved ('+r.status+')'));await reload();return null;}
-   return j;}
-  catch(e){toast('Not saved: '+e.message);await reload();return null;}
+   if(!r.ok){TB.saved('error');toast(j.error||(r.status===403?'You can view this sheet but not edit it':'Not saved ('+r.status+')'));await reload();return null;}
+   TB.saved('saved');return j;}
+  catch(e){TB.saved('error');toast('Not saved: '+e.message);await reload();return null;}
  });queue=p.catch(()=>{});return p;
 }
 async function reload(){try{const r=await fetch(base+'sheet-view.json',{credentials:'same-origin',cache:'no-store'});if(r.ok){const v=await r.json(),nm=T().name;S.tabs=v.tabs;ti=Math.max(0,S.tabs.findIndex(t=>t.name===nm));render();}}catch(e){}}

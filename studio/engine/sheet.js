@@ -26,11 +26,12 @@ let tbl=null;
 // ---------------------------------------------------------------- talking to the server (one request at a time, in order)
 function send(ops){
  const p=queue.then(async()=>{
+  TB.saved('saving');
   try{const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ops})});
    const j=await r.json().catch(()=>({}));
-   if(!r.ok){toast(j.error||(r.status===403?'You can view this sheet but not edit it':'Not saved ('+r.status+')'));await reload();return null;}
-   return j;}
-  catch(e){toast('Not saved: '+e.message);await reload();return null;}
+   if(!r.ok){TB.saved('error');toast(j.error||(r.status===403?'You can view this sheet but not edit it':'Not saved ('+r.status+')'));await reload();return null;}
+   TB.saved('saved');return j;}
+  catch(e){TB.saved('error');toast('Not saved: '+e.message);await reload();return null;}
  });queue=p.catch(()=>{});return p;
 }
 async function reload(){try{const r=await fetch(base+'sheet-view.json',{credentials:'same-origin',cache:'no-store'});if(r.ok){const v=await r.json(),nm=T().name;S.tabs=v.tabs;ti=Math.max(0,S.tabs.findIndex(t=>t.name===nm));render();}}catch(e){}}

@@ -165,11 +165,17 @@ window.StudioPill=(function(){
    const a=' data-t="'+esc(x.id)+'"'+(x.tip?' data-tip="'+esc(x.tip)+'" aria-label="'+esc(x.tip)+'"':'');
    if(x.menu)return '<button type="button" class="sel"'+a+'><span class="tl">'+esc(x.label||'')+'</span>'+tbIcons.chev+'</button>';
    return '<button type="button"'+(x.cls?' class="'+x.cls+'"':'')+a+'>'+(x.html||'')+'</button>';}).join('');
+  tb.insertAdjacentHTML('beforeend','<span class="svst" role="status" aria-live="polite"></span>');
   document.body.appendChild(tb);
   tb.addEventListener('mousedown',e=>{if(!e.target.closest('.tbpop,select,input'))e.preventDefault();});   // a tool must not take the text selection away
   tb.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.classList.contains('dis'))return;if(o.onTool)o.onTool(b.dataset.t,b);});
   tb.state=(id,s)=>{const b=tb.querySelector('[data-t="'+id+'"]');if(!b)return;if('on' in s)b.classList.toggle('on',!!s.on);if('dis' in s)b.classList.toggle('dis',!!s.dis);if('label' in s){const l=b.querySelector('.tl');if(l)l.textContent=s.label;}};
   tb.idle=v=>tb.classList.toggle('idle',!!v);
+  // Save status at the right end: 'saving', 'saved' (fades after a moment), 'dirty' (waiting for you to save), 'error'
+  let svT=null;
+  tb.saved=st=>{const e=tb.querySelector('.svst');clearTimeout(svT);e.className='svst'+(st?' '+st:'');
+   e.textContent=st==='saving'?'Saving…':st==='saved'?'✓ Saved':st==='dirty'?'● Unsaved changes':st==='error'?'Not saved':'';
+   if(st==='saved')svT=setTimeout(()=>{e.classList.add('fade');},2200);};
   tb.enable=v=>document.body.classList.toggle('tbon',!!v);
   return tb;
  }

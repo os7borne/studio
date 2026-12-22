@@ -13,14 +13,17 @@ const blockOf=id=>spec.blocks.find(b=>b.id===id);
 const UNDO={get(k){try{return JSON.parse(sessionStorage.getItem(k)||'[]');}catch(e){return[];}},set(k,v){sessionStorage.setItem(k,JSON.stringify(v.slice(-30)));},
  push(){const u=UNDO.get('docUndo');u.push(spec.blocks);UNDO.set('docUndo',u);UNDO.set('docRedo',[]);},
  drop(){const u=UNDO.get('docUndo');u.pop();UNDO.set('docUndo',u);}};
+let saveUI=()=>{};
 async function send(ops,reload,noUndo){
+ saveUI('saving');
  if(!noUndo&&ops.some(o=>o.op!=='meta'))UNDO.push();
  try{const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ops:ops})});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok){if(!noUndo&&ops.some(o=>o.op!=='meta'))UNDO.drop();toast(j.error||('Not saved ('+r.status+')'));return false;}
+  if(!r.ok){saveUI('error');if(!noUndo&&ops.some(o=>o.op!=='meta'))UNDO.drop();toast(j.error||('Not saved ('+r.status+')'));return false;}
+  saveUI('saved');
   if(reload){sessionStorage.setItem('docY',String(scrollY));sessionStorage.setItem('docEdit',EDIT?'1':'');location.reload();}
   return true;
- }catch(e){if(!noUndo&&ops.some(o=>o.op!=='meta'))UNDO.drop();toast('Not saved: '+e.message);return false;}
+ }catch(e){saveUI('error');if(!noUndo&&ops.some(o=>o.op!=='meta'))UNDO.drop();toast('Not saved: '+e.message);return false;}
 }
 
 // ---- the title block and the page flow
@@ -262,6 +265,7 @@ document.addEventListener('focusout',async e=>{
  document.addEventListener('input',()=>sync());
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
  document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'&&EDIT&&edEl()){e.preventDefault();if(!tb.querySelector('[data-t="link"]').classList.contains('dis'))linkBox();}});
+ saveUI=tb.saved;
  sync();
 })();
 
