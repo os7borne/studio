@@ -49,26 +49,33 @@ def _argb(hex_):
     return "FF" + hex_.lstrip("#").upper()
 
 
+def _border_xml(sides):
+    """sides: any of l r t b. A thin dark line on each."""
+    def side(tag, k):
+        return f'<{tag} style="thin"><color rgb="FF1B2330"/></{tag}>' if k in sides else f"<{tag}/>"
+    return f"<border>{side('left', 'l')}{side('right', 'r')}{side('top', 't')}{side('bottom', 'b')}<diagonal/></border>"
+
+
 class _Styles:
-    """Collects the distinct (format, bold, italic, colour, fill, alignment) combinations a sheet uses."""
+    """Collects the distinct (format, bold, italic, colour, fill, alignment, underline, wrap, borders) combinations a sheet uses."""
 
     def __init__(self):
-        self.xfs = [("General", False, False, None, None, None)]
+        self.xfs = [("General", False, False, None, None, None, False, False, "")]
         self.index = {self.xfs[0]: 0}
 
     def get(self, cell):
         st = cell.get("s", {})
-        key = (cell.get("fmt") or "General", bool(st.get("b")), bool(st.get("i")), st.get("color"), st.get("bg"), st.get("al"))
+        key = (cell.get("fmt") or "General", bool(st.get("b")), bool(st.get("i")), st.get("color"), st.get("bg"), st.get("al"), bool(st.get("u")), bool(st.get("wrap")), st.get("bd") or "")
         if key not in self.index:
             self.index[key] = len(self.xfs)
             self.xfs.append(key)
         return self.index[key]
 
     def xml(self):
-        fonts, fills, custom = [(False, False, None)], [None, "gray125"], {}
+        fonts, fills, custom, borders = [(False, False, None, False)], [None, "gray125"], {}, [""]
         xfs = []
-        for fmt, b, i, color, bg, al in self.xfs:
-            fk = (b, i, color)
+        for fmt, b, i, color, bg, al, u, wrap, bd in self.xfs:
+            fk = (b, i, color, u)
             if fk not in fonts:
                 fonts.append(fk)
             fo = fonts.index(fk)
@@ -77,27 +84,37 @@ class _Styles:
                 if bg not in fills:
                     fills.append(bg)
                 fi = fills.index(bg)
+            if bd not in borders:
+                borders.append(bd)
+            bi = borders.index(bd)
             if fmt in BUILTIN_FMT:
                 nf = BUILTIN_FMT[fmt]
             else:
                 if fmt not in custom:
                     custom[fmt] = 164 + len(custom)
                 nf = custom[fmt]
-            attrs = {"numFmtId": nf, "fontId": fo, "fillId": fi, "borderId": 0, "xfId": 0}
+            attrs = {"numFmtId": nf, "fontId": fo, "fillId": fi, "borderId": bi, "xfId": 0}
             if nf:
                 attrs["applyNumberFormat"] = 1
             if fo:
                 attrs["applyFont"] = 1
             if fi:
                 attrs["applyFill"] = 1
-            if al:
+            if bi:
+                attrs["applyBorder"] = 1
+            if al or wrap:
                 attrs["applyAlignment"] = 1
-                xfs.append(_c("xf", attrs, _c("alignment", {"horizontal": al})))
+                aa = {}
+                if al:
+                    aa["horizontal"] = al
+                if wrap:
+                    aa["wrapText"] = 1
+                xfs.append(_c("xf", attrs, _c("alignment", aa)))
             else:
                 xfs.append(_c("xf", attrs))
         fx = []
-        for b, i, color in fonts:
-            parts = ("<b/>" if b else "") + ("<i/>" if i else "") + '<sz val="11"/>' + (_c("color", {"rgb": _argb(color)}) if color else "") + '<name val="Calibri"/>'
+        for b, i, color, u in fonts:
+            parts = ("<b/>" if b else "") + ("<i/>" if i else "") + ("<u/>" if u else "") + '<sz val="11"/>' + (_c("color", {"rgb": _argb(color)}) if color else "") + '<name val="Calibri"/>'
             fx.append(f"<font>{parts}</font>")
         fl = []
         for f in fills:
@@ -111,7 +128,7 @@ class _Styles:
         return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
                 f'<styleSheet xmlns="{NS}">' + (f'<numFmts count="{len(custom)}">{nf}</numFmts>' if custom else "")
                 + f'<fonts count="{len(fx)}">{"".join(fx)}</fonts><fills count="{len(fl)}">{"".join(fl)}</fills>'
-                '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+                + f'<borders count="{len(borders)}">{"".join(_border_xml(b) for b in borders)}</borders>'
                 '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
                 f'<cellXfs count="{len(xfs)}">{"".join(xfs)}</cellXfs>'
                 '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>')
@@ -528,7 +545,7 @@ def _read_styles(data):
     fonts = []
     fe = root.find(_q("fonts"))
     for f in (list(fe) if fe is not None else []):
-        b, i = f.find(_q("b")), f.find(_q("i"))
+        b, i, u = f.find(_q("b")), f.find(_q("i")), f.find(_q("u"))
         col = f.find(_q("color"))
         color = None
         if col is not None:
@@ -536,7 +553,7 @@ def _read_styles(data):
                 color = "#" + col.get("rgb")[2:].upper()
             elif col.get("theme") is not None and col.get("theme") not in ("1",):
                 theme = True
-        fonts.append({"b": b is not None and b.get("val") not in ("0", "false"), "i": i is not None and i.get("val") not in ("0", "false"), "color": color})
+        fonts.append({"b": b is not None and b.get("val") not in ("0", "false"), "i": i is not None and i.get("val") not in ("0", "false"), "u": u is not None and u.get("val") not in ("none",), "color": color})
     fills = []
     fl = root.find(_q("fills"))
     for f in (list(fl) if fl is not None else []):
@@ -549,6 +566,15 @@ def _read_styles(data):
             elif fg is not None and (fg.get("theme") is not None or fg.get("indexed") is not None):
                 theme = True
         fills.append(bg)
+    bords = []
+    be = root.find(_q("borders"))
+    for bx in (list(be) if be is not None else []):
+        sd = ""
+        for tag, k in (("left", "l"), ("right", "r"), ("top", "t"), ("bottom", "b")):
+            e = bx.find(_q(tag))
+            if e is not None and e.get("style"):
+                sd += k
+        bords.append(sd)
     xfs = []
     cx = root.find(_q("cellXfs"))
     for x in (list(cx) if cx is not None else []):
@@ -558,8 +584,10 @@ def _read_styles(data):
         fid = int(x.get("fillId", "0") or 0)
         al = x.find(_q("alignment"))
         h = al.get("horizontal") if al is not None else None
-        xfs.append({"fmt": fmt, "b": font.get("b"), "i": font.get("i"), "color": font.get("color"), "bg": fills[fid] if fid < len(fills) else None,
-                    "al": h if h in ("left", "center", "right") else None})
+        bid = int(x.get("borderId", "0") or 0)
+        xfs.append({"fmt": fmt, "b": font.get("b"), "i": font.get("i"), "u": font.get("u"), "color": font.get("color"), "bg": fills[fid] if fid < len(fills) else None,
+                    "al": h if h in ("left", "center", "right") else None,
+                    "wrap": al is not None and al.get("wrapText") in ("1", "true"), "bd": bords[bid] if bid < len(bords) else ""})
     return xfs or [{}], theme
 
 
@@ -575,6 +603,12 @@ def _style_of(x):
         s["bg"] = x["bg"]
     if x.get("al"):
         s["al"] = x["al"]
+    if x.get("u"):
+        s["u"] = True
+    if x.get("wrap"):
+        s["wrap"] = True
+    if x.get("bd"):
+        s["bd"] = x["bd"]
     return s
 
 

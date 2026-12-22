@@ -698,6 +698,7 @@ window.StudioPill=(function(){
   ul:tbSvg('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>'),
   ol:tbSvg('<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.6 14.5c.4-.9 2.3-.9 2.3.4 0 .9-1.2 1.2-2.3 2.6H6M3.6 18.2h2.1l-1 1.1c.8-.1 1.4.3 1.4 1s-.7 1.1-1.5 1.1c-.5 0-.9-.1-1.2-.4"/>',1.6),
   clear:tbSvg('<path d="M5 5h14M12 5v6"/><path d="m4 20 8-8M12 20l8-8"/>'),
+  wrap:tbSvg('<path d="M3 6h18M3 12h13a3 3 0 0 1 0 6h-4"/><path d="m14 15-2 3 2 3"/><path d="M3 18h5"/>'),
   undo:tbSvg('<path d="M4 9h10a5 5 0 010 10H8M4 9l4-4M4 9l4 4"/>'),
   strike:tbSvg('<path d="M4 12h16"/><path d="M16.5 7.2C16 5.6 14.3 4.6 12 4.6c-2.5 0-4.3 1.2-4.3 3.1 0 1.2.7 2 2.2 2.6"/><path d="M8 16.4c.4 1.7 2.2 2.9 4.4 2.9 2.7 0 4.4-1.3 4.4-3.2 0-.9-.4-1.6-1.2-2.1"/>'),
   sup:'<span class="g sp">x<sup>2</sup></span>',sub:'<span class="g sp">x<sub>2</sub></span>',
@@ -867,10 +868,13 @@ function render(){
 function tdAt(r,c){return tbl&&tbl.rows[r]?tbl.rows[r].cells[c]:null;}
 function paint(r,c){
  const td=tdAt(r,c);if(!td)return;const ref=refOf(r,c),cv=cell(ref);
- td.textContent=cv?cv.t:'';td.style.cssText=td.style.cssText.replace(/(font-weight|font-style|background|color|text-align)[^;]*;?/g,'');
+ td.textContent=cv?cv.t:'';td.style.cssText=td.style.cssText.replace(/(font-weight|font-style|background|color|text-align|text-decoration|white-space|overflow-wrap|height|line-height|padding|vertical-align|border-left|border-right|border-top|border-bottom)[^;]*;?/g,'');
  td.classList.toggle('n',!!(cv&&cv.n));td.classList.toggle('e',!!(cv&&cv.e));
  const s=cv&&cv.s;
- if(s){if(s.b)td.style.fontWeight='700';if(s.i)td.style.fontStyle='italic';if(s.bg)td.style.background=s.bg;if(s.color)td.style.color=s.color;if(s.al)td.style.textAlign=s.al;}
+ if(s){if(s.b)td.style.fontWeight='700';if(s.i)td.style.fontStyle='italic';if(s.bg)td.style.background=s.bg;if(s.color)td.style.color=s.color;if(s.al)td.style.textAlign=s.al;
+  if(s.u)td.style.textDecoration='underline';
+  if(s.wrap){td.style.whiteSpace='normal';td.style.overflowWrap='anywhere';td.style.height='auto';td.style.lineHeight='18px';td.style.padding='3px 6px';td.style.verticalAlign='top';}
+  if(s.bd){const L='1px solid #1B2330';if(s.bd.includes('l'))td.style.borderLeft=L;if(s.bd.includes('r'))td.style.borderRight=L;if(s.bd.includes('t'))td.style.borderTop=L;if(s.bd.includes('b'))td.style.borderBottom=L;}}
  td.classList.toggle('cm',COMMENTS.some(k=>k.status!=='done'&&k.blockId===T().name+'!'+ref));
 }
 let lastSel=[];
@@ -912,6 +916,7 @@ function syncBar(){updStats();
  nb.value=single?refOf(sel.ar,sel.ac):refOf(q.r1,q.c1)+':'+refOf(q.r2,q.c2);
  if(!editing)fx.value=editText(refOf(sel.ar,sel.ac));
  const b=$('#bb');if(b){const all=cells();b.classList.toggle('on',all.length<=5000&&all.every(r=>(cell(r)||{}).s&&cell(r).s.b));
+  [['bu','u'],['bw','wrap']].forEach(([id,k])=>{const x=$('#'+id);if(x)x.classList.toggle('on',all.length<=5000&&all.every(r=>(cell(r)||{}).s&&cell(r).s[k]));});
   const f=$('#fm');if(f&&document.activeElement!==f){const m=(cell(refOf(sel.ar,sel.ac))||{}).m||'';f.value=[...f.options].some(o=>o.value===m)?m:'';}}
 }
 function scrollTo_(r,c){
@@ -1148,7 +1153,7 @@ document.addEventListener('keydown',e=>{
  const mod=e.metaKey||e.ctrlKey,k=e.key;
  if(mod&&(k==='z'||k==='Z')&&MODE==='edit'&&CAN){e.preventDefault();e.shiftKey?doRedo():doUndo();return;}
  if(mod&&(k==='y')&&MODE==='edit'&&CAN){e.preventDefault();doRedo();return;}
- if(mod&&(k==='b'||k==='i')&&MODE==='edit'&&CAN){e.preventDefault();toggle(k);return;}
+ if(mod&&(k==='b'||k==='i'||k==='u')&&MODE==='edit'&&CAN){e.preventDefault();toggle(k);return;}
  if(mod&&(k==='a')){e.preventDefault();sel={ar:1,ac:1,fr:Math.max(1,T().rows),fc:Math.max(1,T().ncols)};paintSel();return;}
  if(mod||e.altKey)return;
  const lk=k.toLowerCase();
@@ -1180,11 +1185,14 @@ StudioPill.build(bar,{back:showBack,items:['<span id="edst"></span>',
 // The formatting tools live in the shared top tool bar (StudioPill.toolbar). Each keeps a page id (dom) so the handlers below find it.
 const TBI=StudioPill.toolbar.icons;
 const TB=StudioPill.toolbar({items:[{id:'undo',dom:'undo',tip:'Undo (⌘Z)',html:TBI.undo},{id:'redo',dom:'redo',tip:'Redo (⇧⌘Z)',html:TBI.redo},'sep',
- {id:'bold',dom:'bb',tip:'Bold (⌘B)',html:TBI.bold},{id:'italic',dom:'bi',tip:'Italic (⌘I)',html:TBI.italic},'sep',
+ {id:'bold',dom:'bb',tip:'Bold (⌘B)',html:TBI.bold},{id:'italic',dom:'bi',tip:'Italic (⌘I)',html:TBI.italic},{id:'underline',dom:'bu',tip:'Underline (⌘U)',html:TBI.underline},'sep',
  {id:'fill',dom:'bgc',tip:'Fill colour',color:'#FFF2CC',glyph:'fill'},{id:'tcolor',dom:'tcc',tip:'Text colour',color:'#0F2038',glyph:'text'},{id:'nof',dom:'nof',tip:'Remove fill and text colour',html:'∅'},'sep',
  {id:'align',dom:'al',tip:'Align',options:[['','Align'],['left','Left'],['center','Centre'],['right','Right']]},
+ {id:'wrap',dom:'bw',tip:'Wrap text in the cell',html:TBI.wrap},
+ {id:'borders',dom:'bd',tip:'Borders',options:[['','Borders'],['all','All borders'],['outer','Outer border'],['top','Top border'],['bottom','Bottom border'],['none','No borders']]},
  {id:'freeze',dom:'fz',tip:'Freeze rows and columns so they stay in view while you scroll',options:[['0,0','Freeze: none'],['1,0','Freeze: 1 row'],['2,0','Freeze: 2 rows'],['3,0','Freeze: 3 rows'],['0,1','Freeze: 1 column'],['1,1','Freeze: 1 row, 1 column']]},
- {id:'numfmt',dom:'fm',tip:'Number format',options:FMTS}
+ {id:'numfmt',dom:'fm',tip:'Number format',options:FMTS},
+ {id:'decm',dom:'dm',tip:'Fewer decimals',html:'<span class="g sp">.0←</span>'},{id:'decp',dom:'dp',tip:'More decimals',html:'<span class="g sp">.00→</span>'}
  ]});
 $('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 $$('#bar button').forEach(b=>{if(!b.textContent.trim()&&!b.id.match(/^(bb|bi|nof)$/))b.classList.add('ic');});
@@ -1204,6 +1212,18 @@ function openExport(el){const tn=encodeURIComponent(T().name);StudioPill.exportM
 if($('#dl'))$('#dl').onclick=e=>openExport(e.currentTarget);$('#undo').onclick=doUndo;$('#redo').onclick=doRedo;updUndo();$('#vwbtn').onclick=()=>setMode('present');$('#cm').onclick=()=>setCommenting(!COMMENTING);
 $('#bb').onmousedown=$('#bi').onmousedown=e=>e.preventDefault();
 $('#bb').onclick=()=>toggle('b');$('#bi').onclick=()=>toggle('i');
+$('#bu').onmousedown=$('#bw').onmousedown=$('#dm').onmousedown=$('#dp').onmousedown=e=>e.preventDefault();
+$('#bu').onclick=()=>toggle('u');$('#bw').onclick=()=>toggle('wrap');
+$('#bd').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;const q=rect();
+ styleSel((st,ref)=>{if(v==='none'){delete st.bd;return st;}const m=/^([A-Z]+)(\d+)$/.exec(ref),r=+m[2],c=colN(m[1]);let sd='';
+  if(v==='all')sd='lrtb';else{if(r===q.r1&&(v==='outer'||v==='top'))sd+='t';if(r===q.r2&&(v==='outer'||v==='bottom'))sd+='b';if(v==='outer'){if(c===q.c1)sd+='l';if(c===q.c2)sd+='r';}}
+  if(sd){const all=new Set((st.bd||'')+sd);st.bd=[...'lrtb'].filter(k=>all.has(k)).join('');}return st;});gr.focus();};
+// decimals: add or remove a decimal place on the number format of the selected cells
+function nextFmt(m,d){m=m||'';const bare=m.replace(/\[[^\]]*\]|"[^"]*"/g,'');if(/[ymdhs]/i.test(bare)&&!/[#0]/.test(bare))return null;
+ if(!m)m='0';const hit=/\.(0+)/.exec(m),cur=hit?hit[1].length:0,n=Math.max(0,Math.min(8,cur+d));if(n===cur)return m;
+ if(hit)return m.replace(/\.0+/,n?'.'+'0'.repeat(n):'');const i=m.lastIndexOf('0');return i<0?m:m.slice(0,i+1)+'.'+'0'.repeat(n)+m.slice(i+1);}
+function decimals(d){const f=(cell(refOf(sel.ar,sel.ac))||{}).m||'',n=nextFmt(f,d);if(n===null){toast('Decimals apply to number formats');return;}if(n!==f){styleSel(null,n);}}
+$('#dm').onclick=()=>decimals(-1);$('#dp').onclick=()=>decimals(1);
 [['bgc','bg','Fill colour','No fill'],['tcc','color','Text colour','Default text colour']].forEach(([id,key,title,none])=>{const b=$('#'+id);b.onmousedown=e=>e.preventDefault();
  b.onclick=()=>StudioPill.palette(b,{title:title,value:((rawOf(refOf(sel.fr,sel.fc))||{}).s||{})[key],clearLabel:none,
   onPick:v=>{b.querySelector('.cb').style.background=v;styleSel(s=>{s[key]=v;return s;});},onClear:()=>styleSel(s=>{delete s[key];return s;})});});

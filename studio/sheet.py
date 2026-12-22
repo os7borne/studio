@@ -21,7 +21,7 @@ from .security import keep_owner
 
 MAX_TABS = 20
 LOCK = threading.RLock()  # every read-modify-write of a sheet (agents, the browser) goes through this
-STYLE_KEYS = ("b", "i", "al", "bg", "color")
+STYLE_KEYS = ("b", "i", "u", "wrap", "bd", "al", "bg", "color")
 ALIGN = ("left", "center", "right")
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 NAME_OK = re.compile(r"^[^\[\]:*?/\\']{1,31}$")  # Excel's rules for a tab name, minus the apostrophe
@@ -96,9 +96,14 @@ def _clean_style(s):
     for k, v in s.items():
         if k not in STYLE_KEYS:
             raise SheetError(f"unknown style '{k}'. Styles: {', '.join(STYLE_KEYS)}")
-        if k in ("b", "i"):
+        if k in ("b", "i", "u", "wrap"):
             if v:
                 out[k] = True
+        elif k == "bd":  # which sides carry a thin line: any of l r t b
+            if v:
+                if not isinstance(v, str) or not re.fullmatch(r"[lrtb]{1,4}", v):
+                    raise SheetError("bd is the sides with a border, from l, r, t and b (for example \"lrtb\")")
+                out[k] = "".join(c for c in "lrtb" if c in v)
         elif k == "al":
             if v not in ALIGN:
                 raise SheetError("al is left, center or right")

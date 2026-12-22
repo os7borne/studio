@@ -153,6 +153,7 @@ window.StudioPill=(function(){
   ul:tbSvg('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>'),
   ol:tbSvg('<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.6 14.5c.4-.9 2.3-.9 2.3.4 0 .9-1.2 1.2-2.3 2.6H6M3.6 18.2h2.1l-1 1.1c.8-.1 1.4.3 1.4 1s-.7 1.1-1.5 1.1c-.5 0-.9-.1-1.2-.4"/>',1.6),
   clear:tbSvg('<path d="M5 5h14M12 5v6"/><path d="m4 20 8-8M12 20l8-8"/>'),
+  wrap:tbSvg('<path d="M3 6h18M3 12h13a3 3 0 0 1 0 6h-4"/><path d="m14 15-2 3 2 3"/><path d="M3 18h5"/>'),
   undo:tbSvg('<path d="M4 9h10a5 5 0 010 10H8M4 9l4-4M4 9l4 4"/>'),
   strike:tbSvg('<path d="M4 12h16"/><path d="M16.5 7.2C16 5.6 14.3 4.6 12 4.6c-2.5 0-4.3 1.2-4.3 3.1 0 1.2.7 2 2.2 2.6"/><path d="M8 16.4c.4 1.7 2.2 2.9 4.4 2.9 2.7 0 4.4-1.3 4.4-3.2 0-.9-.4-1.6-1.2-2.1"/>'),
   sup:'<span class="g sp">x<sup>2</sup></span>',sub:'<span class="g sp">x<sub>2</sub></span>',
