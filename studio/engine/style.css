@@ -449,3 +449,4 @@ body.deck.mode-edit.tbon .ctp{top:62px}
 #tbar button.txt{padding:0 12px;font:700 13px Calibri,Carlito,Arial,sans-serif}
 #tbar button.pri{background:#2f6fed;color:#fff}#tbar button.pri:hover:not(.dis):not(:disabled){background:#4a82f1;color:#fff}
 #tbar.idle .rg{display:none}
+#tbar select.dis,#tbar select:disabled{opacity:.35;cursor:default;pointer-events:none}

@@ -217,6 +217,7 @@ document.addEventListener('focusout',async e=>{
   else if(/^h[123]$/.test(kind))nb={type:'heading',level:+kind[1],html:html};
   else if(kind==='quote')nb={type:'quote',html:html,by:cur.by||''};
   else nb={type:kind,items:items.length?items:['First point']};
+  if(cur.align&&nb.html!==undefined)nb.align=cur.align;
   if(nb.html==='')nb.html=kind==='paragraph'?'Write here.':'New heading';
   await send([{op:'replace',id:cur.id,block:nb}],true);
  }
@@ -228,6 +229,12 @@ document.addEventListener('focusout',async e=>{
   const prev=st.pop(),other=UNDO.get(to);other.push(spec.blocks);UNDO.set(from,st);UNDO.set(to,other);
   if(!await send([{op:'blocks',blocks:prev}],true,true)){st.push(prev);other.pop();UNDO.set(from,st);UNDO.set(to,other);}
  }
+ async function setAlign(v){
+  const cur=curBlock();if(!cur||!['paragraph','heading','quote'].includes(cur.type)||(cur.align||'left')===v)return;
+  const nb=JSON.parse(JSON.stringify(cur));if(v==='left')delete nb.align;else nb.align=v;
+  const el=edEl();if(el&&el.dataset.f==='html')nb.html=el.innerHTML.replace(/<br\s*\/?>\s*$/i,'').replace(/&nbsp;/g,' ').trim();   // keep what you have typed so far
+  await send([{op:'replace',id:cur.id,block:nb}],true);
+ }
  function linkBox(){
   const s=getSelection(),el=edEl();if(!el||!s.rangeCount)return;
   const r=s.getRangeAt(0).cloneRange(),a0=anchorIn();if(s.isCollapsed&&!a0)return;
@@ -238,8 +245,9 @@ document.addEventListener('focusout',async e=>{
  }
  const tb=StudioPill.toolbar({
   items:[{id:'undo',tip:'Undo',html:TBI.undo},{id:'redo',tip:'Redo',html:TBI.redo},'sep',{id:'type',tip:'Block type',label:'Paragraph',menu:true},'sep',
-   {id:'bold',tip:'Bold (Ctrl B)',html:TBI.bold},{id:'italic',tip:'Italic (Ctrl I)',html:TBI.italic},{id:'underline',tip:'Underline (Ctrl U)',html:TBI.underline},'sep',
+   {id:'bold',tip:'Bold (Ctrl B)',html:TBI.bold},{id:'italic',tip:'Italic (Ctrl I)',html:TBI.italic},{id:'underline',tip:'Underline (Ctrl U)',html:TBI.underline},{id:'tcolor',tip:'Text colour',color:'#0F2038',glyph:'text'},'sep',
    {id:'link',tip:'Link (Ctrl K)',html:TBI.link},'sep',
+   {id:'align',tip:'Align the block',options:[['left','Left'],['center','Centre'],['right','Right']]},
    {id:'ul',tip:'Bulleted list',html:TBI.ul},{id:'ol',tip:'Numbered list',html:TBI.ol},'sep',
    {id:'clear',tip:'Clear formatting',html:TBI.clear},
    {hint:'Press Edit (E) to change the text'}],
@@ -247,6 +255,8 @@ document.addEventListener('focusout',async e=>{
    if(id==='bold'||id==='italic'||id==='underline'){document.execCommand(id);sync();}
    else if(id==='clear'){document.execCommand('removeFormat');document.execCommand('unlink');sync();}
    else if(id==='link')linkBox();
+   else if(id==='tcolor'){const el=edEl();if(el)StudioPill.toolbar.textColor(btn,el,{onApply:c=>tb.state('tcolor',{color:c})});}
+   else if(id==='align')setAlign(btn.value);
    else if(id==='undo')undo(false);else if(id==='redo')undo(true);
    else if(id==='type'){const k=kindOf(curBlock());StudioPill.toolbar.menu(btn,KINDS.map(o=>({k:o[1],label:o[0],cur:o[1]===k})),convert);}
    else if(id==='ul'||id==='ol'){const k=id==='ul'?'bullets':'numbered';convert(kindOf(curBlock())===k?'paragraph':k);}
@@ -257,6 +267,7 @@ document.addEventListener('focusout',async e=>{
   tb.idle(!on);
   ['bold','italic','underline'].forEach(n=>{let v=false;try{v=!!(el&&document.queryCommandState(n));}catch(e){}tb.state(n,{dis:!el,on:v});});
   tb.state('clear',{dis:!el});
+  tb.state('tcolor',{dis:!(el&&!s.isCollapsed)});tb.state('align',{dis:!(el&&b&&['paragraph','heading','quote'].includes(b.type)),value:(b&&b.align)||'left'});
   tb.state('undo',{dis:!(on&&(typed()||UNDO.get('docUndo').length))});tb.state('redo',{dis:!(on&&(UNDO.get('docRedo').length))});
   tb.state('link',{dis:!(el&&(!s.isCollapsed||inA)),on:!!inA});
   tb.state('ul',{dis:!k,on:k==='bullets'});tb.state('ol',{dis:!k,on:k==='numbered'});

@@ -185,6 +185,10 @@ def runs_xml(pkg, runs):
     return "".join(out)
 
 
+def _jc(b):
+    return b.get("align") if b.get("align") in ("center", "right") else None
+
+
 def para(pkg, runs, style=None, jc=None, num=None, keep_next=False, page_break=False, border=None, ind=None, spacing=None, raw_runs=None):
     ppr = ""
     if style:
@@ -680,9 +684,9 @@ def build(folder):
                 pending_break = True
             elif t == "heading":
                 lv = min(3, max(1, int(b.get("level", 2))))
-                body.append(para(pkg, runs_from_html(pkg, b.get("html", "")), style=f"Heading{lv}", keep_next=True, page_break=pbk))
+                body.append(para(pkg, runs_from_html(pkg, b.get("html", "")), style=f"Heading{lv}", keep_next=True, jc=_jc(b), page_break=pbk))
             elif t == "paragraph":
-                body.append(para(pkg, runs_from_html(pkg, b.get("html", "")), style="Normal", page_break=pbk))
+                body.append(para(pkg, runs_from_html(pkg, b.get("html", "")), style="Normal", jc=_jc(b), page_break=pbk))
             elif t == "lead":
                 body.append(para(pkg, runs_from_html(pkg, b.get("html", "")), style="Lead", page_break=pbk))
             elif t == "note":
@@ -695,7 +699,7 @@ def build(folder):
                 runs = [(tx, {**a, "color": navy} if a.get("b") and not a.get("color") else a) for tx, a in runs_from_html(pkg, b.get("html", ""))]
                 body.append(para(pkg, runs, style="Banner", jc="center" if v in ("centered", "center-text") else None, page_break=pbk))
             elif t == "quote":
-                body.append(para(pkg, runs_from_html(pkg, b.get("html", "")), style="Quote", page_break=pbk))
+                body.append(para(pkg, runs_from_html(pkg, b.get("html", "")), style="Quote", jc=_jc(b), page_break=pbk))
                 if b.get("by"):
                     body.append(para(pkg, runs_from_html(pkg, b["by"]), style="QuoteBy"))
             elif t == "rule":

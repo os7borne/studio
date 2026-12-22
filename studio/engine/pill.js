@@ -177,7 +177,7 @@ window.StudioPill=(function(){
   tb.addEventListener('mousedown',e=>{if(!e.target.closest('.tbpop,select,input'))e.preventDefault();});   // a tool must not take the text selection away
   tb.addEventListener('change',e=>{const l=e.target.closest('select[data-t]');if(l&&o.onTool)o.onTool(l.dataset.t,l,l.value);});
   tb.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.classList.contains('dis'))return;if(o.onTool)o.onTool(b.dataset.t,b);});
-  tb.state=(id,s)=>{const b=tb.querySelector('[data-t="'+id+'"]');if(!b)return;if('on' in s)b.classList.toggle('on',!!s.on);if('dis' in s)b.classList.toggle('dis',!!s.dis);if('label' in s){const l=b.querySelector('.tl');if(l)l.textContent=s.label;}if('value' in s)b.value=s.value;if('color' in s){const c=b.querySelector('.cb');if(c)c.style.background=s.color;}};
+  tb.state=(id,s)=>{const b=tb.querySelector('[data-t="'+id+'"]');if(!b)return;if('on' in s)b.classList.toggle('on',!!s.on);if('dis' in s){b.classList.toggle('dis',!!s.dis);if(b.tagName==='SELECT')b.disabled=!!s.dis;}if('label' in s){const l=b.querySelector('.tl');if(l)l.textContent=s.label;}if('value' in s)b.value=s.value;if('color' in s){const c=b.querySelector('.cb');if(c)c.style.background=s.color;}};
   tb.idle=v=>tb.classList.toggle('idle',!!v);
   // Save status at the right end: 'saving', 'saved' (fades after a moment), 'dirty' (waiting for you to save), 'error'
   let svT=null;
@@ -199,6 +199,20 @@ window.StudioPill=(function(){
  /* Web, mail, phone, page-anchor and relative links only. An address with no scheme gets https:// in front. Returns the safe address, '' to remove, or null if refused. */
  const safeUrl=v=>{v=String(v||'').trim();if(!v)return '';if(!/^[a-z][a-z0-9+.-]*:|^#|^\.{0,2}\//i.test(v))v='https://'+v;return /^(https?:|mailto:|tel:|#|\/|\.\/|\.\.\/)/i.test(v)?v:null;};
  toolbar.safeUrl=safeUrl;
+ // Text colour for the selected text in an editable element: opens the colour palette, then wraps the selection in <span style="color:#RRGGBB">
+ // (hex, not rgb(), so the Word export reads it). 'Default colour' sets the block's own colour. o.onApply(hex) runs afterwards.
+ const hexOf=c=>{const m=/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(c||'');return m?'#'+[m[1],m[2],m[3]].map(n=>(+n).toString(16).padStart(2,'0')).join('').toUpperCase():(/^#[0-9a-f]{6}$/i.test(c||'')?c.toUpperCase():'');};
+ toolbar.textColor=function(btn,el,o){
+  o=o||{};const s=getSelection();if(!s.rangeCount||s.isCollapsed||!el)return;
+  const r=s.getRangeAt(0).cloneRange(),n=s.anchorNode,e=n&&(n.nodeType===1?n:n.parentElement),cur=hexOf(e&&getComputedStyle(e).color),base=hexOf(getComputedStyle(el).color);
+  const apply=v=>{
+   el.focus();const ss=getSelection();ss.removeAllRanges();ss.addRange(r);
+   document.execCommand('styleWithCSS',false,true);document.execCommand('foreColor',false,v||base||'#000000');
+   el.querySelectorAll('[style*="color"]').forEach(x=>{const c=hexOf(x.style.color);if(!c)return;x.style.removeProperty('color');const rest=x.style.cssText;x.setAttribute('style','color:'+c+';'+rest);});
+   el.querySelectorAll('font[color]').forEach(f=>{const sp=document.createElement('span');sp.setAttribute('style','color:'+(f.getAttribute('color')||''));while(f.firstChild)sp.appendChild(f.firstChild);f.replaceWith(sp);});
+   el.dispatchEvent(new Event('input',{bubbles:true}));if(o.onApply)o.onApply(v||base);};
+  palette(btn,{title:'Text colour',value:cur,clearLabel:'Default colour',onPick:apply,onClear:()=>apply(null)});
+ };
  // Pasting a web address over selected text makes that text a link (returns true when it did)
  toolbar.pasteLink=function(e){const s=getSelection();if(!s.rangeCount||s.isCollapsed)return false;const t=((e.clipboardData&&e.clipboardData.getData('text/plain'))||'').trim();if(!/^(https?:\/\/|mailto:|www\.)\S+$/i.test(t))return false;const u=safeUrl(t);if(!u)return false;e.preventDefault();document.execCommand('createLink',false,u);return true;};
  toolbar.link=(anchor,o)=>{

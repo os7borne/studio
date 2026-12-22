@@ -26,15 +26,20 @@ class OpError(Exception):
 
 
 # ------------------------------------------------------------------ text blocks only docs use
-@block("heading", doc="Heading. level 1 (section), 2 (sub-section) or 3 (small heading).", props={"level": "1|2|3", "html": "html"}, group="doc")
+def _al(b):
+    """Block alignment: left is the default and needs no style."""
+    return f' style="text-align:{b["align"]}"' if b.get("align") in ("center", "right") else ""
+
+
+@block("heading", doc="Heading. level 1 (section), 2 (sub-section) or 3 (small heading). align: left (default) | center | right.", props={"level": "1|2|3", "html": "html", "align": "left|center|right"}, group="doc")
 def heading(b, ctx):
     lv = min(3, max(1, int(b.get("level", 2))))
-    return f'<h{lv + 1} class="dh dh{lv}">{b["html"]}</h{lv + 1}>'
+    return f'<h{lv + 1} class="dh dh{lv}"{_al(b)}>{b["html"]}</h{lv + 1}>'
 
 
-@block("paragraph", doc="A paragraph of body text. Inline <b>, <i>, <u>, <a> allowed.", props={"html": "html"}, group="doc")
+@block("paragraph", doc="A paragraph of body text. Inline <b>, <i>, <u>, <a> and <span style=\"color:#RRGGBB\"> allowed. align: left (default) | center | right.", props={"html": "html", "align": "left|center|right"}, group="doc")
 def paragraph(b, ctx):
-    return f'<p class="dp">{b["html"]}</p>'
+    return f'<p class="dp"{_al(b)}>{b["html"]}</p>'
 
 
 @block("numbered", doc="Numbered list.", props={"items": "[html]"}, group="doc")
@@ -42,10 +47,10 @@ def numbered(b, ctx):
     return '<ol class="dol">' + "".join(f"<li>{x}</li>" for x in b["items"]) + "</ol>"
 
 
-@block("quote", doc="Pull quote with an optional attribution.", props={"html": "html", "by": "attribution (optional)"}, group="doc")
+@block("quote", doc="Pull quote with an optional attribution. align: left (default) | center | right.", props={"html": "html", "by": "attribution (optional)", "align": "left|center|right"}, group="doc")
 def quote(b, ctx):
     by = f'<div class="dqby">{b["by"]}</div>' if b.get("by") else ""
-    return f'<blockquote class="dq"><p>{b["html"]}</p>{by}</blockquote>'
+    return f'<blockquote class="dq"{_al(b)}><p>{b["html"]}</p>{by}</blockquote>'
 
 
 @block("rule", doc="A thin horizontal line.", props={}, group="doc")

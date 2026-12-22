@@ -105,15 +105,17 @@ document.getElementById('edbtn').addEventListener('click',e=>{e.stopPropagation(
   Object.keys(tgt).forEach(k=>{if(JSON.stringify(tgt[k])!==JSON.stringify(from[k])){put(k,tgt[k]);DIRTY.add(k);}});
   at=to;applying=false;refresh();if(window.rzHide)rzHide();sync();}
  const tb=StudioPill.toolbar({
-  items:[{id:'undo',tip:'Undo',html:TBI.undo},{id:'redo',tip:'Redo',html:TBI.redo},'sep',{id:'bold',tip:'Bold (Ctrl B)',html:TBI.bold},{id:'italic',tip:'Italic (Ctrl I)',html:TBI.italic},{id:'underline',tip:'Underline (Ctrl U)',html:TBI.underline},'sep',
-   {id:'link',tip:'Link (Ctrl K)',html:TBI.link},'sep',{id:'clear',tip:'Clear formatting',html:TBI.clear},
+  items:[{id:'undo',tip:'Undo',html:TBI.undo},{id:'redo',tip:'Redo',html:TBI.redo},'sep',{id:'bold',tip:'Bold (Ctrl B)',html:TBI.bold},{id:'italic',tip:'Italic (Ctrl I)',html:TBI.italic},{id:'underline',tip:'Underline (Ctrl U)',html:TBI.underline},{id:'tcolor',tip:'Text colour',color:'#FFFFFF',glyph:'text'},'sep',
+   {id:'link',tip:'Link (Ctrl K)',html:TBI.link},{id:'align',tip:'Align the text',options:[['left','Left'],['center','Centre'],['right','Right']]},'sep',{id:'clear',tip:'Clear formatting',html:TBI.clear},
    '<span class="rg"><button type="button" id="edreset" class="txt" data-tip="Discard all saved edits and restore the original slides" style="display:none">Reset edits</button><button type="button" id="edsave" class="txt pri" data-tip="Save changes (Cmd+S)" style="display:none">Save</button></span>',
    {hint:'Press Edit to change the text'}],
-  onTool:id=>{
+  onTool:(id,btn)=>{
    if(id==='undo')step(-1);else if(id==='redo')step(1);
    else if(id==='bold'||id==='italic'||id==='underline'){document.execCommand(id);sync();}
    else if(id==='clear'){document.execCommand('removeFormat');document.execCommand('unlink');sync();}
    else if(id==='link')linkBox();
+   else if(id==='tcolor'){const el=edEl();if(el)StudioPill.toolbar.textColor(btn,el,{onApply:c=>tb.state('tcolor',{color:c})});}
+   else if(id==='align'){const el=edEl();if(el){document.execCommand('justify'+{left:'Left',center:'Center',right:'Right'}[btn.value]);el.dispatchEvent(new Event('input',{bubbles:true}));sync();}}
   }});
  let was=null;
  function sync(){
@@ -123,7 +125,9 @@ document.getElementById('edbtn').addEventListener('click',e=>{e.stopPropagation(
   if(on&&!hist.length)hist=[snap()],at=0;
   tb.state('undo',{dis:!(on&&at>0)});tb.state('redo',{dis:!(on&&at<hist.length-1)});
   ['bold','italic','underline'].forEach(n=>{let v=false;try{v=!!(el&&document.queryCommandState(n));}catch(e){}tb.state(n,{dis:!el,on:v});});
-  tb.state('clear',{dis:!el});tb.state('link',{dis:!(el&&(!s.isCollapsed||inA)),on:!!inA});
+  tb.state('clear',{dis:!el});tb.state('tcolor',{dis:!(el&&!s.isCollapsed)});
+  {let al='left';if(el){const n=s.anchorNode,e=n&&(n.nodeType===1?n:n.parentElement),t=e?getComputedStyle(e).textAlign:'left';al=t==='center'?'center':(t==='right'||t==='end')?'right':'left';}tb.state('align',{dis:!el,value:al});}
+  tb.state('link',{dis:!(el&&(!s.isCollapsed||inA)),on:!!inA});
  }
  document.addEventListener('selectionchange',sync);
  document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'&&editing&&edEl()){e.preventDefault();if(!tb.querySelector('[data-t="link"]').classList.contains('dis'))linkBox();}});
