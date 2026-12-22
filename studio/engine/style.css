@@ -450,3 +450,9 @@ body.deck.mode-edit.tbon .ctp{top:62px}
 #tbar button.pri{background:#2f6fed;color:#fff}#tbar button.pri:hover:not(.dis):not(:disabled){background:#4a82f1;color:#fff}
 #tbar.idle .rg{display:none}
 #tbar select.dis,#tbar select:disabled{opacity:.35;cursor:default;pointer-events:none}
+#tbar .g.sp{font:600 14px Arial,sans-serif}#tbar .g.sp sup,#tbar .g.sp sub{font-size:10px}
+@media (max-width:1100px){#tbar{overflow-x:auto;scrollbar-width:none}}
+/* lists made with the deck top bar: they take the text box's size; numbers count up (the theme's dash only suits bullets) */
+[data-ed] ul,[data-ed] ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.35em}
+[data-ed] li{font-size:inherit;line-height:inherit}
+[data-ed] ol{counter-reset:dk}[data-ed] ol>li{counter-increment:dk}[data-ed] ol>li:before{content:counter(dk)".";font-weight:700}

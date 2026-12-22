@@ -114,6 +114,8 @@ class _Runs(HTMLParser):
                 d["i"] = True
             elif tag == "u":
                 d["u"] = True
+            elif tag in ("s", "strike", "del"):
+                d["strike"] = True
             elif tag == "sup":
                 d["va"] = "superscript"
             elif tag == "sub":
@@ -124,6 +126,9 @@ class _Runs(HTMLParser):
                 m = re.search(r"(?<![-\w])color\s*:\s*(#[0-9A-Fa-f]{3,6})", a.get("style", ""))
                 if m:
                     d["color"] = hexcol(m.group(1))
+                m = re.search(r"background(?:-color)?\s*:\s*(#[0-9A-Fa-f]{3,6})", a.get("style", ""))
+                if m:
+                    d["bg"] = hexcol(m.group(1))
         return d
 
     def handle_starttag(self, tag, attrs):
@@ -131,7 +136,7 @@ class _Runs(HTMLParser):
             self.out.append(("br", {}))
         elif tag in ("p", "div") and self.out and self.out[-1][0] != "br":
             self.out.append(("br", {}))
-        elif tag in ("b", "strong", "i", "em", "u", "sup", "sub", "a", "span"):
+        elif tag in ("b", "strong", "i", "em", "u", "s", "strike", "del", "sup", "sub", "a", "span"):
             self.st.append((tag, dict(attrs)))
 
     def handle_endtag(self, tag):
@@ -163,12 +168,16 @@ def _rpr(a, extra=""):
         s += "<w:b/>"
     if a.get("i"):
         s += "<w:i/>"
+    if a.get("strike"):
+        s += "<w:strike/>"
     if a.get("color"):
         s += f'<w:color w:val="{a["color"]}"/>'
     if a.get("sz"):
         s += f'<w:sz w:val="{a["sz"]}"/><w:szCs w:val="{a["sz"]}"/>'
     if a.get("u"):
         s += '<w:u w:val="single"/>'
+    if a.get("bg"):
+        s += f'<w:shd w:val="clear" w:color="auto" w:fill="{a["bg"]}"/>'
     if a.get("va"):
         s += f'<w:vertAlign w:val="{a["va"]}"/>'
     return f"<w:rPr>{s}{extra}</w:rPr>" if (s or extra) else ""
@@ -187,6 +196,14 @@ def runs_xml(pkg, runs):
 
 def _jc(b):
     return b.get("align") if b.get("align") in ("center", "right") else None
+
+
+def _ind(b):
+    try:
+        n = max(0, min(4, int(b.get("indent") or 0)))
+    except (TypeError, ValueError):
+        n = 0
+    return f'w:left="{n * 720}"' if n else None
 
 
 def para(pkg, runs, style=None, jc=None, num=None, keep_next=False, page_break=False, border=None, ind=None, spacing=None, raw_runs=None):
@@ -686,7 +703,7 @@ def build(folder):
                 lv = min(3, max(1, int(b.get("level", 2))))
                 body.append(para(pkg, runs_from_html(pkg, b.get("html", "")), style=f"Heading{lv}", keep_next=True, jc=_jc(b), page_break=pbk))
             elif t == "paragraph":
-                body.append(para(pkg, runs_from_html(pkg, b.get("html", "")), style="Normal", jc=_jc(b), page_break=pbk))
+                body.append(para(pkg, runs_from_html(pkg, b.get("html", "")), style="Normal", jc=_jc(b), ind=_ind(b), page_break=pbk))
             elif t == "lead":
                 body.append(para(pkg, runs_from_html(pkg, b.get("html", "")), style="Lead", page_break=pbk))
             elif t == "note":
@@ -699,7 +716,7 @@ def build(folder):
                 runs = [(tx, {**a, "color": navy} if a.get("b") and not a.get("color") else a) for tx, a in runs_from_html(pkg, b.get("html", ""))]
                 body.append(para(pkg, runs, style="Banner", jc="center" if v in ("centered", "center-text") else None, page_break=pbk))
             elif t == "quote":
-                body.append(para(pkg, runs_from_html(pkg, b.get("html", "")), style="Quote", jc=_jc(b), page_break=pbk))
+                body.append(para(pkg, runs_from_html(pkg, b.get("html", "")), style="Quote", jc=_jc(b), ind=_ind(b), page_break=pbk))
                 if b.get("by"):
                     body.append(para(pkg, runs_from_html(pkg, b["by"]), style="QuoteBy"))
             elif t == "rule":

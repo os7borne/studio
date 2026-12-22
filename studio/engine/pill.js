@@ -154,6 +154,11 @@ window.StudioPill=(function(){
   ol:tbSvg('<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.6 14.5c.4-.9 2.3-.9 2.3.4 0 .9-1.2 1.2-2.3 2.6H6M3.6 18.2h2.1l-1 1.1c.8-.1 1.4.3 1.4 1s-.7 1.1-1.5 1.1c-.5 0-.9-.1-1.2-.4"/>',1.6),
   clear:tbSvg('<path d="M5 5h14M12 5v6"/><path d="m4 20 8-8M12 20l8-8"/>'),
   undo:tbSvg('<path d="M4 9h10a5 5 0 010 10H8M4 9l4-4M4 9l4 4"/>'),
+  strike:tbSvg('<path d="M4 12h16"/><path d="M16.5 7.2C16 5.6 14.3 4.6 12 4.6c-2.5 0-4.3 1.2-4.3 3.1 0 1.2.7 2 2.2 2.6"/><path d="M8 16.4c.4 1.7 2.2 2.9 4.4 2.9 2.7 0 4.4-1.3 4.4-3.2 0-.9-.4-1.6-1.2-2.1"/>'),
+  sup:'<span class="g sp">x<sup>2</sup></span>',sub:'<span class="g sp">x<sub>2</sub></span>',
+  hilite:tbSvg('<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>'),
+  indent:tbSvg('<path d="M3 5h18M11 10h10M11 14h10M3 19h18"/><path d="m3 9 3 3-3 3"/>'),
+  outdent:tbSvg('<path d="M3 5h18M11 10h10M11 14h10M3 19h18"/><path d="m6 9-3 3 3 3"/>'),
   fill:tbSvg('<path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/>'),
   redo:tbSvg('<path d="M20 9H10a5 5 0 000 10h6M20 9l-4-4M20 9l-4 4"/>')
  };
@@ -169,7 +174,7 @@ window.StudioPill=(function(){
    const a=' data-t="'+esc(x.id)+'"'+(x.tip?' data-tip="'+esc(x.tip)+'" aria-label="'+esc(x.tip)+'"':'');
    const d=x.dom?' id="'+esc(x.dom)+'"':'';
    if(x.options)return '<select'+d+' data-t="'+esc(x.id)+'"'+(x.tip?' title="'+esc(x.tip)+'" aria-label="'+esc(x.tip)+'"':'')+'>'+x.options.map(v=>'<option value="'+esc(v[0])+'">'+esc(v[1])+'</option>').join('')+'</select>';
-   if(x.color!==undefined)return '<button type="button" class="clr"'+d+a+'>'+(x.glyph==='text'?'<b class="ta">A</b>':tbIcons.fill)+'<i class="cb" style="background:'+esc(x.color)+'"></i></button>';
+   if(x.color!==undefined)return '<button type="button" class="clr"'+d+a+'>'+(x.glyph==='text'?'<b class="ta">A</b>':x.glyph==='hl'?tbIcons.hilite:tbIcons.fill)+'<i class="cb" style="background:'+esc(x.color)+'"></i></button>';
    if(x.menu)return '<button type="button" class="sel"'+d+a+'><span class="tl">'+esc(x.label||'')+'</span>'+tbIcons.chev+'</button>';
    return '<button type="button"'+(x.cls?' class="'+x.cls+'"':'')+d+a+'>'+(x.html||'')+'</button>';}).join('');
   tb.insertAdjacentHTML('beforeend','<span class="svst" role="status" aria-live="polite"></span>');
@@ -203,15 +208,21 @@ window.StudioPill=(function(){
  // (hex, not rgb(), so the Word export reads it). 'Default colour' sets the block's own colour. o.onApply(hex) runs afterwards.
  const hexOf=c=>{const m=/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(c||'');return m?'#'+[m[1],m[2],m[3]].map(n=>(+n).toString(16).padStart(2,'0')).join('').toUpperCase():(/^#[0-9a-f]{6}$/i.test(c||'')?c.toUpperCase():'');};
  toolbar.textColor=function(btn,el,o){
-  o=o||{};const s=getSelection();if(!s.rangeCount||s.isCollapsed||!el)return;
-  const r=s.getRangeAt(0).cloneRange(),n=s.anchorNode,e=n&&(n.nodeType===1?n:n.parentElement),cur=hexOf(e&&getComputedStyle(e).color),base=hexOf(getComputedStyle(el).color);
+  o=o||{};const bg=o.mode==='bg',s=getSelection();if(!s.rangeCount||s.isCollapsed||!el)return;
+  const r=s.getRangeAt(0).cloneRange(),n=s.anchorNode,e=n&&(n.nodeType===1?n:n.parentElement),cur=hexOf(e&&getComputedStyle(e)[bg?'backgroundColor':'color']),base=hexOf(getComputedStyle(el).color);
+  const prop=bg?'background-color':'color';
   const apply=v=>{
    el.focus();const ss=getSelection();ss.removeAllRanges();ss.addRange(r);
-   document.execCommand('styleWithCSS',false,true);document.execCommand('foreColor',false,v||base||'#000000');
-   el.querySelectorAll('[style*="color"]').forEach(x=>{const c=hexOf(x.style.color);if(!c)return;x.style.removeProperty('color');const rest=x.style.cssText;x.setAttribute('style','color:'+c+';'+rest);});
-   el.querySelectorAll('font[color]').forEach(f=>{const sp=document.createElement('span');sp.setAttribute('style','color:'+(f.getAttribute('color')||''));while(f.firstChild)sp.appendChild(f.firstChild);f.replaceWith(sp);});
-   el.dispatchEvent(new Event('input',{bubbles:true}));if(o.onApply)o.onApply(v||base);};
-  palette(btn,{title:'Text colour',value:cur,clearLabel:'Default colour',onPick:apply,onClear:()=>apply(null)});
+   document.execCommand('styleWithCSS',false,true);
+   if(bg)document.execCommand('hiliteColor',false,v||'transparent');else document.execCommand('foreColor',false,v||base||'#000000');
+   el.querySelectorAll('[style*="color"]').forEach(x=>{
+    const c=hexOf(x.style[bg?'backgroundColor':'color']);
+    if(!c){if(bg&&/transparent|rgba\(0, 0, 0, 0\)/.test(x.style.backgroundColor||'')){x.style.removeProperty('background-color');if(!x.getAttribute('style')&&x.tagName==='SPAN'){while(x.firstChild)x.parentNode.insertBefore(x.firstChild,x);x.remove();}}return;}
+    x.style.removeProperty(prop);const rest=x.style.cssText;x.setAttribute('style',prop+':'+c+';'+rest);});
+   if(!bg)el.querySelectorAll('font[color]').forEach(f=>{const sp=document.createElement('span');sp.setAttribute('style','color:'+(f.getAttribute('color')||''));while(f.firstChild)sp.appendChild(f.firstChild);f.replaceWith(sp);});
+   document.execCommand('styleWithCSS',false,false);   // so Bold, Italic and the rest go back to plain <b> and <i> tags
+   el.dispatchEvent(new Event('input',{bubbles:true}));if(o.onApply)o.onApply(v||(bg?'#FFFF00':base));};
+  palette(btn,{title:bg?'Highlight':'Text colour',value:cur,clearLabel:bg?'No highlight':'Default colour',onPick:apply,onClear:()=>apply(null)});
  };
  // Pasting a web address over selected text makes that text a link (returns true when it did)
  toolbar.pasteLink=function(e){const s=getSelection();if(!s.rangeCount||s.isCollapsed)return false;const t=((e.clipboardData&&e.clipboardData.getData('text/plain'))||'').trim();if(!/^(https?:\/\/|mailto:|www\.)\S+$/i.test(t))return false;const u=safeUrl(t);if(!u)return false;e.preventDefault();document.execCommand('createLink',false,u);return true;};

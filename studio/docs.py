@@ -27,8 +27,21 @@ class OpError(Exception):
 
 # ------------------------------------------------------------------ text blocks only docs use
 def _al(b):
-    """Block alignment: left is the default and needs no style."""
-    return f' style="text-align:{b["align"]}"' if b.get("align") in ("center", "right") else ""
+    """Block alignment (left is the default) and indent (0 to 4 steps of 0.5 inch) as an inline style."""
+    st = []
+    if b.get("align") in ("center", "right"):
+        st.append(f"text-align:{b['align']}")
+    n = _indent(b)
+    if n:
+        st.append(f"margin-left:{n * 36}px")
+    return f' style="{";".join(st)}"' if st else ""
+
+
+def _indent(b):
+    try:
+        return max(0, min(4, int(b.get("indent") or 0)))
+    except (TypeError, ValueError):
+        return 0
 
 
 @block("heading", doc="Heading. level 1 (section), 2 (sub-section) or 3 (small heading). align: left (default) | center | right.", props={"level": "1|2|3", "html": "html", "align": "left|center|right"}, group="doc")
@@ -37,7 +50,7 @@ def heading(b, ctx):
     return f'<h{lv + 1} class="dh dh{lv}"{_al(b)}>{b["html"]}</h{lv + 1}>'
 
 
-@block("paragraph", doc="A paragraph of body text. Inline <b>, <i>, <u>, <a> and <span style=\"color:#RRGGBB\"> allowed. align: left (default) | center | right.", props={"html": "html", "align": "left|center|right"}, group="doc")
+@block("paragraph", doc="A paragraph of body text. Inline <b>, <i>, <u>, <a> and <span style=\"color:#RRGGBB\"> allowed. align: left (default) | center | right.", props={"html": "html", "align": "left|center|right", "indent": "0 to 4"}, group="doc")
 def paragraph(b, ctx):
     return f'<p class="dp"{_al(b)}>{b["html"]}</p>'
 

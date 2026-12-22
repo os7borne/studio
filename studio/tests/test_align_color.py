@@ -1,4 +1,4 @@
-"""Docs and decks: Align and Text colour in the top bar. Run: python3 -m studio.tests.test_align_color"""
+"""Docs and decks: Align, Text colour, and the docs text extras (strike, super/subscript, highlight, indent) in the top bar. Run: python3 -m studio.tests.test_align_color"""
 import http.server
 import io
 import json
@@ -103,6 +103,42 @@ try:
     saved = next(x for x in doc_blocks() if x["id"] == "p-why")["html"]
     check("docs: the colour is saved with the text", "color:#" in saved.replace(" ", "").lower())
     check("docs: the Word file carries the colour", "<w:color " in docx_xml())
+    # text extras
+    pg.send("Page.navigate", {"url": f"http://127.0.0.1:{port}/memo/doc.html"})
+    time.sleep(3)
+    editing(pg)
+    sel2 = ".blk[data-bid=p-num] [contenteditable][data-f=html], .blk[data-bid=p-why] [contenteditable][data-f=html]"
+    select_all_in(pg, ".blk[data-bid=p-why] [contenteditable][data-f=html]")
+    pg.eval("document.querySelector('#tbar [data-t=strike]').click()")
+    time.sleep(.3)
+    h = pg.eval("window.__p.innerHTML").lower()
+    check("docs: Strikethrough wraps the selection in a strike tag", "<strike>" in h or "<s>" in h)
+    select_all_in(pg, ".blk[data-bid=p-why] [contenteditable][data-f=html]")
+    pg.eval("document.querySelector('#tbar [data-t=hilite]').click()")
+    time.sleep(.4)
+    pg.eval("document.querySelectorAll('.clrpop .cps[data-c]')[5].click()")
+    time.sleep(.4)
+    check("docs: Highlight adds a hex background colour", "background-color:#" in pg.eval("window.__p.innerHTML").replace(" ", "").lower())
+    pg.eval("window.__p.blur()")
+    time.sleep(1.6)
+    sv = next(x for x in doc_blocks() if x["id"] == "p-why")["html"].lower()
+    check("docs: strike and highlight are saved", ("<strike>" in sv or "<s>" in sv) and "background-color" in sv)
+    xml = docx_xml()
+    check("docs: the Word file has the strike-through and the highlight", "<w:strike/>" in xml and 'w:fill="' in xml)
+    editing(pg)
+    select_all_in(pg, ".blk[data-bid=p-why] [contenteditable][data-f=html]")
+    pg.eval("document.querySelector('#tbar [data-t=sup]').click()")
+    time.sleep(.3)
+    check("docs: Superscript wraps the selection in sup", "<sup>" in pg.eval("window.__p.innerHTML").lower())
+    pg.eval("window.__p.blur()")
+    time.sleep(1.6)
+    editing(pg)
+    select_all_in(pg, ".blk[data-bid=p-why] [contenteditable][data-f=html]")
+    pg.eval("document.querySelector('#tbar [data-t=indent]').click()")
+    time.sleep(2.5)
+    check("docs: Indent is saved on the block", next(x for x in doc_blocks() if x["id"] == "p-why").get("indent") == 1)
+    check("docs: the page indents the paragraph", pg.eval("getComputedStyle(document.querySelector('.blk[data-bid=p-why] p.dp')).marginLeft") == "36px")
+    check("docs: the Word file indents it", 'w:ind w:left="720"' in docx_xml())
     pg.send("Page.navigate", {"url": f"http://127.0.0.1:{port}/dk/deck.html"})
     time.sleep(3.5)
     pg.eval(KEY % "m")
@@ -121,6 +157,24 @@ try:
     pg.eval("document.querySelectorAll('.clrpop .cps[data-c]')[12].click()")   # not white: the slide text is already white
     time.sleep(.4)
     check("decks: the chosen colour is a hex span", "color:#" in pg.eval("window.__p.innerHTML").replace(" ", "").lower())
+    # deck font size and lists
+    select_all_in(pg, ".slide.on [data-ed]:nth-of-type(2)") if False else None
+    pg.eval("""(()=>{const p=document.querySelectorAll('.slide.on [data-ed]')[1];p.focus();const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r);window.__p=p;})()""")
+    time.sleep(.4)
+    pg.eval("(()=>{const a=document.querySelector('#tbar select[data-t=fsize]');a.value='32';a.dispatchEvent(new Event('change',{bubbles:true}))})()")
+    time.sleep(.4)
+    check("decks: the font size list sets a pixel size on the selected text", "font-size: 32px" in pg.eval("window.__p.innerHTML"))
+    pg.eval("""(()=>{const p=window.__p;p.focus();const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r);})()""")
+    time.sleep(.3)
+    pg.eval("document.querySelector('#tbar [data-t=ol]').click()")
+    time.sleep(.4)
+    check("decks: the numbered list button makes a numbered list", pg.eval("!!window.__p.querySelector('ol li')"))
+    check("decks: the list items are numbered, not dashed", "counter" in pg.eval("getComputedStyle(window.__p.querySelector('ol li'),'::before').content"))
+    pg.eval("""(()=>{const p=window.__p;p.focus();const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r);})()""")
+    time.sleep(.3)
+    pg.eval("document.querySelector('#tbar [data-t=ol]').click()")
+    time.sleep(.4)
+    check("decks: pressing it again takes the list away", not pg.eval("!!window.__p.querySelector('ol')"))
 finally:
     c.close()
     shutil.rmtree(pr, ignore_errors=True)

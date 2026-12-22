@@ -454,6 +454,12 @@ body.deck.mode-edit.tbon .ctp{top:62px}
 #tbar button.pri{background:#2f6fed;color:#fff}#tbar button.pri:hover:not(.dis):not(:disabled){background:#4a82f1;color:#fff}
 #tbar.idle .rg{display:none}
 #tbar select.dis,#tbar select:disabled{opacity:.35;cursor:default;pointer-events:none}
+#tbar .g.sp{font:600 14px Arial,sans-serif}#tbar .g.sp sup,#tbar .g.sp sub{font-size:10px}
+@media (max-width:1100px){#tbar{overflow-x:auto;scrollbar-width:none}}
+/* lists made with the deck top bar: they take the text box's size; numbers count up (the theme's dash only suits bullets) */
+[data-ed] ul,[data-ed] ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.35em}
+[data-ed] li{font-size:inherit;line-height:inherit}
+[data-ed] ol{counter-reset:dk}[data-ed] ol>li{counter-increment:dk}[data-ed] ol>li:before{content:counter(dk)".";font-weight:700}
 
 /* ---- docs: A4 pages (1240 x 1754 px = 794 x 1123 px at 96 dpi once printed at .6395, a hair under 1123 so a page never spills a blank one) ---- */
 html,body{height:auto;overflow:auto;background:#e9edf3}
@@ -941,6 +947,11 @@ window.StudioPill=(function(){
   ol:tbSvg('<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.6 14.5c.4-.9 2.3-.9 2.3.4 0 .9-1.2 1.2-2.3 2.6H6M3.6 18.2h2.1l-1 1.1c.8-.1 1.4.3 1.4 1s-.7 1.1-1.5 1.1c-.5 0-.9-.1-1.2-.4"/>',1.6),
   clear:tbSvg('<path d="M5 5h14M12 5v6"/><path d="m4 20 8-8M12 20l8-8"/>'),
   undo:tbSvg('<path d="M4 9h10a5 5 0 010 10H8M4 9l4-4M4 9l4 4"/>'),
+  strike:tbSvg('<path d="M4 12h16"/><path d="M16.5 7.2C16 5.6 14.3 4.6 12 4.6c-2.5 0-4.3 1.2-4.3 3.1 0 1.2.7 2 2.2 2.6"/><path d="M8 16.4c.4 1.7 2.2 2.9 4.4 2.9 2.7 0 4.4-1.3 4.4-3.2 0-.9-.4-1.6-1.2-2.1"/>'),
+  sup:'<span class="g sp">x<sup>2</sup></span>',sub:'<span class="g sp">x<sub>2</sub></span>',
+  hilite:tbSvg('<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>'),
+  indent:tbSvg('<path d="M3 5h18M11 10h10M11 14h10M3 19h18"/><path d="m3 9 3 3-3 3"/>'),
+  outdent:tbSvg('<path d="M3 5h18M11 10h10M11 14h10M3 19h18"/><path d="m6 9-3 3 3 3"/>'),
   fill:tbSvg('<path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/>'),
   redo:tbSvg('<path d="M20 9H10a5 5 0 000 10h6M20 9l-4-4M20 9l-4 4"/>')
  };
@@ -956,7 +967,7 @@ window.StudioPill=(function(){
    const a=' data-t="'+esc(x.id)+'"'+(x.tip?' data-tip="'+esc(x.tip)+'" aria-label="'+esc(x.tip)+'"':'');
    const d=x.dom?' id="'+esc(x.dom)+'"':'';
    if(x.options)return '<select'+d+' data-t="'+esc(x.id)+'"'+(x.tip?' title="'+esc(x.tip)+'" aria-label="'+esc(x.tip)+'"':'')+'>'+x.options.map(v=>'<option value="'+esc(v[0])+'">'+esc(v[1])+'</option>').join('')+'</select>';
-   if(x.color!==undefined)return '<button type="button" class="clr"'+d+a+'>'+(x.glyph==='text'?'<b class="ta">A</b>':tbIcons.fill)+'<i class="cb" style="background:'+esc(x.color)+'"></i></button>';
+   if(x.color!==undefined)return '<button type="button" class="clr"'+d+a+'>'+(x.glyph==='text'?'<b class="ta">A</b>':x.glyph==='hl'?tbIcons.hilite:tbIcons.fill)+'<i class="cb" style="background:'+esc(x.color)+'"></i></button>';
    if(x.menu)return '<button type="button" class="sel"'+d+a+'><span class="tl">'+esc(x.label||'')+'</span>'+tbIcons.chev+'</button>';
    return '<button type="button"'+(x.cls?' class="'+x.cls+'"':'')+d+a+'>'+(x.html||'')+'</button>';}).join('');
   tb.insertAdjacentHTML('beforeend','<span class="svst" role="status" aria-live="polite"></span>');
@@ -990,15 +1001,21 @@ window.StudioPill=(function(){
  // (hex, not rgb(), so the Word export reads it). 'Default colour' sets the block's own colour. o.onApply(hex) runs afterwards.
  const hexOf=c=>{const m=/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(c||'');return m?'#'+[m[1],m[2],m[3]].map(n=>(+n).toString(16).padStart(2,'0')).join('').toUpperCase():(/^#[0-9a-f]{6}$/i.test(c||'')?c.toUpperCase():'');};
  toolbar.textColor=function(btn,el,o){
-  o=o||{};const s=getSelection();if(!s.rangeCount||s.isCollapsed||!el)return;
-  const r=s.getRangeAt(0).cloneRange(),n=s.anchorNode,e=n&&(n.nodeType===1?n:n.parentElement),cur=hexOf(e&&getComputedStyle(e).color),base=hexOf(getComputedStyle(el).color);
+  o=o||{};const bg=o.mode==='bg',s=getSelection();if(!s.rangeCount||s.isCollapsed||!el)return;
+  const r=s.getRangeAt(0).cloneRange(),n=s.anchorNode,e=n&&(n.nodeType===1?n:n.parentElement),cur=hexOf(e&&getComputedStyle(e)[bg?'backgroundColor':'color']),base=hexOf(getComputedStyle(el).color);
+  const prop=bg?'background-color':'color';
   const apply=v=>{
    el.focus();const ss=getSelection();ss.removeAllRanges();ss.addRange(r);
-   document.execCommand('styleWithCSS',false,true);document.execCommand('foreColor',false,v||base||'#000000');
-   el.querySelectorAll('[style*="color"]').forEach(x=>{const c=hexOf(x.style.color);if(!c)return;x.style.removeProperty('color');const rest=x.style.cssText;x.setAttribute('style','color:'+c+';'+rest);});
-   el.querySelectorAll('font[color]').forEach(f=>{const sp=document.createElement('span');sp.setAttribute('style','color:'+(f.getAttribute('color')||''));while(f.firstChild)sp.appendChild(f.firstChild);f.replaceWith(sp);});
-   el.dispatchEvent(new Event('input',{bubbles:true}));if(o.onApply)o.onApply(v||base);};
-  palette(btn,{title:'Text colour',value:cur,clearLabel:'Default colour',onPick:apply,onClear:()=>apply(null)});
+   document.execCommand('styleWithCSS',false,true);
+   if(bg)document.execCommand('hiliteColor',false,v||'transparent');else document.execCommand('foreColor',false,v||base||'#000000');
+   el.querySelectorAll('[style*="color"]').forEach(x=>{
+    const c=hexOf(x.style[bg?'backgroundColor':'color']);
+    if(!c){if(bg&&/transparent|rgba\(0, 0, 0, 0\)/.test(x.style.backgroundColor||'')){x.style.removeProperty('background-color');if(!x.getAttribute('style')&&x.tagName==='SPAN'){while(x.firstChild)x.parentNode.insertBefore(x.firstChild,x);x.remove();}}return;}
+    x.style.removeProperty(prop);const rest=x.style.cssText;x.setAttribute('style',prop+':'+c+';'+rest);});
+   if(!bg)el.querySelectorAll('font[color]').forEach(f=>{const sp=document.createElement('span');sp.setAttribute('style','color:'+(f.getAttribute('color')||''));while(f.firstChild)sp.appendChild(f.firstChild);f.replaceWith(sp);});
+   document.execCommand('styleWithCSS',false,false);   // so Bold, Italic and the rest go back to plain <b> and <i> tags
+   el.dispatchEvent(new Event('input',{bubbles:true}));if(o.onApply)o.onApply(v||(bg?'#FFFF00':base));};
+  palette(btn,{title:bg?'Highlight':'Text colour',value:cur,clearLabel:bg?'No highlight':'Default colour',onPick:apply,onClear:()=>apply(null)});
  };
  // Pasting a web address over selected text makes that text a link (returns true when it did)
  toolbar.pasteLink=function(e){const s=getSelection();if(!s.rangeCount||s.isCollapsed)return false;const t=((e.clipboardData&&e.clipboardData.getData('text/plain'))||'').trim();if(!/^(https?:\/\/|mailto:|www\.)\S+$/i.test(t))return false;const u=safeUrl(t);if(!u)return false;e.preventDefault();document.execCommand('createLink',false,u);return true;};
@@ -1234,6 +1251,7 @@ document.addEventListener('focusout',async e=>{
   else if(kind==='quote')nb={type:'quote',html:html,by:cur.by||''};
   else nb={type:kind,items:items.length?items:['First point']};
   if(cur.align&&nb.html!==undefined)nb.align=cur.align;
+  if(cur.indent&&(kind==='paragraph'||kind==='quote'))nb.indent=cur.indent;
   if(nb.html==='')nb.html=kind==='paragraph'?'Write here.':'New heading';
   await send([{op:'replace',id:cur.id,block:nb}],true);
  }
@@ -1244,6 +1262,13 @@ document.addEventListener('focusout',async e=>{
   const from=redo?'docRedo':'docUndo',to=redo?'docUndo':'docRedo',st=UNDO.get(from);if(!st.length){toast(redo?'Nothing to redo':'Nothing to undo');return;}
   const prev=st.pop(),other=UNDO.get(to);other.push(spec.blocks);UNDO.set(from,st);UNDO.set(to,other);
   if(!await send([{op:'blocks',blocks:prev}],true,true)){st.push(prev);other.pop();UNDO.set(from,st);UNDO.set(to,other);}
+ }
+ async function setIndent(d){
+  const cur=curBlock();if(!cur||!['paragraph','quote'].includes(cur.type))return;
+  const n=Math.max(0,Math.min(4,(cur.indent||0)+d));if(n===(cur.indent||0))return;
+  const nb=JSON.parse(JSON.stringify(cur));if(n)nb.indent=n;else delete nb.indent;
+  const el=edEl();if(el&&el.dataset.f==='html')nb.html=el.innerHTML.replace(/<br\s*\/?>\s*$/i,'').replace(/&nbsp;/g,' ').trim();
+  await send([{op:'replace',id:cur.id,block:nb}],true);
  }
  async function setAlign(v){
   const cur=curBlock();if(!cur||!['paragraph','heading','quote'].includes(cur.type)||(cur.align||'left')===v)return;
@@ -1261,9 +1286,10 @@ document.addEventListener('focusout',async e=>{
  }
  const tb=StudioPill.toolbar({
   items:[{id:'undo',tip:'Undo',html:TBI.undo},{id:'redo',tip:'Redo',html:TBI.redo},'sep',{id:'type',tip:'Block type',label:'Paragraph',menu:true},'sep',
-   {id:'bold',tip:'Bold (Ctrl B)',html:TBI.bold},{id:'italic',tip:'Italic (Ctrl I)',html:TBI.italic},{id:'underline',tip:'Underline (Ctrl U)',html:TBI.underline},{id:'tcolor',tip:'Text colour',color:'#0F2038',glyph:'text'},'sep',
+   {id:'bold',tip:'Bold (Ctrl B)',html:TBI.bold},{id:'italic',tip:'Italic (Ctrl I)',html:TBI.italic},{id:'underline',tip:'Underline (Ctrl U)',html:TBI.underline},{id:'strike',tip:'Strikethrough',html:TBI.strike},{id:'sup',tip:'Superscript',html:TBI.sup},{id:'sub',tip:'Subscript',html:TBI.sub},{id:'tcolor',tip:'Text colour',color:'#0F2038',glyph:'text'},{id:'hilite',tip:'Highlight',color:'#FFF2CC',glyph:'hl'},'sep',
    {id:'link',tip:'Link (Ctrl K)',html:TBI.link},'sep',
    {id:'align',tip:'Align the block',options:[['left','Left'],['center','Centre'],['right','Right']]},
+   {id:'outdent',tip:'Decrease indent',html:TBI.outdent},{id:'indent',tip:'Increase indent',html:TBI.indent},
    {id:'ul',tip:'Bulleted list',html:TBI.ul},{id:'ol',tip:'Numbered list',html:TBI.ol},'sep',
    {id:'clear',tip:'Clear formatting',html:TBI.clear},
    {hint:'Press Edit (E) to change the text'}],
@@ -1271,6 +1297,11 @@ document.addEventListener('focusout',async e=>{
    if(id==='bold'||id==='italic'||id==='underline'){document.execCommand(id);sync();}
    else if(id==='clear'){document.execCommand('removeFormat');document.execCommand('unlink');sync();}
    else if(id==='link')linkBox();
+   else if(id==='strike'){document.execCommand('strikeThrough');sync();}
+   else if(id==='sup'){document.execCommand('superscript');sync();}
+   else if(id==='sub'){document.execCommand('subscript');sync();}
+   else if(id==='hilite'){const el=edEl();if(el)StudioPill.toolbar.textColor(btn,el,{mode:'bg',onApply:c=>tb.state('hilite',{color:c})});}
+   else if(id==='indent'||id==='outdent')setIndent(id==='indent'?1:-1);
    else if(id==='tcolor'){const el=edEl();if(el)StudioPill.toolbar.textColor(btn,el,{onApply:c=>tb.state('tcolor',{color:c})});}
    else if(id==='align')setAlign(btn.value);
    else if(id==='undo')undo(false);else if(id==='redo')undo(true);
@@ -1283,6 +1314,9 @@ document.addEventListener('focusout',async e=>{
   tb.idle(!on);
   ['bold','italic','underline'].forEach(n=>{let v=false;try{v=!!(el&&document.queryCommandState(n));}catch(e){}tb.state(n,{dis:!el,on:v});});
   tb.state('clear',{dis:!el});
+  ['strike','sup','sub'].forEach(n=>{let v=false;try{v=!!(el&&document.queryCommandState({strike:'strikeThrough',sup:'superscript',sub:'subscript'}[n]));}catch(e){}tb.state(n,{dis:!el,on:v});});
+  tb.state('hilite',{dis:!(el&&!s.isCollapsed)});
+  {const ok=b&&['paragraph','quote'].includes(b.type),n=(b&&b.indent)||0;tb.state('indent',{dis:!ok||n>=4});tb.state('outdent',{dis:!ok||n<=0});}
   tb.state('tcolor',{dis:!(el&&!s.isCollapsed)});tb.state('align',{dis:!(el&&b&&['paragraph','heading','quote'].includes(b.type)),value:(b&&b.align)||'left'});
   tb.state('undo',{dis:!(on&&(typed()||UNDO.get('docUndo').length))});tb.state('redo',{dis:!(on&&(UNDO.get('docRedo').length))});
   tb.state('link',{dis:!(el&&(!s.isCollapsed||inA)),on:!!inA});
