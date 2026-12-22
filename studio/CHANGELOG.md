@@ -4,6 +4,10 @@
 - **Tool bar:** edit mode now has a light tool bar across the top, inside the blue frame, built once and shared by every kind of document.
   - **Docs:** a block type menu (paragraph, headings 1 to 3, quote, bulleted and numbered list), Bold, Italic, Underline, Link (Ctrl or Cmd K), the list buttons and Clear formatting. The tools match the text you have selected and keep your selection while you use them. Links accept web, mail, phone and page links only.
   - **Sheets:** the formatting tools moved up from the bottom pill: Undo, Bold, Italic, fill and text colour, remove colour, Align, Freeze and Number format. The pill keeps Studio, Comment, Export and View.
+  - **Docs, more:** Undo and Redo buttons at the start of the bar. They undo your typing in the block you are in, then any change to the document (move, delete, add, turn into a list). They are kept for the tab, so a reload does not lose them.
+  - **Decks:** the bar now shows in edit mode with Bold, Italic, Underline, Link and Clear formatting for the text box you are in; the slide makes room for it.
+  - **Links:** pasting a web address over selected text turns the text into a link, in docs and decks.
+- **Docs:** only the block under the pointer shows its bar and outline, one at a time (before, the bar could stay on several blocks while the pointer moved). The light dashed boxes around every block are gone; a block outlines only when you point at it.
 - **Docs:** the bar above a block in edit mode is redesigned: a navy bar with line icons (move up, move down, duplicate, edit all settings, delete) and a blue Add block button. Each icon shows its name when you hover it or tab to it, and the bar stays reachable for a moment after the pointer leaves the block.
 
 ## 0.2.5

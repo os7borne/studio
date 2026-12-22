@@ -42,11 +42,12 @@ body.doc{font-family:var(--font-body);color:var(--ink)}
 .ctl button.add[data-tip]:hover::after,.ctl button.add[data-tip]:focus-visible::after{transform:none}
 .ctl button.add[data-tip]::before{left:calc(100% - 24px)}
 @media (prefers-reduced-motion:reduce){.ctl button,.ctl button[data-tip]::after,.ctl button[data-tip]::before{transition:none}}
-body.editing .blk:hover>.ctl,body.editing .blk>.ctl:hover{visibility:visible;pointer-events:auto;transition:none}   /* shown at once; on leaving it lingers a moment so the pointer can reach it from any side */
-body.editing .blk:hover{outline:1px dashed rgba(47,111,237,.55);outline-offset:4px}
+body.editing .blk.hot>.ctl{visibility:visible;pointer-events:auto;transition:none}   /* shown at once; on leaving it lingers a moment so the pointer can reach it from any side */
+body.editing .blk.hot{outline:1px dashed rgba(47,111,237,.55);outline-offset:4px}
 body.editing .dpb{height:26px;border-top:2px dashed #b9c4d6;position:relative}
 body.editing .dpb:after{content:"Page break";position:absolute;right:0;top:4px;font-size:14px;color:#8a97ab}
-body.editing [contenteditable]{outline:1px dashed rgba(47,111,237,.35);outline-offset:3px;cursor:text}
+body.editing [contenteditable],body.editing [data-ed]{cursor:text;outline:none}   /* no boxes until you point at a block (the shared deck rule draws them) */
+body.editing [data-m]:hover{outline:1px dashed rgba(47,111,237,.45);outline-offset:3px}
 body.editing [contenteditable]:focus{outline:2px solid #2f6fed;background:rgba(47,111,237,.06)}
 body.editing [contenteditable]:empty:before{content:attr(data-ph);color:#9aa7ba}
 .menu{position:fixed;z-index:60;background:#fff;border:1px solid #cbd3df;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;font:700 13px Calibri,Carlito,sans-serif}

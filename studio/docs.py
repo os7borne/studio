@@ -156,6 +156,13 @@ def apply_to_spec(spec, ops):
             bl.insert(i + 1, c)
         elif kind == "delete":
             bl.pop(_idx(bl, o["id"]))
+        elif kind == "blocks":  # put the whole block list back (the editor's Undo and Redo)
+            new = o.get("blocks")
+            if not isinstance(new, list) or not new:
+                raise OpError("blocks must be a non-empty list")
+            for b in new:
+                _valid(b)
+            bl[:] = copy.deepcopy(new)
         else:
             raise OpError(f"unknown operation '{kind}'")
     return spec

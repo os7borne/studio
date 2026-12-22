@@ -437,3 +437,7 @@ body.deck.mode-edit .ctp{right:14px;top:14px;bottom:14px}
 @media print{#tbar,.tbpop{display:none!important}}
 html.thumb #tbar{display:none!important}
 body.reading #tbar{display:none!important}
+/* decks: the rail and comments panel start under the tool bar */
+body.deck.mode-edit.tbon .rail{top:62px;border-radius:0 0 0 10px}
+body.deck.mode-edit.tbon .ctp{top:62px}
+@media (max-width:700px){body.deck.mode-edit.tbon .rail,body.deck.mode-edit.tbon .ctp{top:0}}

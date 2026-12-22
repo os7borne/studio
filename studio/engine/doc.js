@@ -9,13 +9,18 @@ const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').rep
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600);}
 const blockOf=id=>spec.blocks.find(b=>b.id===id);
 
-async function send(ops,reload){
+// Undo and Redo keep the whole block list as it was before each change (kept per tab, so a reload does not lose them)
+const UNDO={get(k){try{return JSON.parse(sessionStorage.getItem(k)||'[]');}catch(e){return[];}},set(k,v){sessionStorage.setItem(k,JSON.stringify(v.slice(-30)));},
+ push(){const u=UNDO.get('docUndo');u.push(spec.blocks);UNDO.set('docUndo',u);UNDO.set('docRedo',[]);},
+ drop(){const u=UNDO.get('docUndo');u.pop();UNDO.set('docUndo',u);}};
+async function send(ops,reload,noUndo){
+ if(!noUndo&&ops.some(o=>o.op!=='meta'))UNDO.push();
  try{const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ops:ops})});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok){toast(j.error||('Not saved ('+r.status+')'));return false;}
+  if(!r.ok){if(!noUndo&&ops.some(o=>o.op!=='meta'))UNDO.drop();toast(j.error||('Not saved ('+r.status+')'));return false;}
   if(reload){sessionStorage.setItem('docY',String(scrollY));sessionStorage.setItem('docEdit',EDIT?'1':'');location.reload();}
   return true;
- }catch(e){toast('Not saved: '+e.message);return false;}
+ }catch(e){if(!noUndo&&ops.some(o=>o.op!=='meta'))UNDO.drop();toast('Not saved: '+e.message);return false;}
 }
 
 // ---- the title block and the page flow
@@ -32,6 +37,20 @@ function addCtl(b){
  b.appendChild(c);
 }
 BLKS.forEach(addCtl);
+// Only the block under the pointer shows its bar and outline (one at a time); it stays a moment after the pointer leaves so the bar can be reached.
+(function(){
+ let hot=null,t=null;
+ const set=b=>{if(b===hot)return;if(hot)hot.classList.remove('hot');hot=b;if(hot)hot.classList.add('hot');};
+ document.addEventListener('pointermove',e=>{
+  if(!document.body.classList.contains('editing')){set(null);return;}
+  const b=e.target.closest&&e.target.closest('.blk');
+  if(b&&b.dataset.bid){clearTimeout(t);set(b);}
+  else if(hot&&!t)t=setTimeout(()=>{t=null;set(null);},250);
+  if(b)clearTimeout(t),t=null;
+ },{passive:true});
+ document.addEventListener('pointerleave',()=>{clearTimeout(t);t=setTimeout(()=>{t=null;set(null);},250);});
+ document.addEventListener('focusin',e=>{const b=e.target.closest&&e.target.closest('.blk');if(b&&b.dataset.bid){clearTimeout(t);t=null;set(b);}});
+})();
 
 function paginate(){
  const pages=$('#pages');
@@ -196,6 +215,14 @@ document.addEventListener('focusout',async e=>{
   if(nb.html==='')nb.html=kind==='paragraph'?'Write here.':'New heading';
   await send([{op:'replace',id:cur.id,block:nb}],true);
  }
+ // Undo: first the typing in the block you are in (the browser's own undo); otherwise the last change to the document
+ const typed=()=>{const el=edEl(),b=el&&el.closest('.blk'),c=b&&b.dataset.bid&&blockOf(b.dataset.bid);if(!c||D.lists.includes(c.type))return false;return el.dataset.f==='html'&&el.innerHTML.replace(/<br\s*\/?>\s*$/i,'').trim()!==(c.html||'').trim();};
+ async function undo(redo){
+  if(typed()){document.execCommand(redo?'redo':'undo');sync();return;}
+  const from=redo?'docRedo':'docUndo',to=redo?'docUndo':'docRedo',st=UNDO.get(from);if(!st.length){toast(redo?'Nothing to redo':'Nothing to undo');return;}
+  const prev=st.pop(),other=UNDO.get(to);other.push(spec.blocks);UNDO.set(from,st);UNDO.set(to,other);
+  if(!await send([{op:'blocks',blocks:prev}],true,true)){st.push(prev);other.pop();UNDO.set(from,st);UNDO.set(to,other);}
+ }
  function linkBox(){
   const s=getSelection(),el=edEl();if(!el||!s.rangeCount)return;
   const r=s.getRangeAt(0).cloneRange(),a0=anchorIn();if(s.isCollapsed&&!a0)return;
@@ -205,7 +232,7 @@ document.addEventListener('focusout',async e=>{
    onApply:u=>{if(!back())return;if(!u)document.execCommand('unlink');else document.execCommand('createLink',false,u);sync();}});
  }
  const tb=StudioPill.toolbar({
-  items:[{id:'type',tip:'Block type',label:'Paragraph',menu:true},'sep',
+  items:[{id:'undo',tip:'Undo',html:TBI.undo},{id:'redo',tip:'Redo',html:TBI.redo},'sep',{id:'type',tip:'Block type',label:'Paragraph',menu:true},'sep',
    {id:'bold',tip:'Bold (Ctrl B)',html:TBI.bold},{id:'italic',tip:'Italic (Ctrl I)',html:TBI.italic},{id:'underline',tip:'Underline (Ctrl U)',html:TBI.underline},'sep',
    {id:'link',tip:'Link (Ctrl K)',html:TBI.link},'sep',
    {id:'ul',tip:'Bulleted list',html:TBI.ul},{id:'ol',tip:'Numbered list',html:TBI.ol},'sep',
@@ -215,6 +242,7 @@ document.addEventListener('focusout',async e=>{
    if(id==='bold'||id==='italic'||id==='underline'){document.execCommand(id);sync();}
    else if(id==='clear'){document.execCommand('removeFormat');document.execCommand('unlink');sync();}
    else if(id==='link')linkBox();
+   else if(id==='undo')undo(false);else if(id==='redo')undo(true);
    else if(id==='type'){const k=kindOf(curBlock());StudioPill.toolbar.menu(btn,KINDS.map(o=>({k:o[1],label:o[0],cur:o[1]===k})),convert);}
    else if(id==='ul'||id==='ol'){const k=id==='ul'?'bullets':'numbered';convert(kindOf(curBlock())===k?'paragraph':k);}
   }});
@@ -224,11 +252,14 @@ document.addEventListener('focusout',async e=>{
   tb.idle(!on);
   ['bold','italic','underline'].forEach(n=>{let v=false;try{v=!!(el&&document.queryCommandState(n));}catch(e){}tb.state(n,{dis:!el,on:v});});
   tb.state('clear',{dis:!el});
+  tb.state('undo',{dis:!(on&&(typed()||UNDO.get('docUndo').length))});tb.state('redo',{dis:!(on&&(UNDO.get('docRedo').length))});
   tb.state('link',{dis:!(el&&(!s.isCollapsed||inA)),on:!!inA});
   tb.state('ul',{dis:!k,on:k==='bullets'});tb.state('ol',{dis:!k,on:k==='numbered'});
   tb.state('type',{dis:!k,label:k?KINDS.find(x=>x[1]===k)[0]:(el?'Text':'Paragraph')});
  }
  document.addEventListener('selectionchange',sync);
+ document.addEventListener('paste',e=>{if(EDIT&&edEl())StudioPill.toolbar.pasteLink(e);});
+ document.addEventListener('input',()=>sync());
  new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
  document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'&&EDIT&&edEl()){e.preventDefault();if(!tb.querySelector('[data-t="link"]').classList.contains('dis'))linkBox();}});
  sync();

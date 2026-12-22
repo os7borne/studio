@@ -149,7 +149,9 @@ window.StudioPill=(function(){
   link:tbSvg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>'),
   ul:tbSvg('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>'),
   ol:tbSvg('<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.6 14.5c.4-.9 2.3-.9 2.3.4 0 .9-1.2 1.2-2.3 2.6H6M3.6 18.2h2.1l-1 1.1c.8-.1 1.4.3 1.4 1s-.7 1.1-1.5 1.1c-.5 0-.9-.1-1.2-.4"/>',1.6),
-  clear:tbSvg('<path d="M5 5h14M12 5v6"/><path d="m4 20 8-8M12 20l8-8"/>')
+  clear:tbSvg('<path d="M5 5h14M12 5v6"/><path d="m4 20 8-8M12 20l8-8"/>'),
+  undo:tbSvg('<path d="M4 9h10a5 5 0 010 10H8M4 9l4-4M4 9l4 4"/>'),
+  redo:tbSvg('<path d="M20 9H10a5 5 0 000 10h6M20 9l-4-4M20 9l-4 4"/>')
  };
  let tbPop=null,tbPopKind='';
  function tbClose(){if(tbPop){tbPop.remove();tbPop=null;tbPopKind='';}}
@@ -183,6 +185,8 @@ window.StudioPill=(function(){
  /* Web, mail, phone, page-anchor and relative links only. An address with no scheme gets https:// in front. Returns the safe address, '' to remove, or null if refused. */
  const safeUrl=v=>{v=String(v||'').trim();if(!v)return '';if(!/^[a-z][a-z0-9+.-]*:|^#|^\.{0,2}\//i.test(v))v='https://'+v;return /^(https?:|mailto:|tel:|#|\/|\.\/|\.\.\/)/i.test(v)?v:null;};
  toolbar.safeUrl=safeUrl;
+ // Pasting a web address over selected text makes that text a link (returns true when it did)
+ toolbar.pasteLink=function(e){const s=getSelection();if(!s.rangeCount||s.isCollapsed)return false;const t=((e.clipboardData&&e.clipboardData.getData('text/plain'))||'').trim();if(!/^(https?:\/\/|mailto:|www\.)\S+$/i.test(t))return false;const u=safeUrl(t);if(!u)return false;e.preventDefault();document.execCommand('createLink',false,u);return true;};
  toolbar.link=(anchor,o)=>{
   tbClose();const p=document.createElement('div');p.className='tbpop tblink';tbPop=p;tbPopKind='link';
   p.innerHTML='<input type="text" placeholder="Paste or type a link" spellcheck="false" aria-label="Link address"><button type="button" class="ap">Apply</button>'+(o.removable?'<button type="button" class="rm">Remove</button>':'');

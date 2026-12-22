@@ -6,9 +6,9 @@ let CTXW=0,RAILW=0;
 /* Phones: a portrait phone (under 700px wide) or a phone held sideways. They get a one-row bar, a slide list sheet, swipe, and comments (no editing). */
 const PHQ=matchMedia('(max-width:700px),(max-height:500px) and (pointer:coarse)'),PH=()=>PHQ.matches,PHP=()=>matchMedia('(max-width:700px)').matches;
 document.body.classList.add('deck','phui');var PHU=null;
-function fit(){const ph=PH()&&PHP(),I=(!PH()&&innerWidth>700&&document.body.classList.contains('mode-edit'))?14:0,w=innerWidth-2*I-CTXW-RAILW,s=Math.min((w-(ph?32:0))/1440,(innerHeight-2*I)/810),st=document.getElementById('stage');st.style.left=(I+RAILW+w/2)+'px';st.style.transform='translate(-50%,-50%) scale('+s+')';
+function fit(){const ph=PH()&&PHP(),I=(!PH()&&innerWidth>700&&document.body.classList.contains('mode-edit'))?14:0,TBH=I&&document.body.classList.contains('tbon')?48:0,w=innerWidth-2*I-CTXW-RAILW,s=Math.min((w-(ph?32:0))/1440,(innerHeight-2*I-TBH)/810),st=document.getElementById('stage');st.style.left=(I+RAILW+w/2)+'px';st.style.transform='translate(-50%,-50%) scale('+s+')';
  if(ph){const sh=810*s,top=document.body.classList.contains('cmsheet')?60:52+Math.max(0,(innerHeight-52-92-sh-130)/2);st.style.top=(top+sh/2)+'px';st.style.setProperty('--ips',String(1/s));const c=document.querySelector('.pcap');if(c)c.style.top=(top+sh+22)+'px';}
- else{st.style.top='';st.style.setProperty('--ips','1');}
+ else{st.style.top=TBH?(I+TBH+(innerHeight-2*I-TBH)/2)+'px':'';st.style.setProperty('--ips','1');}
  const t=document.querySelector('.edtb');if(t)t.style.left=(I+RAILW+w/2)+'px';}
 function show0(n){i=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,k)=>s.classList.toggle('on',k===i));location.hash='#'+(i+1);if(typeof pbUpdate==='function')pbUpdate();if(typeof repin==='function')repin();}
 addEventListener('resize',fit);if(PHQ.addEventListener)PHQ.addEventListener('change',()=>{if(typeof phSync==='function')phSync();fit();});addEventListener('hashchange',()=>{const n=(parseInt(location.hash.slice(1))||1)-1;if(n!==i)show(n);});
@@ -79,6 +79,43 @@ function setEditing(v){if(v&&window.RLV<3)return;if(v&&commenting)setCommenting(
  if(!v&&document.activeElement)document.activeElement.blur();
  st(v?'Editing. Esc to finish':'');}
 document.getElementById('edbtn').addEventListener('click',e=>{e.stopPropagation();setEditing(!editing);});
+/* ---- top tool bar (edit mode): Bold, Italic, Underline and Link for the text box you are in. The bar is StudioPill.toolbar, shared with docs and sheets. ---- */
+(function(){
+ const TBI=StudioPill.toolbar.icons;
+ const elOf=n=>n&&(n.nodeType===1?n:n.parentElement);
+ const edEl=()=>{const s=getSelection();if(!s.rangeCount)return null;const e=elOf(s.anchorNode),el=e&&e.closest('[data-ed][contenteditable="true"]');return el||null;};
+ const anchorIn=()=>{const s=getSelection(),e=s.rangeCount&&elOf(s.anchorNode);return e?e.closest('a'):null;};
+ function linkBox(){
+  const s=getSelection(),el=edEl();if(!el||!s.rangeCount)return;
+  const r=s.getRangeAt(0).cloneRange(),a0=anchorIn();if(s.isCollapsed&&!a0)return;
+  const back=()=>{if(!r.startContainer.isConnected||!el.contains(r.startContainer)){st('Select the text again, then add the link');return false;}el.focus();const ss=getSelection();ss.removeAllRanges();ss.addRange(r);return true;};
+  StudioPill.toolbar.link(tb.querySelector('[data-t="link"]'),{href:a0?a0.getAttribute('href')||'':'',removable:!!a0,onError:st,
+   onCancel:()=>{if(back())sync();},
+   onApply:u=>{if(!back())return;if(!u)document.execCommand('unlink');else document.execCommand('createLink',false,u);el.dispatchEvent(new Event('input',{bubbles:true}));sync();}});
+ }
+ const tb=StudioPill.toolbar({
+  items:[{id:'bold',tip:'Bold (Ctrl B)',html:TBI.bold},{id:'italic',tip:'Italic (Ctrl I)',html:TBI.italic},{id:'underline',tip:'Underline (Ctrl U)',html:TBI.underline},'sep',
+   {id:'link',tip:'Link (Ctrl K)',html:TBI.link},'sep',{id:'clear',tip:'Clear formatting',html:TBI.clear},
+   {hint:'Press Edit to change the text'}],
+  onTool:id=>{
+   if(id==='bold'||id==='italic'||id==='underline'){document.execCommand(id);sync();}
+   else if(id==='clear'){document.execCommand('removeFormat');document.execCommand('unlink');sync();}
+   else if(id==='link')linkBox();
+  }});
+ let was=null;
+ function sync(){
+  const en=!VIEW_ONLY&&window.RLV>=3;if(en!==was){was=en;tb.enable(en);fit();}   // RLV arrives a moment after load
+  const on=editing,el=on?edEl():null,s=getSelection(),inA=el?anchorIn():null;
+  tb.idle(!on);
+  ['bold','italic','underline'].forEach(n=>{let v=false;try{v=!!(el&&document.queryCommandState(n));}catch(e){}tb.state(n,{dis:!el,on:v});});
+  tb.state('clear',{dis:!el});tb.state('link',{dis:!(el&&(!s.isCollapsed||inA)),on:!!inA});
+ }
+ document.addEventListener('selectionchange',sync);
+ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'&&editing&&edEl()){e.preventDefault();if(!tb.querySelector('[data-t="link"]').classList.contains('dis'))linkBox();}});
+ new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
+ sync();
+})();
+
 document.getElementById('edreset').addEventListener('click',e=>{e.stopPropagation();if(!confirm('Discard all saved edits and restore the original slides?'))return;
  Object.keys(EDITS).forEach(k=>{if(isMed(k)){const t=byKey(k);if(t){clrW(t);t.style.display='';delete t.dataset.del;if(t.classList.contains('viz')){t.dataset.spec=ORIGM[k];VIZ.draw(t);}}delete EDITS[k];return;}const el=document.querySelector('[data-ed="'+k+'"]');if(el){el.innerHTML=ORIG[k];clrW(el);el.style.display='';delete el.dataset.del;}delete EDITS[k];});DIRTY.clear();DELSTACK.length=0;persist();refresh();});
 
@@ -152,7 +189,7 @@ function show(n){if(n!==i&&DIRTY.size){location.hash='#'+(i+1);askDirty(()=>show
 dlg.addEventListener('click',e=>{e.stopPropagation();const a=e.target.dataset&&e.target.dataset.a;if(!a)return;dlg.style.display='none';
  if(a==='s')saveAll();else if(a==='d')discardAll();if(a!=='x'&&a!=='c'&&pendingAct)pendingAct();pendingAct=null;});
 addEventListener('beforeunload',e=>{if(DIRTY.size){e.preventDefault();e.returnValue='';}});
-document.getElementById('stage').addEventListener('paste',e=>{if(!editing)return;e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'));});
+document.getElementById('stage').addEventListener('paste',e=>{if(!editing)return;if(StudioPill.toolbar.pasteLink(e))return;e.preventDefault();document.execCommand('insertText',false,(e.clipboardData||window.clipboardData).getData('text/plain'));});
 /* capture phase: while editing, keys type and clicks place the cursor instead of navigating */
 addEventListener('keydown',e=>{
  if(e.key==='s'&&(e.metaKey||e.ctrlKey)&&DIRTY.size){e.preventDefault();e.stopPropagation();saveAll();return;}
