@@ -32,7 +32,7 @@ def heading(b, ctx):
     return f'<h{lv + 1} class="dh dh{lv}">{b["html"]}</h{lv + 1}>'
 
 
-@block("paragraph", doc="A paragraph of body text. Inline <b>, <i>, <a> allowed.", props={"html": "html"}, group="doc")
+@block("paragraph", doc="A paragraph of body text. Inline <b>, <i>, <u>, <a> allowed.", props={"html": "html"}, group="doc")
 def paragraph(b, ctx):
     return f'<p class="dp">{b["html"]}</p>'
 

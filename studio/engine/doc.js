@@ -173,6 +173,98 @@ document.addEventListener('focusout',async e=>{
  if(await send([{op:'replace',id:cur.id,block:nb}])){Object.assign(cur,nb);toast('Saved');paginate();}
 });
 
+// ---- top tool bar (edit mode): block type, text styles, link, lists and clear formatting for the text being edited
+(function(){
+ const I=(d,w)=>'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="'+(w||2)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+ const CH='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+ const LINK=I('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>');
+ const UL=I('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>');
+ const OL=I('<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.6 14.5c.4-.9 2.3-.9 2.3.4 0 .9-1.2 1.2-2.3 2.6H6M3.6 18.2h2.1l-1 1.1c.8-.1 1.4.3 1.4 1s-.7 1.1-1.5 1.1c-.5 0-.9-.1-1.2-.4"/>',1.6);
+ const CLR=I('<path d="M5 5h14M12 5v6"/><path d="m4 20 8-8M12 20l8-8"/>');
+ const tb=document.createElement('div');tb.id='tbar';
+ const bt=(a,tip,inner)=>'<button type="button" data-t="'+a+'" data-tip="'+tip+'" aria-label="'+tip+'">'+inner+'</button>';
+ tb.innerHTML='<button type="button" class="sel" data-t="type" data-tip="Block type" aria-label="Block type"><span id="tbty">Paragraph</span>'+CH+'</button><i></i>'
+  +bt('bold','Bold (Ctrl B)','<span class="g b">B</span>')+bt('italic','Italic (Ctrl I)','<span class="g i">I</span>')+bt('underline','Underline (Ctrl U)','<span class="g u">U</span>')+'<i></i>'
+  +bt('link','Link (Ctrl K)',LINK)+'<i></i>'+bt('ul','Bulleted list',UL)+bt('ol','Numbered list',OL)+'<i></i>'+bt('clear','Clear formatting',CLR)
+  +'<span class="hint" id="tbh">Press Edit (E) to change the text</span>';
+ document.body.appendChild(tb);
+ const btn=k=>tb.querySelector('[data-t="'+k+'"]');
+ const KINDS=[['Paragraph','paragraph'],['Heading 1','h1'],['Heading 2','h2'],['Heading 3','h3'],['Quote','quote'],['Bulleted list','bullets'],['Numbered list','numbered']];
+ const kindOf=b=>!b?null:b.type==='heading'?'h'+(b.level||2):['paragraph','quote','bullets','numbered'].includes(b.type)?b.type:null;
+ const elOf=n=>n&&(n.nodeType===1?n:n.parentElement);
+ const edEl=()=>{const s=getSelection();if(!s.rangeCount)return null;const e=elOf(s.anchorNode),el=e&&e.closest('[contenteditable="true"]');return el&&!tb.contains(el)?el:null;};
+ const curBlock=()=>{const el=edEl(),b=el&&el.closest('.blk');return b&&b.dataset.bid?blockOf(b.dataset.bid):null;};
+ const anchorIn=()=>{const s=getSelection(),e=s.rangeCount&&elOf(s.anchorNode);return e?e.closest('a'):null;};
+ function sync(){
+  document.body.classList.toggle('tbon',!!CAN);   // only where this person can edit
+  const on=EDIT&&MODE==='edit',el=on?edEl():null,s=getSelection(),b=el?curBlock():null,k=kindOf(b),inA=el?anchorIn():null;
+  tb.classList.toggle('idle',!on);
+  ['bold','italic','underline','clear'].forEach(n=>btn(n).classList.toggle('dis',!el));
+  ['bold','italic','underline'].forEach(n=>{let v=false;try{v=!!(el&&document.queryCommandState(n));}catch(e){}btn(n).classList.toggle('on',v);});
+  btn('link').classList.toggle('dis',!(el&&(!s.isCollapsed||inA)));btn('link').classList.toggle('on',!!inA);
+  btn('ul').classList.toggle('dis',!k);btn('ul').classList.toggle('on',k==='bullets');
+  btn('ol').classList.toggle('dis',!k);btn('ol').classList.toggle('on',k==='numbered');
+  btn('type').classList.toggle('dis',!k);
+  const nm=k?KINDS.find(x=>x[1]===k)[0]:(el?'Text':'Paragraph');$('#tbty').textContent=nm;
+ }
+ document.addEventListener('selectionchange',sync);
+ new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
+ let pop=null;
+ function closePop(){if(pop){pop.remove();pop=null;}}
+ document.addEventListener('mousedown',e=>{if(pop&&!e.target.closest('.tbpop,#tbar'))closePop();});
+ tb.addEventListener('mousedown',e=>{if(!e.target.closest('.tbpop'))e.preventDefault();});   // keep the text selection while a tool is used
+ const place=(p,x)=>{const r=x.getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left))+'px';p.style.top=(r.bottom+8)+'px';};
+ async function convert(kind){
+  const cur=curBlock(),el=edEl();if(!cur||!el)return;const blk=el.closest('.blk');
+  const t=h=>h.replace(/<br\s*\/?>\s*$/i,'').replace(/&nbsp;/g,' ').trim();
+  const html=D.lists.includes(cur.type)?$$('li',blk).map(li=>t(li.innerHTML)).filter(Boolean).join('<br>'):t(el.innerHTML);
+  const items=html.split(/<br\s*\/?>/i).map(s=>s.trim()).filter(Boolean);
+  let nb;
+  if(kind==='paragraph')nb={type:'paragraph',html:html};
+  else if(/^h[123]$/.test(kind))nb={type:'heading',level:+kind[1],html:html};
+  else if(kind==='quote')nb={type:'quote',html:html,by:cur.by||''};
+  else nb={type:kind,items:items.length?items:['First point']};
+  if(nb.html===''){nb.html=kind==='paragraph'?'Write here.':'New heading';}
+  closePop();await send([{op:'replace',id:cur.id,block:nb}],true);
+ }
+ function typeMenu(x){
+  const was=pop&&pop.className==='tbpop tbm';closePop();if(was)return;
+  const k=kindOf(curBlock());pop=document.createElement('div');pop.className='tbpop tbm';
+  pop.innerHTML=KINDS.map(o=>'<button type="button" data-k="'+o[1]+'"'+(o[1]===k?' class="tbcur"':'')+'>'+o[0]+'</button>').join('');
+  document.body.appendChild(pop);place(pop,x);
+  pop.addEventListener('mousedown',e=>e.preventDefault());
+  pop.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)convert(b.dataset.k);});
+ }
+ const okUrl=u=>/^(https?:|mailto:|tel:|#|\/|\.\/|\.\.\/)/i.test(u)||!/^[a-z][a-z0-9+.-]*:/i.test(u);
+ function linkPop(){
+  const s=getSelection(),el=edEl();if(!el||!s.rangeCount)return;
+  const r=s.getRangeAt(0).cloneRange(),a0=anchorIn();if(s.isCollapsed&&!a0)return;
+  closePop();pop=document.createElement('div');pop.className='tbpop tblink';
+  pop.innerHTML='<input type="text" placeholder="Paste or type a link" spellcheck="false" aria-label="Link address"><button type="button" class="ap">Apply</button>'+(a0?'<button type="button" class="rm">Remove</button>':'');
+  document.body.appendChild(pop);place(pop,btn('link'));
+  const inp=$('input',pop);inp.value=a0?(a0.getAttribute('href')||''):'';inp.focus();inp.select();
+  const back=()=>{if(!r.startContainer.isConnected||!el.contains(r.startContainer)){toast('Select the text again, then add the link');return false;}el.focus();const ss=getSelection();ss.removeAllRanges();ss.addRange(r);return true;};
+  const apply=()=>{let u=inp.value.trim();
+   if(u&&!/^[a-z][a-z0-9+.-]*:|^#|^\.{0,2}\//i.test(u))u='https://'+u;
+   if(u&&!okUrl(u)){toast('That kind of link is not allowed. Use a web, mail or phone link.');return;}
+   closePop();if(!back())return;
+   if(!u){document.execCommand('unlink');}else document.execCommand('createLink',false,u);sync();};
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apply();}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePop();if(back())sync();}});
+  $('.ap',pop).onclick=apply;
+  const rm=$('.rm',pop);if(rm)rm.onclick=()=>{inp.value='';apply();};
+ }
+ tb.addEventListener('click',e=>{
+  const x=e.target.closest('button[data-t]');if(!x||x.classList.contains('dis'))return;const a=x.dataset.t;
+  if(a==='bold'||a==='italic'||a==='underline'){document.execCommand(a);sync();}
+  else if(a==='clear'){document.execCommand('removeFormat');document.execCommand('unlink');sync();}
+  else if(a==='link')linkPop();
+  else if(a==='type')typeMenu(x);
+  else if(a==='ul'||a==='ol'){const k=a==='ul'?'bullets':'numbered';convert(kindOf(curBlock())===k?'paragraph':k);}
+ });
+ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'&&EDIT&&edEl()){e.preventDefault();if(!btn('link').classList.contains('dis'))linkPop();}});
+ sync();
+})();
+
 // ---- block buttons
 function closeMenu(){$$('.menu').forEach(m=>m.remove());}
 function menu(anchor,after){

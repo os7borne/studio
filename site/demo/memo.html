@@ -489,6 +489,34 @@ body.reading .cpin,body.reading .ctl,body.reading #toast{display:none!important}
  .sheet{box-shadow:none;break-after:page;page-break-after:always;margin:0}
  .sheet:last-child{break-after:auto;page-break-after:auto}
 }
+
+/* the top tool bar (edit mode, light): sits inside the blue frame; the page makes room under it */
+#tbar{display:none;position:fixed;left:14px;right:14px;top:14px;height:48px;z-index:32;align-items:center;gap:2px;padding:0 12px;box-sizing:border-box;background:#fff;border-bottom:1px solid #dbe3ef;border-radius:10px 10px 0 0;font-family:Calibri,Carlito,Arial,sans-serif}
+#tbar button{position:relative;display:grid;place-items:center;height:32px;min-width:32px;padding:0;border:0;border-radius:7px;background:transparent;color:#42536b;cursor:pointer;font:600 14px Calibri,Carlito,Arial,sans-serif;transition:background .15s,color .15s}
+#tbar button:hover:not(.dis){background:#eef3ff;color:#2f6fed}
+#tbar button.on{background:#dfe9ff;color:#1f5bd6}
+#tbar button.dis{opacity:.35;cursor:default}
+#tbar i{display:block;flex:none;width:1px;height:18px;margin:0 6px;background:#e1e7f0}
+#tbar button.sel{display:flex;align-items:center;gap:6px;min-width:118px;justify-content:space-between;padding:0 9px 0 11px}
+#tbar .g{font:700 15px Arial,sans-serif;line-height:1}#tbar .g.i{font:italic 400 16px Georgia,serif}#tbar .g.u{font:700 15px Arial,sans-serif;text-decoration:underline}
+#tbar .hint{display:none;margin-left:auto;font-size:13px;color:#7a8aa0}
+#tbar.idle .hint{display:block}
+#tbar button[data-tip]::after{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 10px);transform:translate(-50%,-4px);background:#0f1115;color:#fff;font:600 12px/1 Calibri,Carlito,Arial,sans-serif;white-space:nowrap;padding:7px 10px;border-radius:7px;box-shadow:0 6px 16px rgba(8,16,32,.3);opacity:0;pointer-events:none;transition:opacity .12s .25s,transform .12s .25s;z-index:70}
+#tbar button[data-tip]::before{content:"";position:absolute;left:50%;top:calc(100% + 5px);transform:translate(-50%,-4px) rotate(45deg);width:8px;height:8px;background:#0f1115;opacity:0;pointer-events:none;transition:opacity .12s .25s,transform .12s .25s;z-index:70}
+#tbar button[data-tip]:hover:not(.dis)::after{opacity:1;transform:translate(-50%,0)}#tbar button[data-tip]:hover:not(.dis)::before{opacity:1;transform:translate(-50%,0) rotate(45deg)}
+.tbpop{position:fixed;z-index:80;background:#fff;border:1px solid #dbe3ef;border-radius:10px;box-shadow:0 10px 28px rgba(15,32,56,.2);padding:6px;font-family:Calibri,Carlito,Arial,sans-serif}
+.tbpop.tbm{display:flex;flex-direction:column;min-width:170px}
+.tbpop.tbm button{text-align:left;border:0;background:transparent;padding:8px 12px;border-radius:7px;font:600 14px Calibri,Carlito,Arial,sans-serif;color:#1b2330;cursor:pointer}
+.tbpop.tbm button:hover{background:#eef3ff;color:#2f6fed}.tbpop.tbm button.tbcur{background:#dfe9ff;color:#1f5bd6}
+.tbpop.tblink{display:flex;gap:6px;align-items:center;padding:8px}
+.tbpop.tblink input{width:260px;height:32px;border:1px solid #cbd5e3;border-radius:7px;padding:0 10px;font:14px Calibri,Carlito,Arial,sans-serif;outline:none}
+.tbpop.tblink input:focus{border-color:#2f6fed;box-shadow:0 0 0 3px rgba(47,111,237,.15)}
+.tbpop.tblink button{height:32px;padding:0 12px;border:0;border-radius:7px;background:#2f6fed;color:#fff;font:700 13px Calibri,Carlito,Arial,sans-serif;cursor:pointer}
+.tbpop.tblink button.rm{background:#f1f4f9;color:#42536b}
+@media (min-width:701px){body.mode-edit.tbon #tbar{display:flex}body.mode-edit.tbon{padding-top:62px}}
+@media print{#tbar,.tbpop{display:none!important}}
+html.thumb #tbar{display:none!important}
+body.reading #tbar{display:none!important}
 </style></head><body class='doc'><script src="/assets/demo.js"></script>
 <div id="bar" class="edtb"></div><div id="flow"><div class="blk" data-bid="memo" data-type="table" data-ed=""><div class="tbl"><div class="th" style="grid-template-columns:1fr 4fr"><div class="c" style="text-align:left;justify-content:flex-start">Memo</div><div class="c" style="text-align:left;justify-content:flex-start"></div></div><div class="tr" style="grid-template-columns:1fr 4fr"><div class="c lbl" style="text-align:left;justify-content:flex-start">To</div><div class="c" style="text-align:left;justify-content:flex-start">Board</div></div><div class="tr" style="grid-template-columns:1fr 4fr"><div class="c lbl" style="text-align:left;justify-content:flex-start">From</div><div class="c" style="text-align:left;justify-content:flex-start">Product team</div></div><div class="tr" style="grid-template-columns:1fr 4fr"><div class="c lbl" style="text-align:left;justify-content:flex-start">Date</div><div class="c" style="text-align:left;justify-content:flex-start">5 January</div></div><div class="tr" style="grid-template-columns:1fr 4fr"><div class="c lbl" style="text-align:left;justify-content:flex-start">Subject</div><div class="c" style="text-align:left;justify-content:flex-start">Approve a $60K launch budget</div></div></div></div><div class="blk" data-bid="ask" data-type="banner" data-ed="html"><div class="banner"><b>Decision needed:</b> approve a $60K budget so the first 400 subscribers ship in ten weeks.</div></div><div class="blk" data-bid="h-why" data-type="heading" data-ed="html"><h3 class="dh dh2">Why now</h3></div><div class="blk" data-bid="p-why" data-type="paragraph" data-ed="html"><p class="dp">Our sample list has 2,400 requests and 400 people ready to subscribe at $34 a month. Cold brew is our fastest-growing product, and a subscription turns one-off buyers into predictable revenue.</p></div><div class="blk" data-bid="h-num" data-type="heading" data-ed="html"><h3 class="dh dh2">What the numbers say</h3></div><div class="blk" data-bid="b-num" data-type="bullets" data-ed=""><ul><li>Month 12 base case: <b>933</b> subscribers and <b>$31.7K</b> a month in revenue</li><li>Monthly profit reaches <b>$8.2K</b> at month 12</li><li>Monthly profit turns positive in month 4 (see the model)</li></ul></div><div class="blk" data-bid="c-sub" data-type="chart" data-ed=""><div style="flex:none"><div class="viz" data-spec="{&quot;id&quot;:&quot;c-sub&quot;,&quot;categories&quot;:[&quot;M1&quot;,&quot;M2&quot;,&quot;M3&quot;,&quot;M4&quot;,&quot;M5&quot;,&quot;M6&quot;,&quot;M7&quot;,&quot;M8&quot;,&quot;M9&quot;,&quot;M10&quot;,&quot;M11&quot;,&quot;M12&quot;],&quot;series&quot;:[{&quot;name&quot;:&quot;Subscribers (base case)&quot;,&quot;values&quot;:[400,432,467,504,544,588,635,686,740,800,864,933]}],&quot;highlight&quot;:[11],&quot;kind&quot;:&quot;bar&quot;}" data-w="640" data-h="300" style="width:640px;height:300px;flex:none"></div><div class="note" style="margin-top:6px;font-size:14px">Demo model, projection tab. Fictional data for a demo, not real figures.</div></div></div><div class="blk" data-bid="h-cost" data-type="heading" data-ed="html"><h3 class="dh dh2">What it costs</h3></div><div class="blk" data-bid="t-cost" data-type="table" data-ed=""><div class="tbl"><div class="th" style="grid-template-columns:3fr 1fr"><div class="c" style="text-align:left;justify-content:flex-start">Item</div><div class="c" style="text-align:right;justify-content:flex-end">Cost</div></div><div class="tr" style="grid-template-columns:3fr 1fr"><div class="c lbl" style="text-align:left;justify-content:flex-start">Roaster upgrade</div><div class="c" style="text-align:right;justify-content:flex-end">$22,000</div></div><div class="tr" style="grid-template-columns:3fr 1fr"><div class="c lbl" style="text-align:left;justify-content:flex-start">Brand and packaging</div><div class="c" style="text-align:right;justify-content:flex-end">$12,000</div></div><div class="tr" style="grid-template-columns:3fr 1fr"><div class="c lbl" style="text-align:left;justify-content:flex-start">Paid acquisition</div><div class="c" style="text-align:right;justify-content:flex-end">$18,000</div></div><div class="tr" style="grid-template-columns:3fr 1fr"><div class="c lbl" style="text-align:left;justify-content:flex-start">Fulfilment setup</div><div class="c" style="text-align:right;justify-content:flex-end">$8,000</div></div><div class="tr" style="grid-template-columns:3fr 1fr"><div class="c lbl" style="text-align:left;justify-content:flex-start">Total</div><div class="c" style="text-align:right;justify-content:flex-end">$60,000</div></div></div><div class="note">Fictional data for a demo, not real figures.</div></div><div class="blk" data-bid="h-risk" data-type="heading" data-ed="html"><h3 class="dh dh2">Risks</h3></div><div class="blk" data-bid="b-risk" data-type="bullets" data-ed=""><ul><li>Churn above 4% a month would slow growth; the bear case still adds subscribers</li><li>Roaster delivery could slip the first shipment by two weeks</li></ul></div><div class="blk" data-bid="h-next" data-type="heading" data-ed="html"><h3 class="dh dh2">Next steps</h3></div><div class="blk" data-bid="n-next" data-type="numbered" data-ed=""><ol class="dol"><li>Board approves the budget today</li><li>Operations orders the roaster upgrade this week</li><li>Marketing opens the waitlist in week 7</li></ol></div><div class="blk" data-bid="note" data-type="note" data-ed="html"><div class="note">All figures in this memo are fictional.</div></div></div><div id="pages"></div><div id="toast"></div>
 <script>const DOCDATA={"spec": {"meta": {"title": "Decision memo: launch the cold-brew subscription", "subtitle": "Pinecrest Coffee, demo with fictional data", "author": "Product team", "date": "5 January", "theme": "default", "output": "doc.html"}, "blocks": [{"id": "memo", "type": "table", "columns": ["Memo", ""], "cols": "1fr 4fr", "align": ["left", "left"], "rows": [["To", "Board"], ["From", "Product team"], ["Date", "5 January"], ["Subject", "Approve a $60K launch budget"]]}, {"id": "ask", "type": "banner", "html": "<b>Decision needed:<\/b> approve a $60K budget so the first 400 subscribers ship in ten weeks."}, {"id": "h-why", "type": "heading", "level": 2, "html": "Why now"}, {"id": "p-why", "type": "paragraph", "html": "Our sample list has 2,400 requests and 400 people ready to subscribe at $34 a month. Cold brew is our fastest-growing product, and a subscription turns one-off buyers into predictable revenue."}, {"id": "h-num", "type": "heading", "level": 2, "html": "What the numbers say"}, {"id": "b-num", "type": "bullets", "items": ["Month 12 base case: <b>933<\/b> subscribers and <b>$31.7K<\/b> a month in revenue", "Monthly profit reaches <b>$8.2K<\/b> at month 12", "Monthly profit turns positive in month 4 (see the model)"]}, {"id": "c-sub", "type": "chart", "chart": "column", "categories": ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9", "M10", "M11", "M12"], "series": [{"name": "Subscribers (base case)", "values": [400, 432, 467, 504, 544, 588, 635, 686, 740, 800, 864, 933]}], "highlight": [11], "source": "Demo model, projection tab. Fictional data for a demo, not real figures.", "width": 640, "height": 300}, {"id": "h-cost", "type": "heading", "level": 2, "html": "What it costs"}, {"id": "t-cost", "type": "table", "columns": ["Item", "Cost"], "cols": "3fr 1fr", "align": ["left", "right"], "total_row": true, "rows": [["Roaster upgrade", "$22,000"], ["Brand and packaging", "$12,000"], ["Paid acquisition", "$18,000"], ["Fulfilment setup", "$8,000"], ["Total", "$60,000"]], "source": "Fictional data for a demo, not real figures."}, {"id": "h-risk", "type": "heading", "level": 2, "html": "Risks"}, {"id": "b-risk", "type": "bullets", "items": ["Churn above 4% a month would slow growth; the bear case still adds subscribers", "Roaster delivery could slip the first shipment by two weeks"]}, {"id": "h-next", "type": "heading", "level": 2, "html": "Next steps"}, {"id": "n-next", "type": "numbered", "items": ["Board approves the budget today", "Operations orders the roaster upgrade this week", "Marketing opens the waitlist in week 7"]}, {"id": "note", "type": "note", "html": "All figures in this memo are fictional."}]}, "starters": {"heading": {"type": "heading", "level": 2, "html": "New heading"}, "paragraph": {"type": "paragraph", "html": "Write here."}, "bullets": {"type": "bullets", "items": ["First point", "Second point"]}, "numbered": {"type": "numbered", "items": ["First step", "Second step"]}, "quote": {"type": "quote", "html": "A sentence worth pulling out.", "by": ""}, "callout": {"type": "banner", "html": "The one thing to take away."}, "note": {"type": "note", "html": "Source or footnote."}, "table": {"type": "table", "columns": ["Item", "Value"], "rows": [["First", "1"], ["Second", "2"]]}, "chart": {"type": "chart", "chart": "bar", "categories": ["A", "B", "C"], "series": [{"name": "Series", "values": [3, 5, 4]}], "source": "Source: ..."}, "diagram": {"type": "diagram", "diagram": "process", "steps": [{"label": "Step one", "sub": ""}, {"label": "Step two", "sub": ""}]}, "rule": {"type": "rule"}, "pagebreak": {"type": "pagebreak"}}, "editable": {"heading": "html", "paragraph": "html", "quote": "html", "note": "html", "lead": "html", "banner": "html"}, "lists": ["bullets", "numbered"], "footer": "Privileged and Confidential"};/* studio viz: charts and diagrams drawn from a JSON spec in <div class="viz" data-spec='{...}'>.
@@ -1043,6 +1071,98 @@ document.addEventListener('focusout',async e=>{
  else return;
  if(await send([{op:'replace',id:cur.id,block:nb}])){Object.assign(cur,nb);toast('Saved');paginate();}
 });
+
+// ---- top tool bar (edit mode): block type, text styles, link, lists and clear formatting for the text being edited
+(function(){
+ const I=(d,w)=>'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="'+(w||2)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+ const CH='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+ const LINK=I('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>');
+ const UL=I('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/>');
+ const OL=I('<path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5l1.5-1v4M3.6 14.5c.4-.9 2.3-.9 2.3.4 0 .9-1.2 1.2-2.3 2.6H6M3.6 18.2h2.1l-1 1.1c.8-.1 1.4.3 1.4 1s-.7 1.1-1.5 1.1c-.5 0-.9-.1-1.2-.4"/>',1.6);
+ const CLR=I('<path d="M5 5h14M12 5v6"/><path d="m4 20 8-8M12 20l8-8"/>');
+ const tb=document.createElement('div');tb.id='tbar';
+ const bt=(a,tip,inner)=>'<button type="button" data-t="'+a+'" data-tip="'+tip+'" aria-label="'+tip+'">'+inner+'</button>';
+ tb.innerHTML='<button type="button" class="sel" data-t="type" data-tip="Block type" aria-label="Block type"><span id="tbty">Paragraph</span>'+CH+'</button><i></i>'
+  +bt('bold','Bold (Ctrl B)','<span class="g b">B</span>')+bt('italic','Italic (Ctrl I)','<span class="g i">I</span>')+bt('underline','Underline (Ctrl U)','<span class="g u">U</span>')+'<i></i>'
+  +bt('link','Link (Ctrl K)',LINK)+'<i></i>'+bt('ul','Bulleted list',UL)+bt('ol','Numbered list',OL)+'<i></i>'+bt('clear','Clear formatting',CLR)
+  +'<span class="hint" id="tbh">Press Edit (E) to change the text</span>';
+ document.body.appendChild(tb);
+ const btn=k=>tb.querySelector('[data-t="'+k+'"]');
+ const KINDS=[['Paragraph','paragraph'],['Heading 1','h1'],['Heading 2','h2'],['Heading 3','h3'],['Quote','quote'],['Bulleted list','bullets'],['Numbered list','numbered']];
+ const kindOf=b=>!b?null:b.type==='heading'?'h'+(b.level||2):['paragraph','quote','bullets','numbered'].includes(b.type)?b.type:null;
+ const elOf=n=>n&&(n.nodeType===1?n:n.parentElement);
+ const edEl=()=>{const s=getSelection();if(!s.rangeCount)return null;const e=elOf(s.anchorNode),el=e&&e.closest('[contenteditable="true"]');return el&&!tb.contains(el)?el:null;};
+ const curBlock=()=>{const el=edEl(),b=el&&el.closest('.blk');return b&&b.dataset.bid?blockOf(b.dataset.bid):null;};
+ const anchorIn=()=>{const s=getSelection(),e=s.rangeCount&&elOf(s.anchorNode);return e?e.closest('a'):null;};
+ function sync(){
+  document.body.classList.toggle('tbon',!!CAN);   // only where this person can edit
+  const on=EDIT&&MODE==='edit',el=on?edEl():null,s=getSelection(),b=el?curBlock():null,k=kindOf(b),inA=el?anchorIn():null;
+  tb.classList.toggle('idle',!on);
+  ['bold','italic','underline','clear'].forEach(n=>btn(n).classList.toggle('dis',!el));
+  ['bold','italic','underline'].forEach(n=>{let v=false;try{v=!!(el&&document.queryCommandState(n));}catch(e){}btn(n).classList.toggle('on',v);});
+  btn('link').classList.toggle('dis',!(el&&(!s.isCollapsed||inA)));btn('link').classList.toggle('on',!!inA);
+  btn('ul').classList.toggle('dis',!k);btn('ul').classList.toggle('on',k==='bullets');
+  btn('ol').classList.toggle('dis',!k);btn('ol').classList.toggle('on',k==='numbered');
+  btn('type').classList.toggle('dis',!k);
+  const nm=k?KINDS.find(x=>x[1]===k)[0]:(el?'Text':'Paragraph');$('#tbty').textContent=nm;
+ }
+ document.addEventListener('selectionchange',sync);
+ new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
+ let pop=null;
+ function closePop(){if(pop){pop.remove();pop=null;}}
+ document.addEventListener('mousedown',e=>{if(pop&&!e.target.closest('.tbpop,#tbar'))closePop();});
+ tb.addEventListener('mousedown',e=>{if(!e.target.closest('.tbpop'))e.preventDefault();});   // keep the text selection while a tool is used
+ const place=(p,x)=>{const r=x.getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left))+'px';p.style.top=(r.bottom+8)+'px';};
+ async function convert(kind){
+  const cur=curBlock(),el=edEl();if(!cur||!el)return;const blk=el.closest('.blk');
+  const t=h=>h.replace(/<br\s*\/?>\s*$/i,'').replace(/&nbsp;/g,' ').trim();
+  const html=D.lists.includes(cur.type)?$$('li',blk).map(li=>t(li.innerHTML)).filter(Boolean).join('<br>'):t(el.innerHTML);
+  const items=html.split(/<br\s*\/?>/i).map(s=>s.trim()).filter(Boolean);
+  let nb;
+  if(kind==='paragraph')nb={type:'paragraph',html:html};
+  else if(/^h[123]$/.test(kind))nb={type:'heading',level:+kind[1],html:html};
+  else if(kind==='quote')nb={type:'quote',html:html,by:cur.by||''};
+  else nb={type:kind,items:items.length?items:['First point']};
+  if(nb.html===''){nb.html=kind==='paragraph'?'Write here.':'New heading';}
+  closePop();await send([{op:'replace',id:cur.id,block:nb}],true);
+ }
+ function typeMenu(x){
+  const was=pop&&pop.className==='tbpop tbm';closePop();if(was)return;
+  const k=kindOf(curBlock());pop=document.createElement('div');pop.className='tbpop tbm';
+  pop.innerHTML=KINDS.map(o=>'<button type="button" data-k="'+o[1]+'"'+(o[1]===k?' class="tbcur"':'')+'>'+o[0]+'</button>').join('');
+  document.body.appendChild(pop);place(pop,x);
+  pop.addEventListener('mousedown',e=>e.preventDefault());
+  pop.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)convert(b.dataset.k);});
+ }
+ const okUrl=u=>/^(https?:|mailto:|tel:|#|\/|\.\/|\.\.\/)/i.test(u)||!/^[a-z][a-z0-9+.-]*:/i.test(u);
+ function linkPop(){
+  const s=getSelection(),el=edEl();if(!el||!s.rangeCount)return;
+  const r=s.getRangeAt(0).cloneRange(),a0=anchorIn();if(s.isCollapsed&&!a0)return;
+  closePop();pop=document.createElement('div');pop.className='tbpop tblink';
+  pop.innerHTML='<input type="text" placeholder="Paste or type a link" spellcheck="false" aria-label="Link address"><button type="button" class="ap">Apply</button>'+(a0?'<button type="button" class="rm">Remove</button>':'');
+  document.body.appendChild(pop);place(pop,btn('link'));
+  const inp=$('input',pop);inp.value=a0?(a0.getAttribute('href')||''):'';inp.focus();inp.select();
+  const back=()=>{if(!r.startContainer.isConnected||!el.contains(r.startContainer)){toast('Select the text again, then add the link');return false;}el.focus();const ss=getSelection();ss.removeAllRanges();ss.addRange(r);return true;};
+  const apply=()=>{let u=inp.value.trim();
+   if(u&&!/^[a-z][a-z0-9+.-]*:|^#|^\.{0,2}\//i.test(u))u='https://'+u;
+   if(u&&!okUrl(u)){toast('That kind of link is not allowed. Use a web, mail or phone link.');return;}
+   closePop();if(!back())return;
+   if(!u){document.execCommand('unlink');}else document.execCommand('createLink',false,u);sync();};
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();apply();}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePop();if(back())sync();}});
+  $('.ap',pop).onclick=apply;
+  const rm=$('.rm',pop);if(rm)rm.onclick=()=>{inp.value='';apply();};
+ }
+ tb.addEventListener('click',e=>{
+  const x=e.target.closest('button[data-t]');if(!x||x.classList.contains('dis'))return;const a=x.dataset.t;
+  if(a==='bold'||a==='italic'||a==='underline'){document.execCommand(a);sync();}
+  else if(a==='clear'){document.execCommand('removeFormat');document.execCommand('unlink');sync();}
+  else if(a==='link')linkPop();
+  else if(a==='type')typeMenu(x);
+  else if(a==='ul'||a==='ol'){const k=a==='ul'?'bullets':'numbered';convert(kindOf(curBlock())===k?'paragraph':k);}
+ });
+ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='k'&&EDIT&&edEl()){e.preventDefault();if(!btn('link').classList.contains('dis'))linkPop();}});
+ sync();
+})();
 
 // ---- block buttons
 function closeMenu(){$$('.menu').forEach(m=>m.remove());}
