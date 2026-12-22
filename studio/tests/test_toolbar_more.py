@@ -76,6 +76,7 @@ try:
     time.sleep(.6)
     check("the bar goes away once the pointer leaves", pg.eval("[...document.querySelectorAll('.blk>.ctl')].filter(c=>getComputedStyle(c).visibility==='visible').length") == 0)
     tools = pg.eval("[...document.querySelectorAll('#tbar [data-t]')].map(b=>b.dataset.t).slice(0,2).join(',')")
+    check("docs: the edit bar has Export, like sheets", pg.eval("!!document.querySelector('.edtb #dl')"))
     check("Undo and Redo lead the docs tool bar", tools == "undo,redo")
     check("Undo starts switched off", pg.eval("document.querySelector('#tbar [data-t=undo]').classList.contains('dis')"))
     n0 = nblocks()
@@ -152,6 +153,10 @@ try:
     pg.eval("document.querySelector('#tbar [data-t=redo]').click()")
     time.sleep(.4)
     check("deck: Redo puts the edit back", pg.eval("window.__e.innerHTML.includes('AAA')"))
+    check("deck: the way back to viewing is called View, like docs and sheets", pg.eval("document.getElementById('pmbtn').textContent.trim()") == "View")
+    check("deck: Save and Reset edits live in the top bar, not the pill", pg.eval("!!document.querySelector('#tbar #edsave')&&!!document.querySelector('#tbar #edreset')&&!document.querySelector('.edtb #edsave')&&!document.getElementById('edundo')"))
+    check("deck: Save shows up once there is something to save", pg.eval("getComputedStyle(document.getElementById('edsave')).display") != "none")
+    check("deck: the edit bar has Export, like sheets", pg.eval("!!document.querySelector('.edtb #exbtn')"))
     check("deck: an undone change still shows as unsaved", pg.eval("document.querySelector('#tbar .svst').textContent") == "● Unsaved changes")
 finally:
     c.close()

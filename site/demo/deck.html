@@ -449,6 +449,10 @@ body.deck.mode-edit.tbon .ctp{top:62px}
 #tbar .svst:empty{display:none}
 #tbar .svst.saved{color:#1e8e5a}#tbar .svst.dirty{color:#b7791f}#tbar .svst.error{color:#c0392b}#tbar .svst.fade{opacity:0}
 #tbar.idle .svst{display:none}
+#tbar .rg{margin-left:auto;display:flex;align-items:center;gap:6px}#tbar .rg~.svst{margin-left:10px}
+#tbar button.txt{padding:0 12px;font:700 13px Calibri,Carlito,Arial,sans-serif}
+#tbar button.pri{background:#2f6fed;color:#fff}#tbar button.pri:hover:not(.dis):not(:disabled){background:#4a82f1;color:#fff}
+#tbar.idle .rg{display:none}
 </style></head><body class='mode-present'><script src="/assets/demo.js"></script><div id='stage'>
 <section class="slide cover" data-sid="cover" style="background:#073763">
 <div style="position:absolute;left:104px;top:105px;width:640px;font-family:var(--font-display);font-size:56px;line-height:1.12;color:#fff">Pinecrest Coffee: launching the cold-brew subscription</div>
@@ -957,12 +961,11 @@ const tb=document.createElement('div');tb.className='edtb';
 const IC=StudioPill.ICONS;
 const BACK=!VIEW_ONLY&&/^\/[^\/]+\/(deck\.html)?$/.test(location.pathname);
 StudioPill.build(tb,{back:BACK,items:['<span id="edst"></span>',
- {id:'edsave',label:'Save',icon:'sv',hidden:1,title:'Save changes (Cmd+S)'},{id:'edundo',label:'Undo delete',icon:'rs',hidden:1,title:'Bring back the last deleted text box'},
- {id:'edreset',label:'Reset edits',icon:'rs',hidden:1,title:'Discard all saved text edits'},{id:'dlbtn',label:'Download changes',hidden:1,title:'Download your edits and comments as one file'},
+ {id:'dlbtn',label:'Download changes',hidden:1,title:'Download your edits and comments as one file'},
  {id:'imbtn',label:'Import changes',hidden:1,title:'Load a changes file'},'sep',
  {id:'edbtn',label:'Edit',icon:'ed',title:'Edit text, move and resize (E)'},{id:'cmbtn',label:'Comment',icon:'cm',title:'Add comments (C)'},{id:'slbtn',label:'Slides',icon:'sl',title:'Show or hide the slide thumbnails'},
- typeof SOURCES!=='undefined'&&SOURCES&&!VIEW_ONLY&&{id:'ctbtn',label:'Context',icon:'ct',title:'Everything this deck was built from'},'sep',
- {id:'pmbtn',label:'Present',icon:'pl',title:'Switch to presentation mode (M)'}]});
+ typeof SOURCES!=='undefined'&&SOURCES&&!VIEW_ONLY&&{id:'ctbtn',label:'Context',icon:'ct',title:'Everything this deck was built from'},BACK&&{id:'exbtn',icon:'ex',title:'Export'},'sep',
+ {id:'pmbtn',label:'View',icon:'ey',title:'Switch to view mode (M)'}]});
 document.body.appendChild(tb);
 const st=t=>{document.getElementById('edst').textContent=t||'';};
 let saveT=null,serverOK=false;
@@ -1024,6 +1027,7 @@ document.getElementById('edbtn').addEventListener('click',e=>{e.stopPropagation(
  const tb=StudioPill.toolbar({
   items:[{id:'undo',tip:'Undo',html:TBI.undo},{id:'redo',tip:'Redo',html:TBI.redo},'sep',{id:'bold',tip:'Bold (Ctrl B)',html:TBI.bold},{id:'italic',tip:'Italic (Ctrl I)',html:TBI.italic},{id:'underline',tip:'Underline (Ctrl U)',html:TBI.underline},'sep',
    {id:'link',tip:'Link (Ctrl K)',html:TBI.link},'sep',{id:'clear',tip:'Clear formatting',html:TBI.clear},
+   '<span class="rg"><button type="button" id="edreset" class="txt" data-tip="Discard all saved edits and restore the original slides" style="display:none">Reset edits</button><button type="button" id="edsave" class="txt pri" data-tip="Save changes (Cmd+S)" style="display:none">Save</button></span>',
    {hint:'Press Edit to change the text'}],
   onTool:id=>{
    if(id==='undo')step(-1);else if(id==='redo')step(1);
@@ -1102,9 +1106,8 @@ function dragEnd(){rzDrag=null;mvDrag=null;snapClear();document.body.classList.r
 addEventListener('mouseup',dragEnd);addEventListener('blur',dragEnd);document.addEventListener('mouseleave',dragEnd);
 function delSel(){if(!rzEl)return;const t=mt(rzEl);t.style.display='none';t.dataset.del='1';DELSTACK.push(t);DIRTY.add(keyOf(rzEl));rzHide();refresh();}
 delh.addEventListener('click',e=>{e.stopPropagation();delSel();});
-document.getElementById('edundo').addEventListener('click',e=>{e.stopPropagation();const el=DELSTACK.pop();if(el){el.style.display='';delete el.dataset.del;const k=el.dataset.ed||(el.dataset.el||(el.querySelector('[data-el]')||{dataset:{}}).dataset.el);if(k)DIRTY.add(k);}refresh();});
 const DIRTY=new Set();
-const refresh=()=>{if(window.__dkCommit)window.__dkCommit();if(DIRTY.size&&window.__tbSaved)window.__tbSaved('dirty');document.getElementById('edsave').style.display=DIRTY.size?'':'none';document.getElementById('edreset').style.display=Object.keys(EDITS).length?'':'none';document.getElementById('edundo').style.display=DELSTACK.some(x=>x.dataset.del)?'':'none';if(DIRTY.size)st('Unsaved changes');};
+const refresh=()=>{if(window.__dkCommit)window.__dkCommit();if(DIRTY.size&&window.__tbSaved)window.__tbSaved('dirty');document.getElementById('edsave').style.display=DIRTY.size?'':'none';document.getElementById('edreset').style.display=Object.keys(EDITS).length?'':'none';};
 function saveAll(){DIRTY.forEach(k=>{if(isMed(k)){const t=byKey(k);if(!t)return;const e2={o:ORIGM[k]};if(t.style.scale)e2.s=getScale(t);const pp=getPos(t);if(pp[0]||pp[1]){e2.x=pp[0];e2.y=pp[1];}if(t.dataset.del)e2.del=true;if(t.classList.contains('viz')&&t.dataset.spec!==ORIGM[k])e2.d=JSON.parse(t.dataset.spec);if(!e2.s&&e2.x===undefined&&!e2.del&&!e2.d)delete EDITS[k];else EDITS[k]=e2;return;}const el=document.querySelector('[data-ed="'+k+'"]');if(!el)return;const e2={o:ORIG[k]};if(el.innerHTML!==ORIG[k])e2.h=el.innerHTML;if(el.style.width)e2.w=parseFloat(el.style.width);const pp=getPos(el);if(pp[0]||pp[1]){e2.x=pp[0];e2.y=pp[1];}if(el.dataset.del)e2.del=true;if(e2.h===undefined&&!e2.w&&e2.x===undefined&&!e2.del)delete EDITS[k];else EDITS[k]=e2;});DIRTY.clear();persist();refresh();if(window.__tbSaved)window.__tbSaved('saved');}
 function discardAll(){DIRTY.forEach(k=>{if(isMed(k)){const t=byKey(k);if(!t)return;const sv=EDITS[k];clrW(t);if(t.classList.contains('viz')){t.dataset.spec=sv&&sv.d?JSON.stringify(sv.d):ORIGM[k];VIZ.draw(t);}if(sv&&sv.s)setScale(t,sv.s);if(sv&&(sv.x||sv.y))setPos(t,sv.x||0,sv.y||0);if(sv&&sv.del){t.style.display='none';t.dataset.del='1';}else{t.style.display='';delete t.dataset.del;}return;}const el=document.querySelector('[data-ed="'+k+'"]');if(!el)return;const sv=EDITS[k];el.innerHTML=sv&&sv.h!==undefined?sv.h:ORIG[k];clrW(el);if(sv&&sv.w)setW(el,sv.w);if(sv&&(sv.x||sv.y))setPos(el,sv.x||0,sv.y||0);if(sv&&sv.del){el.style.display='none';el.dataset.del='1';}else{el.style.display='';delete el.dataset.del;}});DIRTY.clear();DELSTACK.length=0;st('Changes discarded');refresh();}
 document.getElementById('stage').addEventListener('input',e=>{const el=e.target.closest('[data-ed]');if(!el)return;DIRTY.add(el.dataset.ed);refresh();rzPlace(el);});
@@ -1240,7 +1243,9 @@ pb.addEventListener('click',e=>{e.stopPropagation();const el=e.target.closest('[
  else if(a==='seek'){const r=el.getBoundingClientRect();show(Math.round((e.clientX-r.left)/r.width*(slides.length-1)));}
  else if(a==='sec'){if(PH())PHU.open();else pm.style.display=pm.style.display==='block'?'none':'block';}
  else if(a==='fs')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
- else if(a==='ex'){const b=location.pathname.replace(/[^\/]*$/,'');StudioPill.exportMenu(el,[{label:'PowerPoint',hint:'.pptx: editable text, shapes, tables and charts',href:b+'export.pptx'},{label:'PDF',hint:'.pdf: every slide, 16:9, drawn like the page',href:b+'export.pdf'},{label:'PNG images',hint:'.zip: one image per slide',href:b+'export.png'},'sep',{label:'Markdown',hint:'.md: the text of every slide as an outline',href:b+'export.md'},{label:'Web page',hint:'.html: a view-only copy in one file',href:b+'export.html'}]);}});
+ else if(a==='ex')openExport(el);});
+function openExport(el){const b=location.pathname.replace(/[^\/]*$/,'');StudioPill.exportMenu(el,[{label:'PowerPoint',hint:'.pptx: editable text, shapes, tables and charts',href:b+'export.pptx'},{label:'PDF',hint:'.pdf: every slide, 16:9, drawn like the page',href:b+'export.pdf'},{label:'PNG images',hint:'.zip: one image per slide',href:b+'export.png'},'sep',{label:'Markdown',hint:'.md: the text of every slide as an outline',href:b+'export.md'},{label:'Web page',hint:'.html: a view-only copy in one file',href:b+'export.html'}]);}
+if(document.getElementById('exbtn'))document.getElementById('exbtn').addEventListener('click',e=>{e.stopPropagation();openExport(e.currentTarget);});
 pm.addEventListener('click',e=>{e.stopPropagation();const d=e.target.closest('[data-pg]');if(!d)return;pm.style.display='none';show(parseInt(d.dataset.pg)-1);});
 document.addEventListener('click',e=>{if(!pm.contains(e.target)&&!pb.contains(e.target))pm.style.display='none';},true);
 addEventListener('hashchange',pbUpdate);
@@ -1351,7 +1356,7 @@ try{if(sessionStorage.getItem('deck_ctp')&&mode==='edit')ctOpen();}catch(e){}
 window.RLV=4;/* what this person may do here: 1 view, 2 comment, 3 edit. Local use and exported files are unrestricted; the server enforces it either way. */
 if(BACK){fetch('/api/me?deck='+encodeURIComponent(location.pathname.split('/')[1]),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(m=>{if(!m)return;window.RLV={viewer:1,commenter:2,editor:3,admin:4}[m.role]||1;
  const hide=(id)=>{const b=document.getElementById(id);if(b)b.style.display='none';};
- if(RLV<3){['edbtn','slbtn','edreset','edundo','edsave'].forEach(hide);if(editing)setEditing(false);}
+ if(RLV<3){['edbtn','slbtn','edreset','edsave'].forEach(hide);if(editing)setEditing(false);}
  if(RLV<2){hide('cmbtn');if(commenting)setCommenting(false);const mb=pb.querySelector('[data-p="cmt"]');if(mb)mb.remove();}
  const st0=document.getElementById('edst');if(st0&&RLV<3)st0.textContent=RLV<2?'View only':'You can comment';}).catch(()=>{});}
 {let m0='present';try{m0=/mode=edit/.test(location.search)?'edit':(sessionStorage.getItem('deck_mode')||'present');}catch(e){}setMode(VIEW_ONLY||PH()?'present':m0,true);}

@@ -93,7 +93,7 @@ const plain=s=>String(s).replace(/<[^>]+>/g,'');
 let MODE='present';
 StudioPill.build(bar,{back:showBack,items:['<span id="edst"></span>',
  {id:'addst',label:'Add at start',icon:'ad',hidden:1,title:'Add a block at the start'},'sep',
- {id:'ed',label:'Edit',icon:'ed',title:'Edit text, move and delete blocks (E)'},{id:'cm',label:'Comment',icon:'cm',title:'Add comments (C)'},'sep',
+ {id:'ed',label:'Edit',icon:'ed',title:'Edit text, move and delete blocks (E)'},{id:'cm',label:'Comment',icon:'cm',title:'Add comments (C)'},showBack&&{id:'dl',icon:'ex',title:'Export'},'sep',
  {id:'vwbtn',label:'View',icon:'ey',title:'Switch to view mode (M)'}]});
 $('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 const pb=document.createElement('div');pb.className='pbar';
@@ -125,7 +125,9 @@ pb.addEventListener('click',e=>{e.stopPropagation();const el=e.target.closest('[
  else if(a==='sec')pm.style.display=pm.style.display==='block'?'none':'block';
  else if(a==='fs')setRead(!READ);
  else if(a==='pr')print();
- else if(a==='ex')StudioPill.exportMenu(el,[{label:'Word',hint:'.docx: real headings, lists, tables and charts you can edit',href:base+'export.docx'},{label:'PDF',hint:'.pdf: A4, drawn like the page',href:base+'export.pdf'},{label:'PNG images',hint:'.zip: one image per page',href:base+'export.png'},{label:'Print',hint:'Use the browser print dialog',fn:()=>print()},'sep',{label:'Markdown',hint:'.md: headings, lists and tables as text',href:base+'export.md'},{label:'Web page',hint:'.html: one file that opens anywhere',href:base+'export.html'}]);});
+ else if(a==='ex')openExport(el);});
+function openExport(el){StudioPill.exportMenu(el,[{label:'Word',hint:'.docx: real headings, lists, tables and charts you can edit',href:base+'export.docx'},{label:'PDF',hint:'.pdf: A4, drawn like the page',href:base+'export.pdf'},{label:'PNG images',hint:'.zip: one image per page',href:base+'export.png'},{label:'Print',hint:'Use the browser print dialog',fn:()=>print()},'sep',{label:'Markdown',hint:'.md: headings, lists and tables as text',href:base+'export.md'},{label:'Web page',hint:'.html: one file that opens anywhere',href:base+'export.html'}]);}
+if($('#dl'))$('#dl').onclick=e=>{e.stopPropagation();openExport(e.currentTarget);};
 pm.addEventListener('click',e=>{e.stopPropagation();const d=e.target.closest('[data-pg]');if(!d)return;pm.style.display='none';goPage(parseInt(d.dataset.pg));});
 document.addEventListener('click',e=>{if(!pm.contains(e.target)&&!pb.contains(e.target))pm.style.display='none';},true);
 let pbT=null;
