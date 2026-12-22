@@ -301,4 +301,10 @@ fl = F.function_list()
 check("the function list for autocomplete covers every function, each with arguments and a description", {x[0] for x in fl} == set(F.FUNCS) | set(F.LAZY) and all(x[2] for x in fl if x[0] != "TODAY") and len(fl) == len(set(x[0] for x in fl))
       and sheet.view(sheet.new_spec())["fns"] == fl)
 
+_sp = sheet.new_spec()
+_sp["tabs"][0]["cells"] = {"A1": {"v": 10}, "A2": {"v": 5}, "A3": {"f": "A1/4"}, "A4": {"f": "A1&\"x\""}, "A5": {"f": "1/0"}}
+_cv = sheet.view(_sp)["tabs"][0]["cells"]
+check("a formula that gives a number also sends the number itself, so a selection adds up from real values, not rounded text", _cv["A3"].get("x") == 2.5 and _cv["A3"].get("n") == 1)
+check("constants, text and error results do not carry it", "x" not in _cv["A1"] and "x" not in _cv["A4"] and "x" not in _cv["A5"])
+
 print(f"all passed ({ok})")

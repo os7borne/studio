@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Sheets:** select two or more cells and a readout at the right of the tab bar shows Average, Count, Sum, Min and Max (and how many of the cells are numbers when some hold text), like the status bar in Excel. It adds up the real values, not the rounded text on screen.
+
 ## 0.2.4
 - **Speed:** the library page loads faster on a hosted Studio. Cover pictures are now kept by the browser, with a new picture fetched whenever an item changes, and the page and library list are sent compressed.
 

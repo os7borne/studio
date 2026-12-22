@@ -79,3 +79,9 @@ body.sheetpage.mode-edit #gr{left:14px;right:14px;top:92px;bottom:52px}
 body.sheetpage.mode-edit .tabs{left:14px;right:14px;bottom:14px;border-radius:0 0 10px 10px}
 body.sheetpage.mode-edit .edtb,body.sheetpage.mode-edit .pbar{bottom:68px}
 }
+
+/* the selection readout (Average, Count, Sum ...) sits at the right end of the tab bar */
+#stats{position:fixed;right:14px;bottom:0;height:38px;z-index:7;display:none;align-items:center;gap:16px;padding:0 6px 0 22px;background:linear-gradient(90deg,rgba(241,243,247,0),#F1F3F7 22px);font:13px Calibri,Arial,sans-serif;color:#41536B;white-space:nowrap;pointer-events:none}
+#stats b{font-weight:600;color:#5B6B80;margin-right:2px}
+@media (min-width:701px){body.sheetpage.mode-edit #stats{right:26px;bottom:14px}}
+@media (max-width:700px),print{#stats{display:none!important}}

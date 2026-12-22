@@ -519,6 +519,8 @@ def cell_view(b, tab, ref, cell):
         out["e"] = 1
     elif F.is_num(v):
         out["n"] = 1
+        if "f" in cell:
+            out["x"] = v   # the page adds up a selection from the real number, not from the rounded text it shows
     return out
 
 
@@ -699,5 +701,5 @@ def render_html(spec):
             '<div class="shhd"><h1></h1><span class="st"></span></div>'
             '<div class="fbar"><input id="nb" readonly><i>fx</i><input id="fx" autocomplete="off" spellcheck="false"></div>'
             '<div id="gr" tabindex="0"><div id="gw"></div><input id="ed" autocomplete="off" spellcheck="false"></div>'
-            '<div class="tabs"></div><div id="toast"></div>'
+            '<div class="tabs"></div><div id="stats" aria-live="polite"></div><div id="toast"></div>'
             f'<script>const SHEETDATA={data};{js}</script></body></html>')

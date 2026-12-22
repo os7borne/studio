@@ -104,7 +104,23 @@ function syncFz(){
  if(![...z.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.dataset.x='1';o.textContent='Freeze: '+(f.rows?f.rows+(f.rows>1?' rows':' row'):'')+(f.rows&&f.cols?', ':'')+(f.cols?f.cols+(f.cols>1?' columns':' column'):'');z.appendChild(o);}
  z.value=v;
 }
-function syncBar(){
+// Excel-style readout for a selected range: Average, Count, Sum, Min and Max, drawn at the right of the tab bar.
+function updStats(){
+ const el=$('#stats');if(!el||!tbl)return;const q=rect();
+ if(q.r1===q.r2&&q.c1===q.c2||editing){el.textContent='';el.style.display='none';return;}
+ let cnt=0,num=0,sum=0,mn=Infinity,mx=-Infinity;
+ for(let r=q.r1;r<=q.r2;r++)for(let c=q.c1;c<=q.c2;c++){
+  const cv=cell(refOf(r,c));if(!cv||cv.e||(cv.t===''&&cv.f==null&&(cv.v==null||cv.v==='')))continue;
+  cnt++;const x=cv.f!=null?cv.x:cv.v;
+  if(cv.n&&typeof x==='number'&&isFinite(x)){num++;sum+=x;if(x<mn)mn=x;if(x>mx)mx=x;}
+ }
+ if(!cnt){el.textContent='';el.style.display='none';return;}
+ const f=n=>{const a=Math.abs(n);return n.toLocaleString(undefined,{maximumFractionDigits:a>=1000?0:a>=1?2:4});};
+ const part=(k,v)=>'<span><b>'+k+'</b> '+v+'</span>';
+ el.innerHTML=(num?part('Average',f(sum/num)):'')+part('Count',cnt)+(num&&num!==cnt?part('Numbers',num):'')+(num?part('Sum',f(sum))+part('Min',f(mn))+part('Max',f(mx)):'');
+ el.style.display='flex';
+}
+function syncBar(){updStats();
  syncFz();
  const q=rect(),single=q.r1===q.r2&&q.c1===q.c2;
  nb.value=single?refOf(sel.ar,sel.ac):refOf(q.r1,q.c1)+':'+refOf(q.r2,q.c2);
