@@ -28,6 +28,7 @@ if [ -n "$CHROME" ]; then echo "PDF and PNG export will use $CHROME"; else echo 
 id studio >/dev/null 2>&1 || useradd --system --create-home --home-dir /home/studio --shell /usr/sbin/nologin studio
 mkdir -p /opt/studio /srv/studio /etc/studio
 python3 -m venv /opt/studio/venv
+/opt/studio/venv/bin/pip uninstall --quiet --yes studio >/dev/null 2>&1 || true   # the package's name before studio-work
 /opt/studio/venv/bin/pip install --quiet --upgrade "$SRC"
 [ -d /srv/studio/decks ] || /opt/studio/venv/bin/studio init /srv/studio >/dev/null
 chown -R studio:studio /srv/studio

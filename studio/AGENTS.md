@@ -246,6 +246,7 @@ Read `status`:
 
 Rules:
 
+- If `studio update --yes` says to run a command instead of installing, pass that on to the user; do not work around it.
 - Never install an update without the user's yes, except when `auto` is `"on"`.
 - If you cannot run commands on the user's own computer (you run on a server, on the web, or somewhere that cannot reach their files), do not try to update it. Tell them a new version exists and ask them to run `studio update` themselves. If you do have access to their files, offer to run it for them.
 - A hosted studio is updated by whoever runs the server, not by `studio update`.

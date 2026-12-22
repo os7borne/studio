@@ -18,6 +18,8 @@ try:
     def release(tag, body="- a new thing"):
         json.dump({"tag_name": tag, "body": body, "html_url": "https://example.invalid/r"}, open(rel, "w"))
     os.environ["STUDIO_UPDATE_URL"] = "file://" + rel
+    os.environ["STUDIO_PYPI_URL"] = "file://" + rel          # any readable file means "that version is on PyPI"
+    os.environ.pop("STUDIO_SRC", None)
     ws = os.path.join(tmp, "ws"); os.makedirs(ws)
 
     release("v99.0.0", "- fast\n- shiny")
@@ -65,7 +67,22 @@ try:
     s = U.changelog_since("0.1.0", cl)
     check("what's new lists only versions newer than yours", "0.3.0" in s and "0.2.0" in s and "0.1.0" not in s and U.changelog_since("0.3.0", cl) == "")
     check("the packaged changelog has an entry for this version", f"## {V}" in open(os.path.join(U.HERE, "CHANGELOG.md")).read())
-    check("the install command targets the release tag", U.pip_command("v1.2.3")[-1].endswith("@v1.2.3") and U.pip_command("v1.2.3")[1:3] == ["-m", "pip"])
+    cmd = U.upgrade_command("pip", "1.2.3")[0]
+    check("a pip install is upgraded from PyPI at the released version", cmd[1:3] == ["-m", "pip"] and cmd[-1] == "studio-work==1.2.3")
+    check("uvx and source folders are told what to do, not installed over", all(U.upgrade_command(m)[0] is None and U.upgrade_command(m)[1] for m in ("uvx", "source")))
+    site = os.path.join(tmp, "site"); here = os.path.join(site, "studio"); os.makedirs(here)
+    check("no package record means a source folder", U.install_method("/x", here) == "source")
+    new_info, old_info = os.path.join(site, "studio_work-9.dist-info"), os.path.join(site, "studio-0.2.5.dist-info")
+    os.makedirs(new_info); os.makedirs(old_info)
+    check("the install method is read from the environment's path",
+          [U.install_method(p, here) for p in ("/h/.local/share/uv/tools/studio-work", "/h/.local/share/pipx/venvs/studio-work", "/h/.cache/uv/archive-v0/ab12", "/usr")] == ["uv", "pipx", "uvx", "pip"])
+    check("a tool environment under the old name asks for one reinstall", U.old_tool_env("pipx", "/h/pipx/venvs/studio") and not U.old_tool_env("pipx", "/h/pipx/venvs/studio-work"))
+    check("someone else's package called studio is left alone", U.drop_old_record(here) is False and os.path.isdir(old_info))
+    open(os.path.join(old_info, "entry_points.txt"), "w").write("[console_scripts]\nstudio = studio.__main__:cli\n")
+    check("our old package record is removed, the files stay", U.drop_old_record(here) is True and not os.path.exists(old_info) and os.path.isdir(here) and os.path.isdir(new_info))
+    os.environ["STUDIO_PYPI_URL"] = "file://" + os.path.join(tmp, "nothing.json")
+    check("a release that is not on PyPI yet is not offered", U.check(ws, force=True)["status"] == "current")
+    os.environ["STUDIO_PYPI_URL"] = "file://" + rel
     ag_text = open(os.path.join(U.HERE, "AGENTS.md")).read()
     check("the agent instructions say when to check, what to ask and never to install without a yes", "studio update --check --json" in ag_text and "update automatically" in ag_text and "Never install an update without the user's yes" in ag_text)
 

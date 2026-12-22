@@ -12,12 +12,18 @@ Open Claude Code, Codex, opencode or any coding agent in an empty folder and pas
 Install studio and get me started.
 1. Copy the files from https://github.com/os7borne/studio into this folder (git clone, or download the zip if git is missing).
 2. Check what is needed and install anything that is missing: Python 3.9 or newer, git, and a Chrome-family browser (used for layout checks, thumbnails and PDF and PNG export; tell me if there is none and carry on without it). Ask me before installing anything system-wide.
-3. Install studio (pipx install, or pip install --user) and confirm `studio --help` runs.
+3. Install studio from PyPI (`pipx install studio-work`, or `uv tool install studio-work`) and confirm `studio --help` runs.
 4. Make a workspace folder (ask me where) and run `studio init` in it.
 5. Read AGENTS.md in the workspace. Then ask me, as a multiple-choice question: do I want to start by creating a template, or by creating a document? If a document: a deck, a memo, a research note, or something else? Then ask for the brief and build it by AGENTS.md. Never invent facts; ask me for anything you are missing.
 6. Last, ask me if I also want to connect you to a hosted studio over MCP. If yes, ask only for its address and run `claude mcp add --transport http studio <address>/mcp` (or your own agent's equivalent). A browser opens: I sign in and press Approve, and you hold your own token. Only if that sign-in is not available, ask for the Cloudflare Client ID and Secret and the studio token instead, as in "Connect an agent over MCP". Keep any credential out of every file that gets committed.
 ```
-Replace `https://github.com/os7borne/studio` with the studio repository address. Without an agent: `pipx install .` from a clone, then `studio init`.
+Replace `https://github.com/os7borne/studio` with the studio repository address. Without an agent:
+
+```
+pipx install studio-work        # or: uv tool install studio-work  /  pip install studio-work
+studio init
+```
+To try it without installing: `uvx studio-work --help`. The package is `studio-work`; the command is `studio`. From a clone: `pipx install .`
 
 ## Updating
 
@@ -27,11 +33,11 @@ studio update --yes      # installs without asking (this is what an agent runs a
 studio update --check --json
 ```
 
-Updates come from the latest GitHub release. Installing also refreshes the instruction files in your workspace (`AGENTS.md`, `CLAUDE.md`, the Claude skill), rebuilds your pages, and prints what is new. A file you have edited is never overwritten: the new text is written beside it as `<name>.new`.
+Updates are announced by the latest GitHub release and installed from PyPI, with the tool you installed with (pip, pipx or uv). Run from uvx or a source folder, studio tells you what to do instead. Installing also refreshes the instruction files in your workspace (`AGENTS.md`, `CLAUDE.md`, the Claude skill), rebuilds your pages, and prints what is new. A file you have edited is never overwritten: the new text is written beside it as `<name>.new`.
 
 **Through your agent.** The instruction files tell your agent to run `studio update --check --json` at the start of a session, at most once a day. If there is a new version it tells you what it adds and offers three choices: update now; update now and update automatically from here on (with a summary after each one); or not now (it asks again in three days). If the agent runs somewhere that cannot reach your files, it tells you to run `studio update` yourself. Restart the agent after an update so it loads any new tools.
 
-The check is one plain request to GitHub's public release page and sends nothing about you or your files. Turn automatic updates off with `studio update --auto off`, and the check itself with `studio update --checks off`.
+The check is one plain request to GitHub's public release page, plus one to PyPI when there is a newer version, and sends nothing about you or your files. Turn automatic updates off with `studio update --auto off`, and the check itself with `studio update --checks off`.
 
 ## Start
 ```

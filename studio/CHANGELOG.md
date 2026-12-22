@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
+- **Install from PyPI:** studio is published as `studio-work` (the command is still `studio`), so `pipx install studio-work`, `uv tool install studio-work` and `uvx studio-work` work without git. `studio update` now installs with the tool you used. An older pipx or uv install needs one reinstall; studio prints the command.
 - **Tool bar:** edit mode now has a light tool bar across the top, inside the blue frame, built once and shared by every kind of document.
   - **Docs:** a block type menu (paragraph, headings 1 to 3, quote, bulleted and numbered list), Bold, Italic, Underline, Link (Ctrl or Cmd K), the list buttons and Clear formatting. The tools match the text you have selected and keep your selection while you use them. Links accept web, mail, phone and page links only.
   - **Sheets:** the formatting tools moved up from the bottom pill: Undo, Bold, Italic, fill and text colour, remove colour, Align, Freeze and Number format. The pill keeps Studio, Comment, Export and View.

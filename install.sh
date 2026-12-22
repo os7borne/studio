@@ -2,9 +2,9 @@
 # One-step install for studio.
 #   curl -fsSL https://raw.githubusercontent.com/os7borne/studio/main/install.sh | sh
 # Needs Python 3.9 or newer. Installs the `studio` command for your user only (no sudo).
-# STUDIO_SRC overrides where it installs from (a git URL or a local folder).
+# STUDIO_SRC overrides where it installs from (default: studio-work on PyPI; a git URL or a local folder also work).
 set -e
-SRC="${STUDIO_SRC:-git+https://github.com/os7borne/studio.git}"
+SRC="${STUDIO_SRC:-studio-work}"
 say() { printf '%s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
@@ -16,12 +16,15 @@ done
 
 if command -v pipx >/dev/null 2>&1; then
   say "Installing studio with pipx..."
+  # before PyPI the package was registered as "studio"; remove that copy so the two do not collide
+  if pipx list --short 2>/dev/null | grep -q '^studio 0\.[0-2]\.'; then pipx uninstall studio; fi
   pipx install --force "$SRC"
 else
   HOME_DIR="${STUDIO_HOME:-$HOME/.studio}"
   say "Installing studio into $HOME_DIR ..."
   "$PY" -m venv "$HOME_DIR/venv" || die "could not create a virtual environment (on Debian or Ubuntu: apt install python3-venv)"
   "$HOME_DIR/venv/bin/python" -m pip install --quiet --upgrade pip
+  "$HOME_DIR/venv/bin/python" -m pip uninstall --quiet --yes studio >/dev/null 2>&1 || true
   "$HOME_DIR/venv/bin/python" -m pip install --quiet --upgrade "$SRC"
   BIN="${STUDIO_BIN:-$HOME/.local/bin}"
   mkdir -p "$BIN"

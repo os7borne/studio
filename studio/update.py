@@ -4,15 +4,19 @@ The experience is meant to go through the user's agent (AGENTS.md tells it when 
 module is the tool underneath. It never installs anything on its own: `check` only reads, `apply` runs when someone
 (the user, or an agent the user agreed to) asks for it.
 
-Source: the latest GitHub release of the public repository. The check is one plain GET to GitHub's public API; it sends
-nothing about the user or their files, runs at most once a day, and can be turned off.
+Source: the latest GitHub release of the public repository gives the version and notes; the package itself comes from
+PyPI (studio-work). The check is one plain GET to GitHub's public API and, when that shows a newer version, one to PyPI to
+see that it can be installed. Neither sends anything about the user or their files, runs more than once a day, and both
+can be turned off.
 
 State lives in <workspace>/.studio/update.json:  {"checked", "latest", "auto", "checks", "asked"}
 """
+import glob
 import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -22,7 +26,9 @@ from . import __version__
 
 REPO = "os7borne/studio"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
-INSTALL_SRC = f"git+https://github.com/{REPO}.git"
+DIST = "studio-work"          # the name on PyPI; the command and the import are both `studio`
+OLD_DIST = "studio"          # what installs from before PyPI are registered as
+PYPI = "https://pypi.org/pypi/" + DIST + "/{version}/json"
 HERE = os.path.dirname(os.path.abspath(__file__))
 DAY = 24 * 3600
 ASK_AGAIN = 3 * DAY          # after "not now", the agent waits this long before asking again
@@ -101,6 +107,14 @@ def fetch_latest():
     return {"version": str(tag).lstrip("vV"), "tag": tag, "notes": (d.get("body") or "").strip(), "url": d.get("html_url") or ""}
 
 
+def published(version):
+    """True when PyPI has this version, so that offering it cannot lead to a failed install."""
+    if os.environ.get("STUDIO_SRC"):
+        return True
+    url = (os.environ.get("STUDIO_PYPI_URL") or PYPI).replace("{version}", str(version))
+    return bool(_get(url))
+
+
 def check(ws, force=False, now=None):
     """What an agent needs to decide what to say. Reads a cached answer for a day unless force. Never installs.
 
@@ -121,7 +135,11 @@ def check(ws, force=False, now=None):
             st["latest"] = latest = got
         save_state(ws, st)
         out["checked"] = now
-    if latest and newer(latest.get("version"), __version__):
+    if latest and newer(latest.get("version"), __version__) and not published(latest.get("version")):
+        out["latest"] = __version__      # released on GitHub but not on PyPI yet: nothing to install
+        st.pop("checked", None)          # so the next check looks again
+        save_state(ws, st)
+    elif latest and newer(latest.get("version"), __version__):
         out.update(status="available", latest=latest["version"], notes=latest.get("notes", ""), url=latest.get("url", ""))
         out["ask_due"] = st.get("auto", "ask") != "on" and now - float(st.get("asked") or 0) >= ASK_AGAIN
     elif latest:
@@ -244,10 +262,71 @@ def changelog_since(old, path=None):
 
 # ---- installing ----------------------------------------------------------------------------------------------------------
 
-def pip_command(tag=None):
-    """The command that installs the release into the same environment this studio runs from."""
-    src = os.environ.get("STUDIO_SRC") or (f"{INSTALL_SRC}@{tag}" if tag else INSTALL_SRC)
-    return [sys.executable, "-m", "pip", "install", "--quiet", "--upgrade", src]
+def _dist_infos(name, site):
+    return glob.glob(os.path.join(site, name.replace("-", "_") + "-*.dist-info"))
+
+
+def install_method(prefix=None, here=None):
+    """How this copy was installed: 'uvx', 'uv', 'pipx', 'pip', or 'source' (a checkout or an editable install)."""
+    here = here or HERE
+    site = os.path.dirname(here)
+    if not (_dist_infos(DIST, site) or _dist_infos(OLD_DIST, site)):
+        return "source"
+    p = (prefix or sys.prefix).replace("\\", "/")
+    if "/uv/tools/" in p:
+        return "uv"
+    if re.search(r"/(uv/|\.cache/uv/)?(archive|environments|builds)-v\d+/", p):
+        return "uvx"
+    if "/pipx/venvs/" in p:
+        return "pipx"
+    return "pip"
+
+
+def old_tool_env(method, prefix=None):
+    """True for a pipx or uv tool environment named after the old package, which cannot be upgraded in place."""
+    p = (prefix or sys.prefix).replace("\\", "/").rstrip("/")
+    return method in ("pipx", "uv") and p.rsplit("/", 1)[-1] == OLD_DIST
+
+
+def upgrade_command(method, version=None):
+    """(command to run, None) or (None, what to tell the user when studio must not install it itself)."""
+    src = os.environ.get("STUDIO_SRC")
+    spec = src or (f"{DIST}=={version}" if version else DIST)
+    pip = [sys.executable, "-m", "pip", "install", "--quiet", "--upgrade", spec]
+    if method == "source":
+        return None, "this studio runs from a source folder: update that folder (for example with git pull)."
+    if method == "uvx":
+        return None, f"you are running studio with uvx; start it as `uvx {DIST}@latest` to get the new version."
+    if old_tool_env(method):
+        tool = "pipx" if method == "pipx" else "uv tool"
+        return None, f"studio is now published as {DIST}. Run once:  {tool} uninstall {OLD_DIST} && {tool} install {DIST}"
+    if method in ("pipx", "uv"):
+        exe = shutil.which(method)
+        if not exe:
+            return None, f"{method} is not on PATH; run:  {method} {'tool ' if method == 'uv' else ''}upgrade {DIST}"
+        return ([exe, "tool", "upgrade", DIST] if method == "uv" else [exe, "upgrade", DIST]), None
+    return pip, None
+
+
+def drop_old_record(here=None):
+    """Remove the leftover `studio` package record once `studio-work` is installed over it.
+
+    Only the record is deleted. `pip uninstall studio` would delete the files too, which the two records share.
+    """
+    site = os.path.dirname(here or HERE)
+    if not _dist_infos(DIST, site):
+        return False
+    removed = False
+    for info in _dist_infos(OLD_DIST, site):
+        try:
+            with open(os.path.join(info, "entry_points.txt"), encoding="utf-8") as f:
+                ours = "studio.__main__:cli" in f.read()
+        except OSError:
+            continue          # not ours (PyPI has an unrelated package called studio)
+        if ours:
+            shutil.rmtree(info, ignore_errors=True)
+            removed = True
+    return removed
 
 
 def apply(ws, say=print):
@@ -256,8 +335,12 @@ def apply(ws, say=print):
     if info["status"] != "available":
         say("studio is up to date." if info["status"] == "current" else "could not find a newer release (offline, or none published yet).")
         return 0 if info["status"] == "current" else 1
+    cmd, instead = upgrade_command(install_method(), info["latest"])
+    if not cmd:
+        say(f"studio {info['latest']} is available. {instead}")
+        return 1
     say(f"updating studio {info['current']} -> {info['latest']} ...")
-    r = subprocess.run(pip_command(f"v{info['latest']}"), capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         say("the install failed; nothing was changed in your workspace.\n" + (r.stderr or r.stdout).strip()[-600:])
         return 1
@@ -267,6 +350,10 @@ def apply(ws, say=print):
 
 def finish(ws, old, say=print):
     """Second half of an update, run by the new code: refresh files, rebuild pages, print what's new."""
+    drop_old_record()
+    if not newer(__version__, old):
+        say(f"the install ran but studio is still {__version__}; try again later.")
+        return 1
     files = refresh_files(ws)
     built, failed = rebuild(ws)
     st = load_state(ws)

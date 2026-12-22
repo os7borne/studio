@@ -3,20 +3,25 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "studio"
-version = "0.2.5"
+name = "studio-work"
+version = "0.3.0"
 description = "Build editable, checkable HTML presentations from a JSON file. Made for people and for AI agents."
 readme = "studio/README.md"
+authors = [{name = "Osborne Saldanha"}]
 requires-python = ">=3.9"
 license = {text = "AGPL-3.0-only"}
 classifiers = ["License :: OSI Approved :: GNU Affero General Public License v3"]
 dependencies = []
 
+[project.urls]
+Repository = "https://github.com/os7borne/studio"
+
 [project.scripts]
 studio = "studio.__main__:cli"
+studio-work = "studio.__main__:cli"   # lets `uvx studio-work` work
 
 [tool.setuptools]
 packages = ["studio", "studio.layouts"]
 
 [tool.setuptools.package-data]
-studio = ["engine/*", "themes/*.json", "icons.json", "AGENTS.md", "CHANGELOG.md", "examples/*/deck.json", "examples/*/doc.json", "examples/*/sheet.json", "templates/*", "deploy/*"]
+studio = ["engine/*", "themes/*.json", "icons.json", "AGENTS.md", "CHANGELOG.md", "examples/*/deck.json", "examples/*/doc.json", "examples/*/sheet.json", "templates/*", "deploy/*", "deploy/.env.example"]

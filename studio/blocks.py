@@ -225,7 +225,8 @@ def table(b, ctx):
 
     def cell(txt, j, extra=""):
         cls = ["c"] + (["lbl"] if (label and j == 0 and extra != "hd") else []) + (["hl"] if hc == j else [])
-        return f'<div class="{" ".join(cls)}" style="text-align:{al[j]};justify-content:{ {'left':'flex-start','right':'flex-end'}.get(al[j],'center') }">{txt}</div>'
+        justify = {'left': 'flex-start', 'right': 'flex-end'}.get(al[j], 'center')
+        return f'<div class="{" ".join(cls)}" style="text-align:{al[j]};justify-content:{justify}">{txt}</div>'
     out = f'<div class="tbl"><div class="th" style="grid-template-columns:{tpl}">' + "".join(cell(c, j, "hd") for j, c in enumerate(cols)) + "</div>"
     last = len(b["rows"]) - 1
     for i, r in enumerate(b["rows"]):
