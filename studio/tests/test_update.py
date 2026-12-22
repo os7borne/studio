@@ -76,6 +76,8 @@ try:
     os.makedirs(new_info); os.makedirs(old_info)
     check("the install method is read from the environment's path",
           [U.install_method(p, here) for p in ("/h/.local/share/uv/tools/studio-work", "/h/.local/share/pipx/venvs/studio-work", "/h/.cache/uv/archive-v0/ab12", "/usr")] == ["uv", "pipx", "uvx", "pip"])
+    check("a Homebrew install is told to use brew", all(U.install_method(p, here) == "brew" for p in ("/opt/homebrew/Cellar/studio-work/1.0/libexec", "/opt/homebrew/opt/studio-work/libexec"))
+          and U.upgrade_command("brew")[0] is None and "brew upgrade studio-work" in U.upgrade_command("brew")[1])
     check("a tool environment under the old name asks for one reinstall", U.old_tool_env("pipx", "/h/pipx/venvs/studio") and not U.old_tool_env("pipx", "/h/pipx/venvs/studio-work"))
     check("someone else's package called studio is left alone", U.drop_old_record(here) is False and os.path.isdir(old_info))
     open(os.path.join(old_info, "entry_points.txt"), "w").write("[console_scripts]\nstudio = studio.__main__:cli\n")

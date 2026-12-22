@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1
+- **Homebrew:** `brew install os7borne/tap/studio-work`. On a Homebrew install, `studio update` tells you the commands to run.
+
 ## 0.3.0
 - **Install from PyPI:** studio is published as `studio-work` (the command is still `studio`), so `pipx install studio-work`, `uv tool install studio-work` and `uvx studio-work` work without git. `studio update` now installs with the tool you used. An older pipx or uv install needs one reinstall; studio prints the command.
 - **Tool bar:** edit mode now has a light tool bar across the top, inside the blue frame, built once and shared by every kind of document.
