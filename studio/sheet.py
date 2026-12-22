@@ -7,10 +7,11 @@
                            "B2": {"f": "SUM(B3:B9)", "c": 120, "fmt": "#,##0"}}}]}
 
 A cell has "v" (a number, text or true/false) or "f" (a formula without the "="), and "c", the last computed value of a formula,
-kept so an exported .xlsx opens with the right numbers. Optional: "fmt" (a number format) and "s" (style: b, i, al, bg, color).
+kept so an exported .xlsx opens with the right numbers. Optional: "fmt" (a number format) and "s" (style: b, i, u, wrap, bd (sides: l r t b), al, bg, color).
 Everything is recomputed whenever the sheet is saved, so "c" is never trusted on the way in.
 """
 import html
+import copy
 import json
 import os
 import re
@@ -222,6 +223,95 @@ def set_freeze(spec, tab, rows=0, cols=0):
     if not (isinstance(rows, int) and isinstance(cols, int) and 0 <= rows <= 20 and 0 <= cols <= 10):
         raise SheetError("freeze rows 0 to 20 and columns 0 to 10")
     t["freeze"] = {"rows": rows, "cols": cols}
+
+
+def _axis_n(v, axis):
+    """A row number or a column (letter or number) -> int."""
+    if axis == "c" and isinstance(v, str) and v.strip().isalpha():
+        return F.col_number(v.strip().upper())
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        raise SheetError("give a row number, or a column letter")
+
+
+def shift_axis(spec, tab, axis, at, count):
+    """Insert (count > 0) or delete (count < 0) rows ('r') or columns ('c') at `at` on a tab. Cells move, formulas everywhere follow them,
+    references to deleted cells become #REF!, and column widths move with their columns."""
+    ensure(spec)
+    t = _tab(spec, tab)
+    at = _axis_n(at, axis)
+    limit = F.MAX_ROWS if axis == "r" else F.MAX_COLS
+    if not 1 <= at <= limit:
+        raise SheetError(f"{'row' if axis == 'r' else 'column'} {at} is outside the sheet")
+    if count == 0 or abs(count) > 100:
+        raise SheetError("insert or delete 1 to 100 at a time")
+    if count > 0:
+        top = max([(F.parse_ref(r) or (0, 0))[0 if axis == "r" else 1] for r in t["cells"]] or [0])
+        if top + count > limit:
+            raise SheetError(f"that would push cells past the end of the sheet ({limit} {'rows' if axis == 'r' else 'columns'})")
+    moved = {}
+    for ref, cell in t["cells"].items():
+        r, c = F.parse_ref(ref)
+        n = F.shift_point(r if axis == "r" else c, at, count)
+        if n is None:
+            continue
+        moved[F.ref_name(n, c) if axis == "r" else F.ref_name(r, n)] = cell
+    t["cells"] = moved
+    if axis == "c":
+        t["cols"] = {F.col_letters(F.shift_point(F.col_number(k), at, count)): v for k, v in t["cols"].items() if F.shift_point(F.col_number(k), at, count) is not None}
+    for other in spec["tabs"]:
+        for cell in other["cells"].values():
+            if cell.get("f"):
+                cell["f"] = F.shift_formula(cell["f"], other["name"], t["name"], axis, at, count)
+
+
+def sort_range(spec, tab, rng, by=None, desc=False, header=False):
+    """Sort the rows of a range by one column (by: a column letter inside the range, default the first). Plain values only: formulas would break."""
+    ensure(spec)
+    t = _tab(spec, tab)
+    a, _, z = str(rng).upper().replace("$", "").partition(":")
+    p1, p2 = F.parse_ref(a), F.parse_ref(z or a)
+    if not p1 or not p2:
+        raise SheetError(f"'{rng}' is not a range such as A1:C5")
+    (r1, c1), (r2, c2) = (min(p1[0], p2[0]), min(p1[1], p2[1])), (max(p1[0], p2[0]), max(p1[1], p2[1]))
+    if header:
+        r1 += 1
+    if r2 <= r1:
+        raise SheetError("there is nothing to sort: select two or more rows")
+    key = F.col_number(str(by).upper()) if by else c1
+    if not c1 <= key <= c2:
+        raise SheetError("sort by a column inside the selected range")
+    rows = []
+    for r in range(r1, r2 + 1):
+        row = []
+        for c in range(c1, c2 + 1):
+            cell = t["cells"].get(F.ref_name(r, c))
+            if cell and cell.get("f"):
+                raise SheetError("sorting needs plain values: this range has formulas, and moving them would change what they refer to")
+            row.append(cell)
+        rows.append(row)
+
+    def rank(row):
+        cell = row[key - c1]
+        v = None if not cell else cell.get("v")
+        if v is None or v == "":
+            return (2, 0, "")
+        if isinstance(v, bool):
+            return (1, 0, str(v).lower())
+        if isinstance(v, (int, float)):
+            return (0, v, "")
+        return (1, 0, str(v).lower())
+    filled = [r for r in rows if rank(r)[0] != 2]
+    blanks = [r for r in rows if rank(r)[0] == 2]
+    filled.sort(key=rank, reverse=bool(desc))
+    for i, row in enumerate(filled + blanks):
+        for j, cell in enumerate(row):
+            ref = F.ref_name(r1 + i, c1 + j)
+            if cell:
+                t["cells"][ref] = cell
+            else:
+                t["cells"].pop(ref, None)
 
 
 def add_tab(spec, name, after=None):
@@ -584,6 +674,8 @@ def apply_ops(folder, ops):
     """The browser's edits: a list of {op, ...}. Returns what changed so the page can update without reloading.
       cells {tab, cells}   format {tab, range, fmt, style, clear_style}   cols {tab, widths}   freeze {tab, rows, cols}
       add_tab {name, after}   remove_tab {name}   rename_tab {name, to}
+      insert_rows / delete_rows / insert_cols / delete_cols {tab, at, count}   (formulas follow; deleted cells become #REF!)
+      sort {tab, range, by, desc, header}   (plain values only)   set_tabs {tabs}   (Undo: put every tab back)
     Nothing is saved unless every op is valid."""
     if not isinstance(ops, list) or not ops:
         raise SheetError("ops is a list of operations")
@@ -593,6 +685,7 @@ def apply_ops(folder, ops):
         spec = load(folder)
         before = _snapshot(spec)
         full = False
+        prev = None
         touched = {}
         for o in ops:
             if not isinstance(o, dict):
@@ -616,6 +709,24 @@ def apply_ops(folder, ops):
                 set_cols(spec, o.get("tab"), o.get("widths"))
             elif kind == "freeze":
                 set_freeze(spec, o.get("tab"), o.get("rows", 0), o.get("cols", 0))
+            elif kind in ("insert_rows", "delete_rows", "insert_cols", "delete_cols"):
+                if prev is None:
+                    prev = {"tabs": copy.deepcopy(spec["tabs"])}
+                n = int(o.get("count", 1))
+                shift_axis(spec, o.get("tab"), "r" if kind.endswith("rows") else "c", o.get("at"), n if kind.startswith("insert") else -n)
+                full = True
+            elif kind == "sort":
+                if prev is None:
+                    prev = {"tabs": copy.deepcopy(spec["tabs"])}
+                sort_range(spec, o.get("tab"), o.get("range"), o.get("by"), bool(o.get("desc")), bool(o.get("header")))
+                full = True
+            elif kind == "set_tabs":  # put every tab back as it was (the editor's Undo for rows, columns and sorting)
+                tabs = o.get("tabs")
+                if not isinstance(tabs, list) or not tabs:
+                    raise SheetError("tabs must be a non-empty list")
+                spec["tabs"] = copy.deepcopy(tabs)
+                ensure(spec)
+                full = True
             elif kind == "add_tab":
                 add_tab(spec, o.get("name"), o.get("after"))
             elif kind == "remove_tab":
@@ -630,6 +741,8 @@ def apply_ops(folder, ops):
         out = {"tabs": [tab_meta(t) for t in spec["tabs"]]}
         if full:
             out["views"] = view(spec)["tabs"]
+            if prev is not None:
+                out["prev"] = prev
             return out
         after = _snapshot(spec)
         changes = {}

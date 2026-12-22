@@ -104,6 +104,82 @@ def tokenize(text):
     return out
 
 
+# ------------------------------------------------------------------ moving references when rows or columns are inserted or deleted
+_REFPART = re.compile(r"^(?:(?P<tab>'(?:[^']|'')+'|[A-Za-z_][A-Za-z0-9_.]*)!)?(?P<c1>\$?[A-Za-z]{1,3})(?P<r1>\$?\d+)(?::(?P<c2>\$?[A-Za-z]{1,3})(?P<r2>\$?\d+))?$")
+
+
+def shift_point(n, at, delta):
+    """Where row (or column) number n goes when rows are inserted at `at` (delta > 0) or -delta rows starting at `at` are deleted. None = it was deleted."""
+    if delta > 0:
+        return n + delta if n >= at else n
+    d = -delta
+    if n >= at + d:
+        return n + delta
+    return None if n >= at else n
+
+
+def _shift_span(lo, hi, at, delta):
+    """A range's two ends along the shifted axis -> (lo, hi) or None when the whole range was deleted."""
+    if delta > 0:
+        return (lo + delta if lo >= at else lo), (hi + delta if hi >= at else hi)
+    d = -delta
+    nlo = lo if lo < at else (at if lo < at + d else lo - d)
+    nhi = hi if hi < at else (at - 1 if hi < at + d else hi - d)
+    return None if nlo > nhi else (nlo, nhi)
+
+
+def shift_formula(formula, here_tab, target_tab, axis, at, delta):
+    """Rewrite the references in a formula (stored without '=') after rows ('r') or columns ('c') were inserted (delta > 0) or deleted (delta < 0)
+    on target_tab. References to deleted cells become #REF!. Strings and everything else are left exactly as they were."""
+    out, i = [], 0
+    while i < len(formula):
+        m = _TOKEN.match(formula, i)
+        if not m:
+            out.append(formula[i:])
+            break
+        tok, k = m.group(0), m.lastgroup
+        i = m.end()
+        if k != "ref":
+            out.append(tok)
+            continue
+        p = _REFPART.match(tok)
+        if not p:
+            out.append(tok)
+            continue
+        tab = p.group("tab")
+        name = (tab[1:-1].replace("''", "'") if tab and tab.startswith("'") else tab) or here_tab
+        if str(name).lower() != str(target_tab).lower():
+            out.append(tok)
+            continue
+        c1, r1, c2, r2 = p.group("c1"), p.group("r1"), p.group("c2"), p.group("r2")
+
+        def parts(c, r):
+            return (c.lstrip("$"), c.startswith("$"), int(r.lstrip("$")), r.startswith("$"))
+        a = parts(c1, r1)
+        b = parts(c2, r2) if c2 else a
+        pa, pb = (a[2], b[2]) if axis == "r" else (col_number(a[0]), col_number(b[0]))
+        lo, hi = min(pa, pb), max(pa, pb)
+        span = _shift_span(lo, hi, at, delta)
+        if span is None or (not c2 and shift_point(pa, at, delta) is None):
+            out.append("#REF!")
+            continue
+        if not c2:
+            span = (shift_point(pa, at, delta),) * 2
+        na = span[0] if pa <= pb else span[1]
+        nb = span[1] if pa <= pb else span[0]
+
+        def build(src, n):
+            col, cabs, row, rabs = src
+            if axis == "r":
+                row = n
+            else:
+                col = col_letters(n)
+            return f"{'$' if cabs else ''}{col}{'$' if rabs else ''}{row}"
+        text = build(a, na) + ((":" + build(b, nb)) if c2 else "")
+        out.append((tab + "!" if tab else "") + text)
+    return "".join(out)
+
+
 # ------------------------------------------------------------------ parser (precedence: compare < & < + - < * / < ^ < unary < %)
 class _Parser:
     def __init__(self, toks):

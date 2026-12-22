@@ -55,8 +55,8 @@ function run(ops,inv,quiet){
  p.then(j=>{applyResult(j);if(!quiet)updUndo();});updUndo();return p;
 }
 function updUndo(){const u=$('#undo'),r=$('#redo');if(u)u.disabled=!undo.length;if(r)r.disabled=!redo.length;}
-function doUndo(){const e=undo.pop();if(!e)return;redo.push(e);send(e.i).then(j=>{applyResult(j);updUndo();});}
-function doRedo(){const e=redo.pop();if(!e)return;undo.push(e);send(e.f).then(j=>{applyResult(j);updUndo();});}
+function doUndo(){const e=undo.pop();if(!e)return;redo.push(e);send(e.i).then(j=>{applyResult(j);if(e.cm){COMMENTS=JSON.parse(JSON.stringify(e.cm));cmPersist().catch(()=>{});renderPins();}updUndo();});}
+function doRedo(){const e=redo.pop();if(!e)return;undo.push(e);send(e.f).then(j=>{applyResult(j);if(e.cm1){COMMENTS=JSON.parse(JSON.stringify(e.cm1));cmPersist().catch(()=>{});renderPins();}updUndo();});}
 
 // ---------------------------------------------------------------- the grid
 function fit(){const t=T();NR=Math.min(MAXR,Math.max(NR,t.rows+25,60));NC=Math.min(MAXC,Math.max(NC,t.ncols+3,14));}
@@ -404,7 +404,9 @@ const TB=StudioPill.toolbar({items:[{id:'undo',dom:'undo',tip:'Undo (⌘Z)',html
  {id:'align',dom:'al',tip:'Align',options:[['','Align'],['left','Left'],['center','Centre'],['right','Right']]},
  {id:'wrap',dom:'bw',tip:'Wrap text in the cell',html:TBI.wrap},
  {id:'borders',dom:'bd',tip:'Borders',options:[['','Borders'],['all','All borders'],['outer','Outer border'],['top','Top border'],['bottom','Bottom border'],['none','No borders']]},
- {id:'freeze',dom:'fz',tip:'Freeze rows and columns so they stay in view while you scroll',options:[['0,0','Freeze: none'],['1,0','Freeze: 1 row'],['2,0','Freeze: 2 rows'],['3,0','Freeze: 3 rows'],['0,1','Freeze: 1 column'],['1,1','Freeze: 1 row, 1 column']]},
+ {id:'rows',dom:'rc',tip:'Insert or delete rows and columns at the selection',options:[['','Rows & columns'],['ir','Insert row above'],['ib','Insert row below'],['ic','Insert column left'],['id','Insert column right'],['dr','Delete row'],['dc','Delete column']]},
+ {id:'sort',dom:'so',tip:'Sort the rows by the selected column (select a range, or one cell to sort the whole sheet; a frozen first row stays on top)',options:[['','Sort'],['asc','Sort A to Z'],['desc','Sort Z to A']]},
+ {id:'freeze',dom:'fz',tip:'Freeze rows and columns so they stay in view while you scroll',options:[['0,0','Freeze: none'],['1,0','Freeze: 1 row'],['2,0','Freeze: 2 rows'],['3,0','Freeze: 3 rows'],['0,1','Freeze: 1 col'],['1,1','Freeze: 1 row, 1 col']]},
  {id:'numfmt',dom:'fm',tip:'Number format',options:FMTS},
  {id:'decm',dom:'dm',tip:'Fewer decimals',html:'<span class="g sp">.0←</span>'},{id:'decp',dom:'dp',tip:'More decimals',html:'<span class="g sp">.00→</span>'}
  ]});
@@ -438,6 +440,30 @@ function nextFmt(m,d){m=m||'';const bare=m.replace(/\[[^\]]*\]|"[^"]*"/g,'');if(
  if(hit)return m.replace(/\.0+/,n?'.'+'0'.repeat(n):'');const i=m.lastIndexOf('0');return i<0?m:m.slice(0,i+1)+'.'+'0'.repeat(n)+m.slice(i+1);}
 function decimals(d){const f=(cell(refOf(sel.ar,sel.ac))||{}).m||'',n=nextFmt(f,d);if(n===null){toast('Decimals apply to number formats');return;}if(n!==f){styleSel(null,n);}}
 $('#dm').onclick=()=>decimals(-1);$('#dp').onclick=()=>decimals(1);
+// ---- rows, columns and sorting: the server moves the cells and rewrites formulas; Undo puts back the whole sheet as the server sent it
+function shiftRef(ref,axis,at,delta){const m=/^([A-Z]+)(\d+)$/.exec(ref);if(!m)return ref;let r=+m[2],c=colN(m[1]);const n=axis==='r'?r:c;let k;
+ if(delta>0)k=n>=at?n+delta:n;else{const d=-delta;k=n>=at+d?n+delta:n>=at?at:n;}
+ return axis==='r'?refOf(k,c):refOf(r,k);}
+function shiftComments(axis,at,delta){const nm=T().name;COMMENTS.forEach(k=>{const m=/^(.*)!([A-Z]+\d+)$/.exec(k.blockId||'');if(m&&m[1]===nm)k.blockId=nm+'!'+shiftRef(m[2],axis,at,delta);});}
+function structure(op,axis,at,delta){
+ const cm0=JSON.parse(JSON.stringify(COMMENTS));
+ return send([op]).then(j=>{if(!j)return;
+  if(axis){shiftComments(axis,at,delta);cmPersist().catch(()=>{});}
+  undo.push({f:[op],i:[{op:'set_tabs',tabs:j.prev.tabs}],cm:cm0,cm1:axis?JSON.parse(JSON.stringify(COMMENTS)):null});if(undo.length>100)undo.shift();redo=[];
+  applyResult(j);updUndo();renderPins();});}
+$('#rc').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;const q=rect(),t=T().name,nr=q.r2-q.r1+1,nc=q.c2-q.c1+1;
+ if(v==='ir')structure({op:'insert_rows',tab:t,at:q.r1,count:nr},'r',q.r1,nr);
+ else if(v==='ib')structure({op:'insert_rows',tab:t,at:q.r2+1,count:nr},'r',q.r2+1,nr);
+ else if(v==='ic')structure({op:'insert_cols',tab:t,at:q.c1,count:nc},'c',q.c1,nc);
+ else if(v==='id')structure({op:'insert_cols',tab:t,at:q.c2+1,count:nc},'c',q.c2+1,nc);
+ else if(v==='dr')structure({op:'delete_rows',tab:t,at:q.r1,count:nr},'r',q.r1,-nr);
+ else if(v==='dc')structure({op:'delete_cols',tab:t,at:q.c1,count:nc},'c',q.c1,-nc);
+ gr.focus();};
+$('#so').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;const q=rect(),single=q.r1===q.r2&&q.c1===q.c2,t=T(),fr=(t.freeze||{}).rows||0;
+ let rng,header=false;
+ if(single){const last=Math.max(1,...Object.keys(t.cells).map(k=>{const p=parseRef(k);return p?p[0]:0;})),lc=Math.max(1,...Object.keys(t.cells).map(k=>{const p=parseRef(k);return p?p[1]:0;}));rng='A1:'+refOf(last,lc);header=fr>0;}
+ else rng=refOf(q.r1,q.c1)+':'+refOf(q.r2,q.c2);
+ structure({op:'sort',tab:t.name,range:rng,by:colL(single?sel.ac:q.c1<=sel.ac&&sel.ac<=q.c2?sel.ac:q.c1),desc:v==='desc',header:header});gr.focus();};
 [['bgc','bg','Fill colour','No fill'],['tcc','color','Text colour','Default text colour']].forEach(([id,key,title,none])=>{const b=$('#'+id);b.onmousedown=e=>e.preventDefault();
  b.onclick=()=>StudioPill.palette(b,{title:title,value:((rawOf(refOf(sel.fr,sel.fc))||{}).s||{})[key],clearLabel:none,
   onPick:v=>{b.querySelector('.cb').style.background=v;styleSel(s=>{s[key]=v;return s;});},onClear:()=>styleSel(s=>{delete s[key];return s;})});});
