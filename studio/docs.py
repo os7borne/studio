@@ -190,15 +190,20 @@ def apply(folder, ops):
     """Apply ops to doc.json, validating by building a copy first. Raises OpError with a plain reason; nothing is written on failure."""
     path = os.path.join(folder, "doc.json")
     spec = json.load(open(path, encoding="utf-8"))
-    spec = apply_to_spec(ensure_ids(spec), ops)
-    render_html(spec, folder)  # raises if any block fails to render
+    before = {b["id"]: json.dumps(b, sort_keys=True) for b in ensure_ids(spec)["blocks"]}
+    spec = apply_to_spec(spec, ops)
+    parts = {}
+    render_html(spec, folder, parts=parts)  # raises if any block fails to render
     bak = path + ".bak"
     if os.path.exists(path):
         os.replace(path, bak)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(spec, f, indent=1, ensure_ascii=False)
     build(folder)
-    return {"blocks": _ids(spec["blocks"])}
+    # what a page that is already open needs to update itself without reloading: the new block list, and the markup of only the blocks that are new or changed
+    now = {b["id"]: json.dumps(b, sort_keys=True) for b in spec["blocks"]}
+    changed = {bid: h for bid, h in parts.items() if before.get(bid) != now[bid]}
+    return {"blocks": _ids(spec["blocks"]), "spec_blocks": spec["blocks"], "html": changed}
 
 
 # ------------------------------------------------------------------ rendering
@@ -210,14 +215,14 @@ class Ctx:
         self.warnings.append(msg)
 
 
-def render_html(spec, folder, errors=None):
-    """The whole doc as one HTML page. With `errors` (a list), a block that fails renders as a red box and is reported instead of raising."""
+def render_html(spec, folder, errors=None, parts=None):
+    """The whole doc as one HTML page. With `errors` (a list), a block that fails renders as a red box and is reported instead of raising. With `parts` (a dict), it is filled with each block's markup by id."""
     meta = spec["meta"]
     theme = load_theme(meta.get("theme", "default"), folder)
     components.configure(theme)
     ctx = Ctx(folder)
     ensure_ids(spec)
-    parts = []
+    out = []
     for b in spec["blocks"]:
         try:
             _valid(b)
@@ -228,7 +233,10 @@ def render_html(spec, folder, errors=None):
             errors.append((b.get("id"), f"{type(e).__name__}: {e}"))
             inner = '<div style="color:#990000;font-size:20px">This block failed to render</div>'
         ed = EDITABLE.get(b.get("type"), "")
-        parts.append(f'<div class="blk" data-bid="{html.escape(str(b["id"]))}" data-type="{b["type"]}" data-ed="{ed}">{inner}</div>')
+        one = f'<div class="blk" data-bid="{html.escape(str(b["id"]))}" data-type="{b["type"]}" data-ed="{ed}">{inner}</div>'
+        out.append(one)
+        if parts is not None:
+            parts[b["id"]] = one
     css = open(os.path.join(HERE, "engine", "style.css"), encoding="utf-8").read().replace("/*{{THEME_ROOT}}*/", theme_root(theme))
     css += open(os.path.join(HERE, "engine", "doc.css"), encoding="utf-8").read()
     js = "".join(open(os.path.join(HERE, "engine", f), encoding="utf-8").read() for f in ("viz.js", "pill.js", "doc.js"))
@@ -240,7 +248,7 @@ def render_html(spec, folder, errors=None):
         _share_tags({"title": meta["title"], "description": meta.get("description") or meta.get("subtitle") or "A document"}, 0).replace("0 slides", "document"),
         f'<link rel="preconnect" href="https://fonts.googleapis.com"><link href="{theme["fonts_href"]}" rel="stylesheet">',
         f"<style>{css}</style></head><body class='doc'>",
-        '<div id="bar" class="edtb"></div><div id="flow">' + "".join(parts) + '</div><div id="pages"></div><div id="toast"></div>',
+        '<div id="bar" class="edtb"></div><div id="flow">' + "".join(out) + '</div><div id="pages"></div><div id="toast"></div>',
         f"<script>const DOCDATA={data};{js}</script></body></html>"])
 
 

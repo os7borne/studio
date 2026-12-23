@@ -67,7 +67,7 @@ try:
     pg = RN.Page(c, 1280, 800, 1, time.time() + 150)
     pg.send("Page.navigate", {"url": f"http://127.0.0.1:{port}/t1/doc.html"})
     time.sleep(3.5)
-    check("the tool bar is not shown in view mode", pg.eval("getComputedStyle(document.getElementById('tbar')).display") == "none")
+    check("the tool bar is not shown in view mode", pg.eval("(()=>{const c=getComputedStyle(document.getElementById('tbar'));return c.display==='none'||c.visibility==='hidden'})()"))
     key(pg, "m"); time.sleep(.7)
     check("it appears in edit mode, quiet until you start editing", pg.eval("getComputedStyle(document.getElementById('tbar')).display") == "flex" and "idle" in pg.eval("document.getElementById('tbar').className"))
     key(pg, "e"); time.sleep(.7)

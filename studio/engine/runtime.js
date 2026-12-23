@@ -29,14 +29,15 @@ const byKey=k=>{const e=document.querySelector('[data-ed="'+k+'"],[data-el="'+k+
 const medSig=el=>el.classList.contains('viz')?el.dataset.spec:el.tagName==='IMG'?(el.getAttribute('src')||''):('svg'+el.innerHTML.length);
 function getScale(t){const v=parseFloat(t.style.scale);return v>0?v:1;}
 function setScale(t,s){t.style.scale=String(Math.round(s*1000)/1000);t.style.transformOrigin='0 0';}
-slides.forEach((sl,si)=>{let n=0;const sid=sl.dataset.sid||String(si);sl.querySelectorAll('*').forEach(el=>{
+const initSlide=(sl,si)=>{let n=0;const sid=sl.dataset.sid||String(si);sl.querySelectorAll('*').forEach(el=>{
  if(el.closest('svg,.pn,.footer'))return;
  if(el.parentElement&&el.parentElement.closest('[data-ed]'))return;
  const hasText=[...el.childNodes].some(c=>c.nodeType===3&&c.textContent.trim());
  if(!hasText)return;
  if([...el.children].some(c=>!INLINE.has(c.tagName)))return;
  const k=sid+':'+(n++);el.dataset.ed=k;ORIG[k]=el.innerHTML;EDS.push(el);});
- let mi=0,vi=0;sl.querySelectorAll('img,svg,.viz').forEach(el=>{const vz=el.closest('.viz');if((el.parentElement&&el.parentElement.closest('svg'))||el.closest('[data-ed]')||(vz&&vz!==el))return;el.dataset.el=sid+(el.classList.contains('viz')?':v'+(vi++):':m'+(mi++));ORIGM[el.dataset.el]=medSig(el);});});
+ let mi=0,vi=0;sl.querySelectorAll('img,svg,.viz').forEach(el=>{const vz=el.closest('.viz');if((el.parentElement&&el.parentElement.closest('svg'))||el.closest('[data-ed]')||(vz&&vz!==el))return;el.dataset.el=sid+(el.classList.contains('viz')?':v'+(vi++):':m'+(mi++));ORIGM[el.dataset.el]=medSig(el);});};
+slides.forEach(initSlide);
 const tb=document.createElement('div');tb.className='edtb';
 const IC=StudioPill.ICONS;
 const BACK=!VIEW_ONLY&&/^\/[^\/]+\/(deck\.html)?$/.test(location.pathname);
@@ -100,6 +101,7 @@ document.getElementById('edbtn').addEventListener('click',e=>{e.stopPropagation(
   else{const el=document.querySelector('[data-ed="'+k+'"]');if(!el)return;el.innerHTML=e.h;clrW(el);if(e.w)setW(el,parseFloat(e.w));if(e.x||e.y)setPos(el,e.x,e.y);if(e.del){el.style.display='none';el.dataset.del='1';}else{el.style.display='';delete el.dataset.del;}}}
  let hist=[],at=0,hT=null,applying=false;
  function commit(){clearTimeout(hT);hT=null;if(applying||!hist.length)return;const n=snap();if(JSON.stringify(n)===JSON.stringify(hist[at]))return;hist=hist.slice(0,at+1);hist.push(n);if(hist.length>31)hist.shift();at=hist.length-1;sync();}
+ window.__dkReset=()=>{clearTimeout(hT);hT=null;hist=[];at=0;sync();};
  window.__dkCommit=()=>{if(!hist.length||applying)return;clearTimeout(hT);hT=setTimeout(commit,450);};
  function step(d){commit();const to=at+d;if(to<0||to>=hist.length)return;const from=hist[at],tgt=hist[to];applying=true;
   Object.keys(tgt).forEach(k=>{if(JSON.stringify(tgt[k])!==JSON.stringify(from[k])){put(k,tgt[k]);DIRTY.add(k);}});
@@ -389,11 +391,43 @@ function railBuild(){const secOf=sl=>{const g=sl.querySelector('.tag');return g?
 function railCur(){rail.querySelectorAll('.rit').forEach(x=>x.classList.toggle('cur',+x.dataset.k===i));const c=rail.querySelector('.rit.cur');if(c)c.scrollIntoView({block:'nearest'});}
 function railShow(v){const was=RAILW;RAILW=v?RW:0;rail.style.display=v?'flex':'none';if(slbtn)slbtn.classList.toggle('on',v);if(v)railBuild();if(was!==RAILW)fit();}
 function railSync(){window.railR=1;railShow(mode==='edit'&&!PH()&&railPref!=='0');}
+/* Apply a slide change to the page that is open, without reloading: swap in the slides the server re-rendered (the new slide, and any whose page number moved),
+   keep the others as they are, and stay in edit mode with the rail where it was. Returns false when the answer cannot be applied, and the caller reloads. */
+function patchDeck(j,focusId,page){
+ if(!j||!j.slide_html||!Array.isArray(j.slides)||!Array.isArray(j.secs))return false;
+ const stage=document.getElementById('stage'),have=new Map(slides.map((sl,k)=>[k?sl.dataset.sid:'cover',sl])),tpl=document.createElement('template'),next=[],fresh=[];
+ for(const id of ['cover'].concat(j.slides)){
+  let el;
+  if(j.slide_html[id]!==undefined){tpl.innerHTML=String(j.slide_html[id]).trim();el=tpl.content.firstElementChild;if(!el||!el.classList.contains('slide'))return false;fresh.push(el);}
+  else{el=have.get(id);if(!el)return false;}
+  next.push(el);
+ }
+ const rls=rail.querySelector('.rls'),ry=rls?rls.scrollTop:0;
+ have.forEach(el=>{if(!next.includes(el))el.remove();});
+ next.forEach(el=>stage.appendChild(el));
+ slides.length=0;next.forEach(el=>slides.push(el));
+ for(let k=EDS.length-1;k>=0;k--)if(!EDS[k].isConnected)EDS.splice(k,1);
+ fresh.forEach(el=>{try{VIZ.renderAll(el);}catch(e){}});
+ next.forEach((el,k)=>{if(fresh.includes(el))initSlide(el,k);});
+ SECS.length=0;j.secs.forEach(x=>SECS.push(x));
+ applyEdits();
+ if(editing)EDS.forEach(el=>el.setAttribute('contenteditable','true'));
+ if(window.__dkReset)window.__dkReset();
+ const want=focusId&&j.slides.includes(focusId)?j.slides.indexOf(focusId)+1:(page||1)-1;
+ show0(Math.max(0,Math.min(slides.length-1,want)));
+ if(RAILW){railBuild();const r2=rail.querySelector('.rls');if(r2)r2.scrollTop=ry;railCur();}
+ if(CTXW)ctBuild();
+ if(typeof phSync==='function')phSync();
+ if(VIEW_ONLY)renderPins();else loadComments();
+ return true;
+}
 function slApply(ops,focusId,page){
  if(DIRTY.size){railMsg('Save your changes first (Cmd+S), then change the slides.');return;}
  railMsg('Working...');
  fetch('apply-ops',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ops})}).then(r=>r.json().then(j=>({ok:r.ok,j}))).then(({ok,j})=>{
   if(!ok){railMsg(j.error||'Could not change the slides');return;}
+  let done=false;try{done=patchDeck(j,focusId,page);}catch(e){done=false;}
+  if(done){railMsg('');return;}
   location.hash='#'+(focusId?j.slides.indexOf(focusId)+2:page);location.reload();})
  .catch(()=>railMsg('Changing slides needs the studio server: python3 -m studio serve <deck folder>. Or edit deck.json, or run: python3 -m studio slides <deck folder> ...'));}
 rail.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button'),it=e.target.closest('.rit');

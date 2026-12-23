@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3
+- **Docs, no more reloads:** moving, duplicating, deleting, adding, replacing or retyping a block (and Undo and Redo) now updates the open page in place. The page keeps its scroll position, and a block you move stays where your eye was. If the page cannot apply a change it still reloads, and it now returns to where you were once fonts and images have loaded, not to the top.
+- **Docs, view and edit:** switching between them now eases. The page makes room for the tool bar gradually, the tool bar and the bottom bars fade in, and rebuilding the pages no longer jumps the scroll. Reduced-motion settings turn the animation off.
+- **Decks, no more reloads:** adding, duplicating, deleting and moving slides updates the open page in place. Only the slides that changed are sent (the new slide, and the contents and later slides whose page numbers moved). Edit mode, the slide rail and its scroll position stay, and the page moves to the slide you worked on. Undo history is cleared after a slide change, as the reload did before.
+
 ## 0.3.2
 - **npm:** `npm install -g studio-work` (Python 3.9 or newer is still needed). On an npm install, `studio update` tells you the commands to run.
 

@@ -84,3 +84,13 @@ body.reading .cpin,body.reading .ctl,body.reading #toast{display:none!important}
 
 /* docs: make room for the top tool bar (the bar itself is shared, see style.css) */
 @media (min-width:701px){body.mode-edit.tbon{padding-top:62px}}
+
+/* switching between view and edit eases instead of snapping: the page makes room for the tool bar, the bars and the tool bar fade in or out */
+body.doc.glide{transition:padding-top .32s cubic-bezier(.4,0,.2,1)}
+@keyframes docBarIn{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+body.doc.glide.mode-edit .edtb,body.doc.glide.mode-present .pbar{animation:docBarIn .3s .1s cubic-bezier(.2,.8,.2,1) backwards}
+@media (min-width:701px){
+ body.doc #tbar{display:flex;opacity:0;visibility:hidden;pointer-events:none;translate:0 -12px;transition:opacity .22s,translate .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
+ body.doc.mode-edit.tbon #tbar{opacity:1;visibility:visible;pointer-events:auto;translate:0 0;transition:opacity .25s .08s,translate .32s .08s cubic-bezier(.2,.8,.2,1),visibility 0s}
+}
+@media (prefers-reduced-motion:reduce){body.doc.glide,body.doc #tbar{transition:none!important}body.doc.glide .edtb,body.doc.glide .pbar{animation:none!important}}

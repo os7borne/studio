@@ -115,7 +115,12 @@ def apply(deck_dir, ops):
     """Apply ops to deck.json. Returns {"slides": [ids]} or raises OpError with a plain-language reason."""
     path = os.path.join(deck_dir, "deck.json")
     raw = open(path, encoding="utf-8").read()
+    try:
+        before = B.render(deck_dir).pieces
+    except Exception:  # noqa: BLE001  an old deck that does not render still gets its change; the page then reloads
+        before = {}
     spec = apply_to_spec(json.loads(raw), ops)
+    after = None
     try:
         B.Deck(spec, deck_dir)  # sections contiguous and non-empty, ids unique, section names known
         tmp = os.path.join(deck_dir, ".validate")
@@ -124,7 +129,7 @@ def apply(deck_dir, ops):
         for d in ("assets",):
             if os.path.isdir(os.path.join(deck_dir, d)) and not os.path.exists(os.path.join(tmp, d)):
                 os.symlink(os.path.abspath(os.path.join(deck_dir, d)), os.path.join(tmp, d))
-        B.render(tmp)  # links such as link_to and {{page:id}} must still resolve
+        after = B.render(tmp)  # links such as link_to and {{page:id}} must still resolve
     except (ValueError, KeyError) as e:
         msg = str(e).strip("'")
         if "contiguous" in msg or "has no slides" in msg:
@@ -136,4 +141,9 @@ def apply(deck_dir, ops):
     open(path + ".bak", "w", encoding="utf-8").write(raw)
     json.dump(spec, open(path, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     B.build(deck_dir)
-    return {"slides": [s["id"] for s in spec["slides"]]}
+    out = {"slides": [s["id"] for s in spec["slides"]]}
+    if after is not None and before:
+        # what an open page needs to update itself without reloading: the markup of only the slides that changed (a new slide, or a page number that moved)
+        out["slide_html"] = {k: v for k, v in after.pieces.items() if before.get(k) != v}
+        out["secs"] = after.secs
+    return out

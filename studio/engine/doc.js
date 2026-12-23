@@ -21,7 +21,11 @@ async function send(ops,reload,noUndo){
   const j=await r.json().catch(()=>({}));
   if(!r.ok){saveUI('error');if(!noUndo&&ops.some(o=>o.op!=='meta'))UNDO.drop();toast(j.error||('Not saved ('+r.status+')'));return false;}
   saveUI('saved');
-  if(reload){sessionStorage.setItem('docY',String(scrollY));sessionStorage.setItem('docEdit',EDIT?'1':'');location.reload();}
+  if(reload){
+   // update the open page in place; reload only if the server's answer cannot be applied
+   let ok=false;try{ok=patchBlocks(j,ops);}catch(e){ok=false;}
+   if(!ok){sessionStorage.setItem('docY',String(scrollY));sessionStorage.setItem('docEdit',EDIT?'1':'');location.reload();}
+  }
   return true;
  }catch(e){saveUI('error');if(!noUndo&&ops.some(o=>o.op!=='meta'))UNDO.drop();toast('Not saved: '+e.message);return false;}
 }
@@ -33,6 +37,30 @@ $$('[data-m]',title).forEach(e=>{e.innerHTML=M[e.dataset.m]||'';});
 const flow=$('#flow');flow.insertBefore(title,flow.firstChild);
 const BLKS=$$('.blk',flow);
 
+// Apply a block change to the page that is open, without reloading: swap in the blocks the server re-rendered, keep the rest, then
+// paginate again and put the reader back where they were (on the block they just worked on, if it is still there).
+function patchBlocks(j,ops){
+ if(!j||!Array.isArray(j.spec_blocks)||!j.html)return false;
+ const have=new Map(BLKS.filter(b=>b.dataset.bid).map(b=>[b.dataset.bid,b])),tpl=document.createElement('template'),next=[];
+ for(const b of j.spec_blocks){
+  let el;
+  if(j.html[b.id]!==undefined){tpl.innerHTML=String(j.html[b.id]).trim();el=tpl.content.firstElementChild;if(!el)return false;}
+  else{el=have.get(b.id);if(!el)return false;}   // nothing to patch from: the caller reloads
+  next.push(el);
+ }
+ const fresh=next.filter(el=>!el.isConnected||j.html[el.dataset.bid]!==undefined);
+ const o=ops&&ops[0],aid=o&&['move','replace'].includes(o.op)?o.id:null,anchor=aid&&have.get(aid),top=anchor&&anchor.isConnected?anchor.getBoundingClientRect().top:null,y=scrollY;
+ const t=BLKS.find(b=>b.dataset.type==='title');
+ fresh.forEach(el=>{if(j.html[el.dataset.bid]!==undefined)addCtl(el);});
+ BLKS.length=0;if(t)BLKS.push(t);next.forEach(el=>BLKS.push(el));
+ spec.blocks=j.spec_blocks;
+ try{VIZ.renderAll(flow);}catch(e){}
+ if(EDIT)fresh.forEach(el=>wire(el,true));
+ paginate();
+ const a=aid&&BLKS.find(b=>b.dataset.bid===aid);
+ if(a&&top!==null)scrollTo(scrollX,scrollY+a.getBoundingClientRect().top-top);else scrollTo(scrollX,y);
+ return true;
+}
 function addCtl(b){
  if(!b.dataset.bid)return;
  const c=document.createElement('div');c.className='ctl';
@@ -57,6 +85,8 @@ BLKS.forEach(addCtl);
 
 function paginate(){
  const pages=$('#pages');
+ // rebuilding the pages empties them for a moment, which makes the browser jump the scroll; remember the first block in view and put it back
+ const y0=scrollY,vis=!READ&&BLKS.find(b=>b.dataset.bid&&b.isConnected&&b.getBoundingClientRect().bottom>0),vt=vis?vis.getBoundingClientRect().top:0;
  BLKS.forEach(b=>flow.appendChild(b));pages.innerHTML='';
  const hs=new Map(BLKS.map(b=>[b,b.offsetHeight]));
  const list=BLKS.filter(b=>b.dataset.type!=='pagebreak'||true);
@@ -80,6 +110,7 @@ function paginate(){
  fit();
  if(typeof renderPins==='function'&&COMMENTS.length)renderPins();
  CUR=Math.min(CUR,all.length);buildToc();updPg();
+ if(!READ&&y0>0){if(vis&&vis.isConnected)scrollTo(scrollX,scrollY+vis.getBoundingClientRect().top-vt);else scrollTo(scrollX,y0);}
  const tall=BLKS.filter(b=>b.dataset.tall).length;if(tall&&EDIT)toast(tall+' block(s) are taller than a page and will be cut off');
 }
 function fit(){document.documentElement.style.setProperty('--z',(READ?Math.min((innerWidth-24)/PW,(innerHeight-24)/PH):Math.min(1,(innerWidth-32)/PW)).toFixed(4));}
@@ -405,8 +436,14 @@ if(!STATIC)fetch(base+'comments.json',{credentials:'same-origin'}).then(r=>r.ok?
  try{const m0=MODE0;
   if(m0==='edit'&&(CAN||CANC)){setMode('edit');if(sessionStorage.getItem('docEdit')==='1'&&CAN)setEdit(true);}sessionStorage.removeItem('docEdit');}catch(e){}
 })();
-const go=()=>{try{VIZ.renderAll();}catch(e){}paginate();renderPins();const y=+sessionStorage.getItem('docY');if(y){sessionStorage.removeItem('docY');scrollTo(0,y);}};
+// After a reload (only when a change could not be applied in place) go back to where the reader was. Fonts and images change the page's height as
+// they arrive and each repaginate resets the scroll, so the position is set again after each one, until the reader scrolls.
+try{history.scrollRestoration='manual';}catch(e){}
+let RESY=+sessionStorage.getItem('docY')||0,settled=false;sessionStorage.removeItem('docY');
+const putBack=()=>{if(RESY&&!settled)scrollTo(0,RESY);};
+addEventListener('wheel',()=>{settled=true;},{passive:true});addEventListener('touchmove',()=>{settled=true;},{passive:true});
+const go=()=>{try{VIZ.renderAll();}catch(e){}paginate();renderPins();putBack();};
 go();
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(paginate);
-addEventListener('load',paginate);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{paginate();putBack();});
+addEventListener('load',()=>{paginate();putBack();setTimeout(()=>{settled=true;},800);});
 })();

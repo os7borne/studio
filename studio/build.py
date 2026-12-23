@@ -98,6 +98,7 @@ def render(deck_dir, collect_errors=False):
             f"<style>{css}</style></head><body class='mode-present'><div id='stage'>", cover]
     tags = {s["tag"]: s for s in deck.sections}
     parts = []
+    pieces = {"cover": cover}   # each slide's own markup by id, for a page that is already open to update itself
     for n, s in enumerate(deck.slides, 2):
         deck.current = s["id"]
         try:
@@ -111,17 +112,21 @@ def render(deck_dir, collect_errors=False):
         tag = tags[s["section"]]["tag"] if s.get("section") else s["tag"]
         back = "" if tag in ("CONTENTS", "SUMMARY") else f'<a class="back" data-go="{deck.page(spec["meta"]["home"])}">&larr; Back to Contents</a>'
         cls = r.get("cls", s.get("cls", ""))
-        html.append(f'<section class="slide {cls}" data-sid="{s["id"]}"><div class="tag" data-go="{deck.page(meta["home"])}">{tag}</div>'
+        one = (f'<section class="slide {cls}" data-sid="{s["id"]}"><div class="tag" data-go="{deck.page(meta["home"])}">{tag}</div>'
                     f'<div class="title{" sm" if s.get("small") else ""}">{s["title"]}</div>'
                     f'<div class="body">{body}</div>{back}<div class="footer">{theme["chrome"]["footer"]}</div>'
                     f'<div class="pn"><a data-go="-1">&lsaquo;</a>{n}<a data-go="+1">&rsaquo;</a></div></section>')
+        html.append(one)
+        pieces[s["id"]] = one
         parts.append({"id": s["id"], "page": n, "title": s["title"], "tag": tag, "body": body, "layout": s["layout"], "spec": s})
     secs = json.dumps([[sec["name"], deck.section_pages(sec["tag"])[0], deck.section_pages(sec["tag"])[1]] for sec in deck.sections])
     chk = json.dumps({"scale": theme.get("type_scale", {}).get("scale", []), "exceptions": theme.get("type_scale", {}).get("exceptions", {})})
     sp = os.path.join(deck_dir, "sources.json")
     sources = json.dumps(json.load(open(sp, encoding="utf-8")) if os.path.exists(sp) else None, ensure_ascii=False).replace("</", "<\\/")
     html.append(f'</div><div class="nav">{theme["chrome"]["nav_hint"]}</div><script>const BAKED=null;const VIEW_ONLY=false;const SOURCES={sources};const SECS={secs};const DECK_CHECK={chk};{js}</script></body></html>')
-    return Rendered(spec, theme, deck, "\n".join(html), parts, errors)
+    r = Rendered(spec, theme, deck, "\n".join(html), parts, errors)
+    r.pieces, r.secs = pieces, json.loads(secs)
+    return r
 
 
 def _share_tags(meta, pages):
