@@ -51,6 +51,8 @@ Without an agent:
 pipx install studio-work                  # any system with Python 3.9+
 # or, with Homebrew:
 brew install os7borne/tap/studio-work
+# or, with npm (still needs Python 3.9+):
+npm install -g studio-work
 
 mkdir my-workspace
 cd my-workspace
