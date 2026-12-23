@@ -7,6 +7,7 @@ describe(folder) returns: {title, summary, search (list of {anchor, label, text}
 """
 import json
 import os
+import threading
 import time
 
 KINDS = {}
@@ -28,10 +29,41 @@ def _read(path, default):
         return default
 
 
-_BUDGET = [None]   # pictures one scan may still draw; the rest fill in on the next refresh, so a big library still opens quickly
 
 
-def _thumb(folder, html_name, bg=None):
+_PENDING = {}                 # folder -> page name, pictures waiting to be drawn in the background
+_PLOCK = threading.Lock()
+_WORKER = [None]
+
+
+def _drain():
+    """Draw the waiting pictures one at a time, off the request that asked for them."""
+    while True:
+        with _PLOCK:
+            if not _PENDING:
+                _WORKER[0] = None
+                return
+            folder, html_name = next(iter(_PENDING.items()))
+        try:
+            _thumb(folder, html_name, now=True)
+        except Exception:  # noqa: BLE001
+            pass
+        with _PLOCK:
+            _PENDING.pop(folder, None)
+
+
+def _queue(folder, html_name):
+    with _PLOCK:
+        _PENDING[folder] = html_name
+        if _WORKER[0] is None:
+            _WORKER[0] = threading.Thread(target=_drain, daemon=True)
+            _WORKER[0].start()
+
+
+_NOW = [True]   # False while the server lists the library: pictures are then drawn in the background
+
+
+def _thumb(folder, html_name, bg=None, now=None):
     """A picture of the first slide, page or tab, drawn by the same renderer as PNG export. Returns its file name, or None (the page then draws a plain card).
     Kept next to the item and redrawn only when its page is newer."""
     html = os.path.join(folder, html_name)
@@ -40,12 +72,15 @@ def _thumb(folder, html_name, bg=None):
         return None
     if os.path.exists(png) and os.path.getmtime(png) >= os.path.getmtime(html):
         return "thumb-cover-v2.png"
+    if now is None:
+        now = _NOW[0]
     try:
         from . import render as RD
-        if not RD.available() or (_BUDGET[0] is not None and _BUDGET[0] <= 0):
+        if not RD.available():
             return "thumb-cover-v2.png" if os.path.exists(png) else None
-        if _BUDGET[0] is not None:
-            _BUDGET[0] -= 1
+        if not now:   # a library request does not wait for Chrome: show the old picture (or a plain card) now, draw the new one in the background
+            _queue(folder, html_name)
+            return "thumb-cover-v2.png" if os.path.exists(png) else None
         data = RD.cover(folder)
         tmp = png + ".tmp"
         with open(tmp, "wb") as f:
@@ -132,10 +167,10 @@ def _history(folder):
 
 
 # ---------------------------------------------------------------- scanning
-def scan(root):
+def scan(root, background=False):
     """List every item under root (one level of folders). A folder that fails to read is shown with its error, never hidden."""
     items = []
-    _BUDGET[0] = 4
+    _NOW[0] = not background
     for name in sorted(os.listdir(root)):
         folder = os.path.join(root, name)
         if not os.path.isdir(folder) or name.startswith((".", "_")):
@@ -149,6 +184,9 @@ def scan(root):
                 item["history"] = _history(folder)
                 if kind in ("doc", "sheet") and item.get("open") and not item.get("thumb"):
                     item["thumb"] = _thumb(folder, item["open"])
+                with _PLOCK:
+                    if folder in _PENDING:
+                        item["thumb_pending"] = True
                 item["open"] = f"{name}/{item['open']}" if item.get("open") else None
                 if item.get("thumb"):
                     try:

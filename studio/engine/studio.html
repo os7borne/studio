@@ -232,6 +232,12 @@ function agentRows(){const oa=CONNS.connections||[],tk=CONNS.tokens||[];
  const rows=oa.map(c=>'<div class="usr"><div class="r"><b>'+esc(c.client)+' <span style="font-weight:400;color:var(--grey)">for '+esc(c.email)+'</span></b><button class="btn sec" data-disc="'+esc(c.id)+'" style="height:38px;font-size:14px">Disconnect</button></div><span class="foot" style="margin:0">Signed in with a browser &middot; connected '+esc(ago(c.created))+used(c.last_used)+'</span></div>')
   .concat(tk.map(t=>'<div class="usr"><div class="r"><b>'+esc(t.name)+' <span style="font-weight:400;color:var(--grey)">pasted token &middot; '+(t.scope==='write'?'can change things':'read only')+'</span></b><button class="btn sec" data-revtok="'+esc(t.name)+'" style="height:38px;font-size:14px">Revoke</button></div><span class="foot" style="margin:0">Created '+esc(t.created||'')+used(t.last_used)+'</span></div>'));
  return rows.length?rows.join(''):'<div class="note">No agents are connected yet. In Claude Code run <code>claude mcp add --transport http studio '+esc(location.origin)+'/mcp</code> and approve in the browser.</div>';}
+/* Pictures of docs and sheets are drawn in the background. While any are still being drawn, look again every few seconds and swap each one in as it arrives. */
+let thumbTries=0;
+function thumbWatch(){if(EMBED||thumbTries>=10||!DATA||!DATA.items.some(i=>i.thumb_pending))return;thumbTries++;
+ setTimeout(async()=>{try{const d=await (await fetch('api/library',{cache:'no-store'})).json(),by=new Map(d.items.map(i=>[i.id,i]));let ch=false;
+  DATA.items.forEach(i=>{const n=by.get(i.id);if(n&&(n.thumb!==i.thumb||n.thumb_v!==i.thumb_v||!!n.thumb_pending!==!!i.thumb_pending)){i.thumb=n.thumb;i.thumb_v=n.thumb_v;i.thumb_pending=n.thumb_pending;ch=true;}});
+  if(ch)render();}catch(e){}thumbWatch();},3000);}
 async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let j={};try{j=await r.json();}catch(e){}if(!r.ok)throw new Error(j.error||('Failed ('+r.status+')'));return j;}
 async function loadUsers(){try{USERS=await (await fetch('api/users',{cache:'no-store'})).json();}catch(e){MSG='Could not load people';}drawer();try{CONNS=await (await fetch('api/connections',{cache:'no-store'})).json();}catch(e){CONNS={connections:[],tokens:[]};}drawer();}
 async function loadHist(id){try{HIST[id]=await (await fetch('api/history/'+encodeURIComponent(id),{cache:'no-store'})).json();}catch(e){MSG='Could not load history';}drawer();}
@@ -299,5 +305,5 @@ document.addEventListener('click',e=>{const vt_=e.target.closest('[data-viewtpl]
 $('#q').addEventListener('input',render);
 document.addEventListener('change',e=>{const r=e.target.closest('[data-role],[data-deck]');if(r){const u=r.closest('.usr');if(u)usersSave(u.dataset.email);}});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement!==$('#q')){e.preventDefault();$('#q').focus();}else if(e.key==='Escape'&&OPEN){OPEN='';MSG='';render();}});
-(async()=>{DATA=EMBED||await (await fetch('api/library',{cache:'no-store'})).json();chips();meBar();render();})().catch(e=>{$('#list').innerHTML='<div class="empty"><b>Could not load the library</b><span>'+esc(e)+'</span></div>';});
+(async()=>{DATA=EMBED||await (await fetch('api/library',{cache:'no-store'})).json();chips();meBar();render();thumbWatch();})().catch(e=>{$('#list').innerHTML='<div class="empty"><b>Could not load the library</b><span>'+esc(e)+'</span></div>';});
 </script></body></html>

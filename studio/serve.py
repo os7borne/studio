@@ -260,7 +260,7 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 body = L.page_html().encode("utf-8")
             elif body is None and library and path == "/api/library":
                 from . import library as L
-                data = L.scan(root)
+                data = L.scan(root, background=True)
                 if guard:
                     me = self._who()
                     data["items"] = [i for i in data["items"] if me.level(i["id"]) >= 1]

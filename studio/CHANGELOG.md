@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4
+- **Library, "Changed" time:** a sheet no longer looks freshly edited after an update or a deploy. Rebuilding a sheet's page to catch up with newer code used to rewrite `sheet.json` and move its time to now, which put every sheet at the top of the list. A rebuild now leaves the file alone when nothing changed, and keeps the sheet's real last-changed time when it did.
+- **Library, pictures:** the library no longer waits for the first-page pictures of docs, sheets and decks to be drawn. It opens at once, draws any missing or out-of-date picture in the background one at a time, and the page swaps each one in as it is ready.
+
 ## 0.3.3
 - **Docs, no more reloads:** moving, duplicating, deleting, adding, replacing or retyping a block (and Undo and Redo) now updates the open page in place. The page keeps its scroll position, and a block you move stays where your eye was. If the page cannot apply a change it still reloads, and it now returns to where you were once fonts and images have loaded, not to the top.
 - **Docs, view and edit:** switching between them now eases. The page makes room for the tool bar gradually, the tool bar and the bottom bars fade in, and rebuilding the pages no longer jumps the scroll. Reduced-motion settings turn the animation off.

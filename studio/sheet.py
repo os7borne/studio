@@ -53,9 +53,16 @@ def save(folder, spec):
     ensure(spec)
     recalc(spec)
     p = os.path.join(folder, "sheet.json")
+    text = json.dumps(spec, indent=1, ensure_ascii=False)
+    try:
+        with open(p, encoding="utf-8") as f:
+            if f.read() == text:
+                return   # nothing changed: leave the file alone, so rebuilding a page never makes the sheet look edited
+    except OSError:
+        pass
     tmp = p + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(spec, f, indent=1, ensure_ascii=False)
+        f.write(text)
     os.replace(tmp, p)
     keep_owner(p)
 
@@ -551,7 +558,12 @@ def describe(folder):
     p, h = os.path.join(folder, "sheet.json"), os.path.join(folder, out)
     here = os.path.dirname(__file__)
     if not os.path.exists(h) or os.path.getmtime(h) < os.path.getmtime(p) or any(os.path.getmtime(h) < os.path.getmtime(os.path.join(here, f)) for f in ("sheet.py", "engine/sheet.js", "engine/sheet.css", "engine/pill.js")):
+        m0 = os.path.getmtime(p)
         build(folder)
+        try:
+            os.utime(p, (m0, m0))   # a rebuild to catch up with newer code is not an edit: keep the time the sheet was last changed
+        except OSError:
+            pass
         spec = load(folder)
     d = describe_spec(spec)
     chk = check_spec(spec)
