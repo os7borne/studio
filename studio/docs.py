@@ -15,9 +15,12 @@ import html
 import json
 import os
 import re
+import shutil
 
 from . import blocks as K, components, history
 from .blocks import block, _st
+from .clean import clean_block, clean_html
+from .security import keep_owner
 from .build import HERE, load_theme, theme_root, _share_tags
 
 
@@ -146,16 +149,16 @@ def apply_to_spec(spec, ops):
         if kind == "meta":
             for k, v in (o.get("meta") or {}).items():
                 if k in ("title", "subtitle", "author", "date", "description"):
-                    spec["meta"][k] = str(v)
+                    spec["meta"][k] = clean_html(str(v))
         elif kind == "replace":
             i = _idx(bl, o["id"])
             _valid(o["block"])
-            new = copy.deepcopy(o["block"])
+            new = clean_block(o["block"])
             new["id"] = bl[i]["id"]
             bl[i] = new
         elif kind == "add":
             _valid(o["block"])
-            new = copy.deepcopy(o["block"])
+            new = clean_block(copy.deepcopy(o["block"]))
             new["id"] = _new_id(bl, new.get("id") or new.get("html") or new["type"])
             at = 0 if o.get("after") in (None, "", "start") else _idx(bl, o["after"]) + 1
             bl.insert(at, new)
@@ -180,7 +183,7 @@ def apply_to_spec(spec, ops):
                 raise OpError("blocks must be a non-empty list")
             for b in new:
                 _valid(b)
-            bl[:] = copy.deepcopy(new)
+            bl[:] = clean_block(copy.deepcopy(new))
         else:
             raise OpError(f"unknown operation '{kind}'")
     return spec
@@ -195,10 +198,11 @@ def apply(folder, ops):
     parts = {}
     render_html(spec, folder, parts=parts)  # raises if any block fails to render
     bak = path + ".bak"
-    if os.path.exists(path):
-        os.replace(path, bak)
-    with open(path, "w", encoding="utf-8") as f:
+    shutil.copyfile(path, bak)
+    with open(path + ".tmp", "w", encoding="utf-8") as f:
         json.dump(spec, f, indent=1, ensure_ascii=False)
+    os.replace(path + ".tmp", path)   # in one step, so there is never a moment without a doc.json
+    keep_owner(path)
     build(folder)
     # what a page that is already open needs to update itself without reloading: the new block list, and the markup of only the blocks that are new or changed
     now = {b["id"]: json.dumps(b, sort_keys=True) for b in spec["blocks"]}

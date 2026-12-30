@@ -108,7 +108,7 @@ document.getElementById('edbtn').addEventListener('click',e=>{e.stopPropagation(
   at=to;applying=false;refresh();if(window.rzHide)rzHide();sync();}
  const tb=StudioPill.toolbar({
   items:[{id:'undo',tip:'Undo',html:TBI.undo},{id:'redo',tip:'Redo',html:TBI.redo},'sep',{id:'bold',tip:'Bold (Ctrl B)',html:TBI.bold},{id:'italic',tip:'Italic (Ctrl I)',html:TBI.italic},{id:'underline',tip:'Underline (Ctrl U)',html:TBI.underline},{id:'tcolor',tip:'Text colour',color:'#FFFFFF',glyph:'text'},'sep',
-   {id:'link',tip:'Link (Ctrl K)',html:TBI.link},{id:'align',tip:'Align the text',options:[['left','Left'],['center','Centre'],['right','Right']]},{id:'fsize',tip:'Font size of the selected text',options:[['','Size'],['12','12'],['14','14'],['16','16'],['18','18'],['20','20'],['24','24'],['28','28'],['32','32'],['40','40'],['48','48'],['56','56'],['64','64']]},{id:'ul',tip:'Bulleted list',html:TBI.ul},{id:'ol',tip:'Numbered list',html:TBI.ol},'sep',{id:'clear',tip:'Clear formatting',html:TBI.clear},
+   {id:'link',tip:'Link (Ctrl K)',html:TBI.link},{id:'align',tip:'Align the text',options:[['left','Left'],['center','Centre'],['right','Right']]},{id:'fsize',tip:'Font size of the selected text',options:[['','Size'],['12','12'],['14','14'],['16','16'],['18','18'],['20','20'],['24','24'],['28','28'],['32','32'],['40','40'],['48','48'],['56','56'],['64','64']]},{id:'ul',tip:'Bulleted list',html:TBI.ul},{id:'ol',tip:'Numbered list',html:TBI.ol},'sep',{id:'clear',tip:'Clear formatting',html:TBI.clear},{id:'ask',tip:'Leave a request for your agent on this box',ask:true},
    '<span class="rg"><button type="button" id="edreset" class="txt" data-tip="Discard all saved edits and restore the original slides" style="display:none">Reset edits</button><button type="button" id="edsave" class="txt pri" data-tip="Save changes (Cmd+S)" style="display:none">Save</button></span>',
    {hint:'Press Edit to change the text'}],
   onTool:(id,btn)=>{
@@ -116,6 +116,7 @@ document.getElementById('edbtn').addEventListener('click',e=>{e.stopPropagation(
    else if(id==='bold'||id==='italic'||id==='underline'){document.execCommand(id);sync();}
    else if(id==='clear'){document.execCommand('removeFormat');document.execCommand('unlink');sync();}
    else if(id==='link')linkBox();
+   else if(id==='ask'){const el=editing&&(edEl()||(rzEl&&rzEl.isConnected&&slides[i].contains(rzEl)?rzEl:null));if(!el){setCommenting(true);return;}const w=String(getSelection()||'').trim().slice(0,200),r=el.getBoundingClientRect();cmForEl(el,r.left,Math.max(60,Math.min(r.bottom,innerHeight-340)),w);}
    else if(id==='ul'||id==='ol'){const el=edEl();if(el){document.execCommand(id==='ul'?'insertUnorderedList':'insertOrderedList');el.dispatchEvent(new Event('input',{bubbles:true}));sync();}}
    else if(id==='fsize'){const el=edEl(),v=parseInt(btn.value,10);if(el&&v&&!getSelection().isCollapsed){document.execCommand('fontSize',false,'7');
     el.querySelectorAll('font[size="7"]').forEach(f=>{const sp=document.createElement('span');sp.style.fontSize=v+'px';while(f.firstChild)sp.appendChild(f.firstChild);sp.querySelectorAll('[style*="font-size"]').forEach(y=>{y.style.fontSize='';});f.replaceWith(sp);});
@@ -282,7 +283,7 @@ function cmClose(){if(cmPop){cmPop.remove();cmPop=null;}if(document.body.classLi
 function cmTarget(el){const k=el.dataset.ed||el.dataset.el;const tg={key:k};
  if(el.classList.contains('viz')){tg.kind='chart or diagram';try{tg.text=JSON.parse(el.dataset.spec).kind;}catch(e){}}else if(el.tagName==='IMG'){tg.kind='image';tg.src=el.getAttribute('src');}else if(el.tagName.toLowerCase()==='svg'){tg.kind='icon or diagram';}else{tg.kind='text';tg.text=el.textContent.trim().slice(0,120);}
  const cx=el.closest('.card,.row,.pillar,.bx,.step,li');if(cx&&cx!==el)tg.context=cx.textContent.trim().replace(/\s+/g,' ').slice(0,80);return tg;}
-function cmForEl(el,cx,cy){const sl=el.closest('.slide');const r=el.getBoundingClientRect(),sr=sl.getBoundingClientRect(),sc=sr.width/1440;const tg=cmTarget(el);
+function cmForEl(el,cx,cy,words){const sl=el.closest('.slide');const r=el.getBoundingClientRect(),sr=sl.getBoundingClientRect(),sc=sr.width/1440;const tg=cmTarget(el);if(words)tg.selection=words;
  cmOpen({id:Date.now().toString(36),slideId:sl.dataset.sid,title:(sl.querySelector('.title')||{}).textContent||'',slide:slides.indexOf(sl)+1,x:Math.round((r.right-sr.left)/sc),y:Math.round((r.top-sr.top)/sc),type:tg.kind==='text'?'Edit text':'Other',text:'',target:tg,status:'open',isNew:true},cx,cy);}
 function cmNew(e){const sl=slides[i];const r=sl.getBoundingClientRect();const sc=r.width/1440;
  const t=document.elementFromPoint(e.clientX,e.clientY);const el=t&&t.closest('[data-ed],[data-el]');

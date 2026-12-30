@@ -305,10 +305,19 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 return
             raw = self.rfile.read(int(self.headers.get("Content-Length", 0)))
             try:
-                json.loads(raw)
+                data = json.loads(raw)
             except ValueError:
                 self.send_error(400)
                 return
+            if parts[-1] == "edits.json" and isinstance(data, dict):  # text typed into slides is shown to everyone who opens the deck
+                from .clean import clean_html
+                dirty = False
+                for e in data.values():
+                    if isinstance(e, dict) and isinstance(e.get("h"), str):
+                        h = clean_html(e["h"])
+                        dirty, e["h"] = dirty or h != e["h"], h
+                if dirty:
+                    raw = json.dumps(data, indent=1, ensure_ascii=False).encode("utf-8")
             dest = os.path.join(root, *parts)
             with open(dest + ".tmp", "wb") as f:
                 f.write(raw)
@@ -346,6 +355,8 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 return self._restore(parts[0])
             if (library and len(parts) == 2 and parts[1] == "sheet-ops" and not parts[0].startswith(".")) or (not library and parts == ["sheet-ops"]):
                 return self._sheet_ops(os.path.join(root, parts[0]) if library else root, parts[0] if library else None)
+            if parts[-1] == "upload-image" and len(parts) == (2 if library else 1):
+                return self._upload_image(os.path.join(root, parts[0]) if library else root, parts[0] if library else None)
             if library:
                 folder = os.path.join(root, parts[0]) if len(parts) == 2 and parts[1] == "apply-ops" and not parts[0].startswith(".") else None
             else:
@@ -360,7 +371,10 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             try:
                 ops = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))["ops"]
                 from . import structure, docs
+                from .clean import clean_block
                 is_doc = docs.is_doc(folder)
+                if not is_doc:
+                    ops = [dict(o, slide=clean_block(o["slide"])) if isinstance(o.get("slide"), dict) else o for o in ops]
                 with _LOCK:
                     Hist.ensure_baseline(folder)
                     try:
@@ -421,6 +435,28 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 if code != 200:
                     guard._fail(ip)
             self._cors_json(out, code)
+
+        def _upload_image(self, folder, name):
+            """A picture chosen, dropped or pasted in the page: the raw file is the request body, ?name= is what it was called. Answers {"src": file name in assets/}."""
+            from urllib.parse import parse_qs, urlsplit
+            from . import uploads as U
+            if (name or "").startswith(".") or not _is_item(folder):
+                return self._deny(403, "no such item")
+            if not same_origin(self.headers):
+                return self._deny(403, "cross-site request refused")
+            if library and not self._allow(name, 3, "add a picture"):
+                return
+            try:
+                n = int(self.headers.get("Content-Length", 0))
+                if n > U.MAX_BYTES:
+                    self.close_connection = True
+                    return self._deny(413, "pictures can be up to 15 MB")
+                out, code = {"src": U.save_image(folder, (parse_qs(urlsplit(self.path).query).get("name") or [""])[0], self.rfile.read(n))}, 200
+            except (U.UploadError, ValueError) as e:
+                out, code = {"error": str(e)}, 400
+            if guard:
+                guard.audit(self.ident, "upload", name or "", code == 200, out.get("error", ""))
+            self._json(out, code)
 
         def _sheet_ops(self, folder, name):
             """The sheet page's edits: cells, formats, widths, tabs. Needs the editor role for this sheet."""

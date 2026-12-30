@@ -17,6 +17,7 @@ body.doc{font-family:var(--font-body);color:var(--ink)}
 .dh2{font-family:var(--font-display);font-size:32px;margin-top:6px}
 .dh3{font-family:var(--font-body);font-size:20px;font-weight:700;color:var(--blue)}
 .dp{font-size:20px;line-height:1.55}
+.dp:empty,.dh:empty,.blk li:empty{min-height:1.5em}   /* an empty line keeps its height, in view mode too */
 .blk>ul,.blk>.dol{font-size:20px;line-height:1.5;padding-left:34px;display:flex;flex-direction:column;gap:8px}
 .blk>ul{list-style:disc}.blk>.dol{list-style:decimal}
 .dq{border:none;margin:0;padding:6px 0 6px 28px;border-left:4px solid var(--blue)}
@@ -48,7 +49,9 @@ body.editing .dpb{height:26px;border-top:2px dashed #b9c4d6;position:relative}
 body.editing .dpb:after{content:"Page break";position:absolute;right:0;top:4px;font-size:14px;color:#8a97ab}
 body.editing [contenteditable],body.editing [data-ed]{cursor:text;outline:none}   /* no boxes until you point at a block (the shared deck rule draws them) */
 body.editing [data-m]:hover{outline:1px dashed rgba(47,111,237,.45);outline-offset:3px}
-body.editing [contenteditable]:focus{outline:2px solid #2f6fed;background:rgba(47,111,237,.06)}
+body.editing [contenteditable]:focus{outline:1px solid rgba(47,111,237,.3);outline-offset:4px}
+body.editing .tbl [contenteditable]:focus{outline:2px solid #2f6fed;outline-offset:-2px}
+body.editing .tbl .c{min-height:30px}
 body.editing [contenteditable]:empty:before{content:attr(data-ph);color:#9aa7ba}
 .menu{position:fixed;z-index:60;background:#fff;border:1px solid #cbd3df;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:6px;display:grid;grid-template-columns:1fr 1fr;gap:4px;font:700 13px Calibri,Carlito,sans-serif}
 .menu button{background:#f1f4f9;border:none;border-radius:5px;padding:7px 12px;text-align:left;cursor:pointer;color:#1b2330}.menu button:hover{background:#dfe8fb}

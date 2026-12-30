@@ -139,14 +139,20 @@ window.StudioPill=(function(){
              {id, tip, label, menu: true}         a button with a drop-down arrow and a changing label
              {id, tip, options:[[value,label],...]}  a drop-down list; onTool(id, select, value) when it changes
              {id, tip, color:'#FFF2CC', glyph:'fill'|'text'}  a colour button with a swatch under its icon; open StudioPill.palette from onTool
+             {id:'ask', tip, ask:true}            the Ask agent button: always in view at the right end; the app opens its comment box on what is selected
+             any item may carry more:true to live in the More panel; when the window is narrow, the last tools move there by themselves
              any item may carry dom:'elementId' to give its element a page id (for an app's older handlers)
              {hint: 'text'}                       a quiet note at the right, shown while the bar is idle
     The returned element has: state(id, {on, dis, label, value (drop-down), color (swatch)}), idle(bool), enable(bool) (shows the bar in edit mode).
     StudioPill.toolbar.menu(anchor, [{k, label, cur}], onPick)   a small menu under a button; click the button again to close it
     StudioPill.toolbar.link(anchor, {href, removable, onApply(url or ''), onCancel, onError(msg)})   the link box; refuses unsafe addresses
+    StudioPill.toolbar.pickImage({url, onDone(file name), onError(msg)})   choose a picture and upload it; uploadImage(file, o) does the same for one already in hand
     StudioPill.toolbar.close()  closes any menu or link box */
  const tbSvg=(d,w)=>'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="'+(w||2)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
  const tbIcons={
+  more:tbSvg('<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'),
+  image:tbSvg('<rect x="3" y="4.5" width="18" height="15" rx="2.2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 18 5.5-5 3.5 3 3-2.6 4.5 4"/>'),
+  ask:tbSvg('<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M12 7.6l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="currentColor" stroke="none"/>'),
   chev:'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
   bold:'<span class="g b">B</span>',italic:'<span class="g i">I</span>',underline:'<span class="g u">U</span>',
   link:tbSvg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>'),
@@ -166,20 +172,43 @@ window.StudioPill=(function(){
  let tbPop=null,tbPopKind='';
  function tbClose(){if(tbPop){tbPop.remove();tbPop=null;tbPopKind='';}}
  function tbPlace(p,x){const r=x.getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left))+'px';p.style.top=(r.bottom+8)+'px';}
- document.addEventListener('mousedown',e=>{if(tbPop&&!e.target.closest('.tbpop,#tbar'))tbClose();});
+ document.addEventListener('mousedown',e=>{if(tbPop&&!e.target.closest('.tbpop,#tbar'))tbClose();if(!e.target.closest('#tbar .mpan,#tbar .mbtn,.tbpop,.clrpop'))tbMore(false);});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')tbMore(false);});
+ function tbMore(v){const p=document.querySelector('#tbar .mpan');if(!p)return;p.classList.toggle('open',v);const b=document.querySelector('#tbar .mbtn');b.classList.toggle('on',v);b.setAttribute('aria-expanded',v?'true':'false');
+  if(v){const t=b.parentNode.getBoundingClientRect(),r=b.getBoundingClientRect();p.style.left=Math.max(4,Math.min(r.left-t.left,t.width-p.offsetWidth-8))+'px';}}
  function toolbar(o){
   const tb=document.createElement('div');tb.id='tbar';
-  tb.innerHTML=o.items.map(x=>{
+  const mark=(x,h)=>x&&x.more?h.replace(/^<(\w+)/,'<$1 data-more="1"'):h;
+  tb.innerHTML=o.items.map(x=>mark(x,(()=>{
    if(!x)return '';if(x==='sep')return '<i></i>';if(typeof x==='string')return x;
    if(x.hint)return '<span class="hint">'+esc(x.hint)+'</span>';
    const a=' data-t="'+esc(x.id)+'"'+(x.tip?' data-tip="'+esc(x.tip)+'" aria-label="'+esc(x.tip)+'"':'');
    const d=x.dom?' id="'+esc(x.dom)+'"':'';
+   if(x.ask)return '<button type="button" class="ask"'+d+a+'>'+tbIcons.ask+'<span>Ask agent</span></button>';
    if(x.options)return '<select'+d+' data-t="'+esc(x.id)+'"'+(x.tip?' title="'+esc(x.tip)+'" aria-label="'+esc(x.tip)+'"':'')+'>'+x.options.map(v=>'<option value="'+esc(v[0])+'">'+esc(v[1])+'</option>').join('')+'</select>';
    if(x.color!==undefined)return '<button type="button" class="clr"'+d+a+'>'+(x.glyph==='text'?'<b class="ta">A</b>':x.glyph==='hl'?tbIcons.hilite:tbIcons.fill)+'<i class="cb" style="background:'+esc(x.color)+'"></i></button>';
    if(x.menu)return '<button type="button" class="sel"'+d+a+'><span class="tl">'+esc(x.label||'')+'</span>'+tbIcons.chev+'</button>';
-   return '<button type="button"'+(x.cls?' class="'+x.cls+'"':'')+d+a+'>'+(x.html||'')+'</button>';}).join('');
-  tb.insertAdjacentHTML('beforeend','<span class="svst" role="status" aria-live="polite"></span>');
-  document.body.appendChild(tb);
+   return '<button type="button"'+(x.cls?' class="'+x.cls+'"':'')+d+a+'>'+(x.html||'')+'</button>';})())).join('');
+  // the tools in order, then More, then what stays at the right: save status, the app's own group (.rg), the hint and Ask agent
+  const right=[...tb.querySelectorAll(':scope>.hint,:scope>.rg,:scope>.ask')],tools=[...tb.children].filter(e=>!right.includes(e));
+  const mb=document.createElement('button'),mp=document.createElement('div'),sv=document.createElement('span');
+  mb.type='button';mb.className='mbtn';mb.dataset.tip='More tools';mb.setAttribute('aria-label','More tools');mb.innerHTML=tbIcons.more;mp.className='mpan';sv.className='svst';sv.setAttribute('role','status');sv.setAttribute('aria-live','polite');
+  tb.append(mb,sv);['hint','rg','ask'].forEach(c=>right.filter(e=>e.classList.contains(c)).forEach(e=>tb.append(e)));tb.append(mp);
+  const pinned=tools.filter(e=>e.dataset.more),flow=tools.filter(e=>!e.dataset.more);let shownN=-1,lastW=0;
+  mb.addEventListener('click',()=>tbMore(!mp.classList.contains('open')));
+  // keep as many tools on the bar as fit; the rest go to the front of the More panel, in the same order
+  function fitTools(force){
+   const w=tb.clientWidth;if(!w||(w===lastW&&!force))return;lastW=w;
+   flow.forEach(e=>tb.insertBefore(e,mb));
+   const wide=e=>{const c=getComputedStyle(e);return e.offsetWidth+parseFloat(c.marginLeft)+parseFloat(c.marginRight)+2;};
+   const ask=tb.querySelector(':scope>.ask'),room=w-24-(ask?ask.offsetWidth+10:0)-(tb.querySelector(':scope>.rg')?170:0)-128-36;
+   let used=0,n=0;for(const e of flow){used+=wide(e);if(used>room)break;n++;}
+   while(n&&n<flow.length&&flow[n-1].tagName==='I')n--;
+   flow.slice(0,n).forEach(e=>tb.insertBefore(e,mb));mp.append(...flow.slice(n),...pinned);
+   if(n!==shownN){shownN=n;tbMore(false);}
+   mb.style.display=mp.querySelector('button,select')?'':'none';
+  }
+  document.body.appendChild(tb);fitTools();tb.fit=fitTools;if(window.ResizeObserver)new ResizeObserver(()=>fitTools()).observe(tb);
   tb.addEventListener('mousedown',e=>{if(!e.target.closest('.tbpop,select,input'))e.preventDefault();});   // a tool must not take the text selection away
   tb.addEventListener('change',e=>{const l=e.target.closest('select[data-t]');if(l&&o.onTool)o.onTool(l.dataset.t,l,l.value);});
   tb.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.classList.contains('dis'))return;if(o.onTool)o.onTool(b.dataset.t,b);});
@@ -225,6 +254,25 @@ window.StudioPill=(function(){
    el.dispatchEvent(new Event('input',{bubbles:true}));if(o.onApply)o.onApply(v||(bg?'#FFFF00':base));};
   palette(btn,{title:bg?'Highlight':'Text colour',value:cur,clearLabel:bg?'No highlight':'Default colour',onPick:apply,onClear:()=>apply(null)});
  };
+ // Pictures: send one to the item's assets folder. PNG, JPEG and GIF go as they are; other kinds, and very large ones, are redrawn first so exports can use them.
+ const MAXPX=2400;
+ toolbar.uploadImage=async function(file,o){
+  try{
+   if(!/^image\//.test(file.type)||file.type==='image/svg+xml')throw new Error('Choose a PNG, JPEG, GIF or WebP picture');
+   const u=URL.createObjectURL(file),im=new Image();
+   try{await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error('That picture could not be read'));im.src=u;});}finally{setTimeout(()=>URL.revokeObjectURL(u),1000);}
+   let body=file;const big=Math.max(im.naturalWidth,im.naturalHeight)/MAXPX;
+   if(file.type!=='image/gif'&&(big>1||!/^image\/(png|jpeg)$/.test(file.type))){
+    const c=document.createElement('canvas'),k=Math.max(1,big);c.width=Math.round(im.naturalWidth/k);c.height=Math.round(im.naturalHeight/k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    body=await new Promise(ok=>c.toBlob(ok,file.type==='image/jpeg'?'image/jpeg':'image/png',.9));if(!body)throw new Error('That picture could not be read');}
+   if(body.size>15*1024*1024)throw new Error('Pictures can be up to 15 MB');
+   const r=await fetch(o.url+'?name='+encodeURIComponent(file.name||'image'),{method:'POST',headers:{'Content-Type':body.type||'application/octet-stream'},body:body}),j=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(j.error||'Picture not saved ('+r.status+')');
+   await o.onDone(j.src);return j.src;
+  }catch(e){if(o.onError)o.onError(e.message);return null;}
+ };
+ toolbar.pickImage=function(o){const i=document.createElement('input');i.type='file';i.accept='image/png,image/jpeg,image/gif,image/webp';i.style.display='none';i.className='tbfile';document.querySelectorAll('.tbfile').forEach(x=>x.remove());document.body.appendChild(i);
+  i.onchange=()=>{const f=i.files[0];i.remove();if(f)toolbar.uploadImage(f,o);};i.click();};
  // Pasting a web address over selected text makes that text a link (returns true when it did)
  toolbar.pasteLink=function(e){const s=getSelection();if(!s.rangeCount||s.isCollapsed)return false;const t=((e.clipboardData&&e.clipboardData.getData('text/plain'))||'').trim();if(!/^(https?:\/\/|mailto:|www\.)\S+$/i.test(t))return false;const u=safeUrl(t);if(!u)return false;e.preventDefault();document.execCommand('createLink',false,u);return true;};
  toolbar.link=(anchor,o)=>{

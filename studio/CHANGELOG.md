@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+- **Docs, typing:** Enter starts a new paragraph (or bullet) and Shift+Enter a new line, Backspace at the start joins a block to the one above, Enter on an empty bullet leaves the list, and the arrow keys move from block to block. A save that fails is sent again with the next change.
+- **Docs, tables:** click any cell to type in it, Tab and Enter move between cells, and a Table list in the top bar adds and deletes rows and columns.
+- **Docs, paste:** text from Word, Google Docs or a web page keeps its headings, lists, tables, bold, italic and links, and leaves its fonts, sizes and colours behind.
+- **Docs, pictures:** insert one from the top bar or the Add menu, or paste it. The bar above a picture replaces it or changes its size.
+- **Ask agent:** a button in the top bar of docs, decks and sheets that leaves a request for your agent on what you have selected (the words, the text box or the cells). It is an ordinary comment, so the agent finds it with `get_open_comments`.
+- **Top bar:** tools that are rarely needed, or that do not fit the window, sit under More instead of running off the edge.
+- **Safety:** text saved into docs, and text typed into slides, is cleaned on the server: scripts, event handlers, frames and unsafe links are removed. Formatting stays.
+
 ## 0.3.4
 - **Library, "Changed" time:** a sheet no longer looks freshly edited after an update or a deploy. Rebuilding a sheet's page to catch up with newer code used to rewrite `sheet.json` and move its time to now, which put every sheet at the top of the list. A rebuild now leaves the file alone when nothing changed, and keeps the sheet's real last-changed time when it did.
 - **Library, pictures:** the library no longer waits for the first-page pictures of docs, sheets and decks to be drawn. It opens at once, draws any missing or out-of-date picture in the background one at a time, and the page swaps each one in as it is ready.

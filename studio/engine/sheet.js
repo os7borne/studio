@@ -400,16 +400,17 @@ StudioPill.build(bar,{back:showBack,items:['<span id="edst"></span>',
 const TBI=StudioPill.toolbar.icons;
 const TB=StudioPill.toolbar({items:[{id:'undo',dom:'undo',tip:'Undo (⌘Z)',html:TBI.undo},{id:'redo',dom:'redo',tip:'Redo (⇧⌘Z)',html:TBI.redo},'sep',
  {id:'bold',dom:'bb',tip:'Bold (⌘B)',html:TBI.bold},{id:'italic',dom:'bi',tip:'Italic (⌘I)',html:TBI.italic},{id:'underline',dom:'bu',tip:'Underline (⌘U)',html:TBI.underline},'sep',
- {id:'fill',dom:'bgc',tip:'Fill colour',color:'#FFF2CC',glyph:'fill'},{id:'tcolor',dom:'tcc',tip:'Text colour',color:'#0F2038',glyph:'text'},{id:'nof',dom:'nof',tip:'Remove fill and text colour',html:'∅'},'sep',
+ {id:'fill',dom:'bgc',tip:'Fill colour',color:'#FFF2CC',glyph:'fill'},{id:'tcolor',dom:'tcc',tip:'Text colour',color:'#0F2038',glyph:'text'},{id:'nof',dom:'nof',tip:'Remove fill and text colour',html:'∅',more:true},'sep',
+ {id:'numfmt',dom:'fm',tip:'Number format',options:FMTS},
  {id:'align',dom:'al',tip:'Align',options:[['','Align'],['left','Left'],['center','Centre'],['right','Right']]},
  {id:'wrap',dom:'bw',tip:'Wrap text in the cell',html:TBI.wrap},
  {id:'borders',dom:'bd',tip:'Borders',options:[['','Borders'],['all','All borders'],['outer','Outer border'],['top','Top border'],['bottom','Bottom border'],['none','No borders']]},
  {id:'rows',dom:'rc',tip:'Insert or delete rows and columns at the selection',options:[['','Rows & columns'],['ir','Insert row above'],['ib','Insert row below'],['ic','Insert column left'],['id','Insert column right'],['dr','Delete row'],['dc','Delete column']]},
  {id:'sort',dom:'so',tip:'Sort the rows by the selected column (select a range, or one cell to sort the whole sheet; a frozen first row stays on top)',options:[['','Sort'],['asc','Sort A to Z'],['desc','Sort Z to A']]},
  {id:'freeze',dom:'fz',tip:'Freeze rows and columns so they stay in view while you scroll',options:[['0,0','Freeze: none'],['1,0','Freeze: 1 row'],['2,0','Freeze: 2 rows'],['3,0','Freeze: 3 rows'],['0,1','Freeze: 1 col'],['1,1','Freeze: 1 row, 1 col']]},
- {id:'numfmt',dom:'fm',tip:'Number format',options:FMTS},
- {id:'decm',dom:'dm',tip:'Fewer decimals',html:'<span class="g sp">.0←</span>'},{id:'decp',dom:'dp',tip:'More decimals',html:'<span class="g sp">.00→</span>'}
- ]});
+ {id:'decm',dom:'dm',tip:'Fewer decimals',html:'<span class="g sp">.0←</span>',more:true},{id:'decp',dom:'dp',tip:'More decimals',html:'<span class="g sp">.00→</span>',more:true},
+ {id:'ask',tip:'Leave a request for your agent on these cells',ask:true}
+ ],onTool:id=>{if(id==='ask')askAgent();}});
 $('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 $$('#bar button').forEach(b=>{if(!b.textContent.trim()&&!b.id.match(/^(bb|bi|nof)$/))b.classList.add('ic');});
 const pb=document.createElement('div');pb.className='pbar';
@@ -489,16 +490,21 @@ function renderPins(){
  const n=COMMENTS.filter(c=>c.status!=='done').length,bd=$('#cm .badge');bd.textContent=n;bd.style.display=n?'':'none';if(PHU)PHU.badge(n);
 }
 function cmClose(){if(cmPop){cmPop.remove();cmPop=null;}document.body.classList.remove('cmsheet');}
-function cmCell(r,c,e){
- const ref=refOf(r,c),id=T().name+'!'+ref,old=COMMENTS.find(k=>k.blockId===id&&k.status!=='done')||COMMENTS.find(k=>k.blockId===id);
- const tg={kind:'cell',tab:T().name,ref:ref,text:(editText(ref)||'(empty)').slice(0,120)};if(cell(ref)&&cell(ref).f!=null)tg.shown=shown(ref);
+function cmCell(r,c,e,range){
+ const ref=refOf(r,c),id=T().name+'!'+ref,old=range?null:COMMENTS.find(k=>k.blockId===id&&k.status!=='done')||COMMENTS.find(k=>k.blockId===id);
+ const tg={kind:'cell',tab:T().name,ref:ref,text:(editText(ref)||'(empty)').slice(0,120)};if(cell(ref)&&cell(ref).f!=null)tg.shown=shown(ref);if(range)tg.range=range;
  cmOpen(old||{id:Date.now().toString(36),blockId:id,title:T().name+' '+ref+(shown(ref)?': '+shown(ref).slice(0,50):''),page:1,type:'Change a value',text:'',target:tg,status:'open',isNew:true},e.clientX,e.clientY);
+}
+// Ask agent: a comment on the selected cells, which the agent finds with get_open_comments
+function askAgent(){
+ commitEdit();const q=rect(),td=tdAt(sel.fr,sel.fc)||gr,b=td.getBoundingClientRect(),one=q.r1===q.r2&&q.c1===q.c2;
+ cmCell(q.r1,q.c1,{clientX:b.right-10,clientY:b.bottom-10},one?'':refOf(q.r1,q.c1)+':'+refOf(q.r2,q.c2));
 }
 function cmOpen(c,cx,cy){
  cmClose();const pop=document.createElement('div');pop.className='cmpop';
  pop.style.cssText='left:'+Math.max(8,Math.min(cx+16,innerWidth-356))+'px;top:'+Math.max(8,Math.min(cy+16,innerHeight-330))+'px';
  const ro=!CANC;
- pop.innerHTML='<div class="hd">Comment <span>'+esc((c.target&&c.target.tab||'')+' '+(c.target&&c.target.ref||''))+'</span></div>'
+ pop.innerHTML='<div class="hd">Comment <span>'+esc((c.target&&c.target.tab||'')+' '+(c.target&&(c.target.range||c.target.ref)||''))+'</span></div>'
   +'<select>'+CTYPES.map(t=>'<option'+(t===c.type?' selected':'')+'>'+t+'</option>').join('')+'</select>'
   +'<textarea rows="4" placeholder="What should change? Be as specific as you like."></textarea>'
   +'<div class="bt"><button data-a="x">'+(ro?'Close':'Cancel')+'</button>'+(ro?'':(c.isNew?'':'<button class="dg" data-a="d">Delete</button><button data-a="m">'+(c.status==='done'?'Reopen':'Mark done')+'</button>')+'<button class="pri" data-a="s">Save</button>')+'</div>';

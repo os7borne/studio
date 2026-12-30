@@ -451,7 +451,16 @@ body.deck.mode-edit.tbon .ctp{top:62px}
 #tbar.idle .rg{display:none}
 #tbar select.dis,#tbar select:disabled{opacity:.35;cursor:default;pointer-events:none}
 #tbar .g.sp{font:600 14px Arial,sans-serif}#tbar .g.sp sup,#tbar .g.sp sub{font-size:10px}
-@media (max-width:1320px){#tbar{overflow-x:auto;scrollbar-width:none}}
+/* More: tools that are rarely needed, or that do not fit the window */
+#tbar .mpan{display:none;position:absolute;top:calc(100% + 6px);left:0;max-width:min(380px,calc(100vw - 40px));flex-wrap:wrap;align-items:center;gap:4px;padding:8px;background:#fff;border:1px solid #dbe3ef;border-radius:10px;box-shadow:0 10px 28px rgba(15,32,56,.2)}
+#tbar .mpan.open{display:flex}#tbar .mpan>i{display:none}
+#tbar .mpan button.on{background:#dfe9ff;color:#1f5bd6}
+#tbar button.ask{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;padding:0 12px 0 10px;background:#eef3ff;color:#1f5bd6;font-weight:700;white-space:nowrap}
+#tbar button.ask:hover:not(.dis):not(:disabled){background:#dfe9ff}
+#tbar .rg~.ask,#tbar .svst:not(:empty)~.ask,#tbar.idle .hint~.ask{margin-left:10px}
+#tbar .svst:not(:empty)~.rg{margin-left:10px}
+#tbar button.ask[data-tip]::after{left:auto;right:0;transform:none}#tbar button.ask[data-tip]:hover::after{transform:none}
+#tbar>*{flex-shrink:0}#tbar .hint{flex-shrink:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* lists made with the deck top bar: they take the text box's size; numbers count up (the theme's dash only suits bullets) */
 [data-ed] ul,[data-ed] ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.35em}
 [data-ed] li{font-size:inherit;line-height:inherit}

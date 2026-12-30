@@ -7,6 +7,8 @@ A slide using the `blocks` layout is just a list of block dicts, rendered top to
 Each block is registered with @block(name, doc, props). `python3 -m studio blocks` lists them.
 Containers (split, column) hold other blocks. Charts and diagrams are blocks too (see viz.py).
 """
+from html import escape
+
 from . import components as C
 
 BLOCKS = {}
@@ -83,7 +85,7 @@ def image(b, ctx):
     if b.get("h"):
         name = b["src"].rsplit(".", 1)[0]
         return f'<div style="text-align:center">{C.img(name, h=b["h"])}</div>'
-    return (f'<div style="text-align:center"><img src="assets/{b["src"]}" alt="" style="max-width:100%;max-height:{b.get("max_h", 250)}px;'
+    return (f'<div style="text-align:center"><img src="assets/{escape(str(b["src"]))}" alt="" style="max-width:100%;max-height:{b.get("max_h", 250)}px;'
             f'width:auto;height:auto;object-fit:contain"></div>')
 
 

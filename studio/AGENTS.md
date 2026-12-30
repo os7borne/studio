@@ -199,7 +199,10 @@ A doc is `doc.json` (`meta` + a flat list of `blocks`, each with an `id`) in its
 - Text blocks: `heading` (level 1-3), `paragraph`, `bullets`, `numbered`, `quote`, `note` (source line), `banner` (callout), `rule`, `pagebreak`. Every slide block also works: `table`, `chart` (needs a `source`), `diagram`, `cards`, `image`, `panels`.
 - Change with `read_doc`, then `add_block` (after an id), `update_block`, `move_block`, `delete_block`, `set_doc_meta` (title, subtitle, author, date). One block at a time; never rewrite a whole doc for a small change.
 - Finish with `check_doc` (or `studio check <folder>`): fix every error, replace every TODO, and tell the user what is still open.
-- People edit docs in the browser (Edit: type in place, move, duplicate, delete, add, or edit a block's settings) and every change lands in History, which can restore it. Reviewers comment on a block (the Comment button): `get_open_comments` returns them with a `blockId`; act on each, run `check_doc`, then `resolve_comment` with a one-line reply. Sheets are not supported yet.
+- People edit docs in the browser (Edit: type in place, move, duplicate, delete, add, or edit a block's settings) and every change lands in History, which can restore it. Reviewers comment on a block (the Comment button): `get_open_comments` returns them with a `blockId`, and `target.selection` holds the words they had selected, if any (the change is about those words); act on each, run `check_doc`, then `resolve_comment` with a one-line reply. Sheets are not supported yet.
+
+- Scripts, `<style>`, frames, forms, event handlers and unsafe links are removed from the text and `html` of every doc block when it is saved. Use the block types, not custom code.
+- People can add pictures in the browser (saved in the doc's `assets/`). Keep them when you change nearby blocks.
 
 ## Sheets (spreadsheets)
 
@@ -212,7 +215,7 @@ A sheet is `sheet.json` in its own folder under `decks/`, like decks and docs: t
 - Functions: SUM AVERAGE MIN MAX COUNT COUNTA PRODUCT IF IFERROR IFNA AND OR NOT ROUND ROUNDUP ROUNDDOWN ABS INT MOD SQRT POWER SUMIF COUNTIF AVERAGEIF VLOOKUP INDEX MATCH CONCAT LEFT RIGHT MID LEN UPPER LOWER TRIM TEXT VALUE ISBLANK ISNUMBER ISTEXT ISERROR ISNA TODAY DATE YEAR MONTH DAY. Another tab: `Costs!B2` or `'My Tab'!A1:B3`. Limits: 5,000 rows, columns A to AZ, 20 tabs.
 - Run `check_sheet` and fix every error (`#DIV/0!`, `#REF!`, `#NAME?`, `#CIRC!`, unknown functions) before you say it is done. Warnings about numbers stored as text mean a value was written as a string: write it as a number.
 - Excel and CSV: `import_xlsx` / `import_csv` make a new sheet (send the file's bytes as `data_base64` on a hosted studio). Tell the user the import report: it lists what could not be carried over (charts, images, macros, merged cells, conditional formatting, functions studio does not have). `export_xlsx` writes `<name>.xlsx` into the sheet's folder for download; `export_csv` returns one tab as text.
-- Comments on a sheet work like on decks and docs: `get_open_comments(deck=<sheet name>)`, change the cells, then `resolve_comment` with a one-line reply. Each comment is pinned to one cell: its `target` has `tab` and `ref` (for example `Returns` and `B4`) and the text of the cell as it was.
+- Comments on a sheet work like on decks and docs: `get_open_comments(deck=<sheet name>)`, change the cells, then `resolve_comment` with a one-line reply. Each comment is pinned to one cell: its `target` has `tab` and `ref` (for example `Returns` and `B4`) and the text of the cell as it was. `target.range` (for example `B4:D9`) is there when the request covers several cells.
 - People edit sheets in the browser too (type in cells, paste from Excel, format, add tabs), and each edit is saved at once and shows in History. Read the sheet with `read_sheet` just before you change it, and do not overwrite cells you were not asked about. Shaded cells in the venture templates are the inputs.
 - A sheet can be a template: `template_from_item` copies its structure and formatting; people then make new sheets from it.
 
