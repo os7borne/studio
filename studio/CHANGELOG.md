@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 - **Docs, typing:** Enter starts a new paragraph (or bullet) and Shift+Enter a new line, Backspace at the start joins a block to the one above, Enter on an empty bullet leaves the list, and the arrow keys move from block to block. A save that fails is sent again with the next change.
 - **Docs, tables:** click any cell to type in it, Tab and Enter move between cells, and a Table list in the top bar adds and deletes rows and columns.
 - **Docs, paste:** text from Word, Google Docs or a web page keeps its headings, lists, tables, bold, italic and links, and leaves its fonts, sizes and colours behind.
