@@ -300,12 +300,19 @@ def markdown(folder):
         lines = ["# " + w.text(cover.get("title") or m.get("title", "Deck"))]
         if cover.get("subtitle"):
             lines += ["", w.text(cover["subtitle"]).replace("  \n", "  \n")]
+        added = {}   # text boxes and pictures people put on a slide in the browser
+        for key, e in edits.items():
+            if isinstance(e, dict) and e.get("add") == "text" and plain(e.get("h", "")):
+                added.setdefault(key.split(":")[0], []).extend(["", w.text(e["h"])])
+            elif isinstance(e, dict) and e.get("add") == "image":
+                added.setdefault(key.split(":")[0], []).extend(["", f"![](assets/{e.get('src')})"])
+        lines += added.get("cover", [])
         for n, s in enumerate(spec.get("slides", []), 2):
             tag = s.get("section") or s.get("tag") or ""
             lines += ["", f"## {n - 1}. " + w.text(s.get("title") or s.get("label") or s.get("id", "")), ""]
             if tag:
                 lines += ["*" + plain(tag) + "*", ""]
-            lines += w.lines(s.get("props", {}))
+            lines += w.lines(s.get("props", {})) + added.get(s.get("id"), [])
         if w.hits:
             notes.append(f"{w.hits} saved text edit(s) applied")
         text = _tidy(lines)
@@ -378,7 +385,7 @@ def html_page(folder):
         page = SH.render_html(SH.load(folder)).replace("<script>const SHEETDATA=", "<script>const STUDIO_STATIC=true;const SHEETDATA=", 1)
     elif k == "deck":
         from . import changes as C
-        page = C.export_html(folder, True, False)
+        page = re.sub(r'(<img\b[^>]*?\s)(src="(assets/[^"]*)")', r'\1data-o="\3" \2', C.export_html(folder, True, False, embed=True))   # saved edits find a picture by its original address
     else:
         raise ExportError("not a deck, doc or sheet")
     return inline_assets(page, folder, notes), notes

@@ -113,7 +113,7 @@ Most slides use the `blocks` layout: a vertical list of blocks. `studio blocks` 
 ```
 - Data can be inline or `"data": "file:sales.csv"` (first column = labels, other columns = series).
 - Charts are drawn in the browser from the spec, in theme colours and the fixed type scale. A chart with no `source` prints a build warning.
-- In edit mode, hover a chart or diagram, click the table icon, edit the numbers, Apply, then Save. Edits go to `edits.json` and survive rebuilds. Charts can also be moved, scaled, deleted and commented on like images.
+- In edit mode, hover a chart or diagram, click the table icon, edit the numbers, then Apply. Edits save by themselves, go to `edits.json` and survive rebuilds. Charts can also be moved, scaled, deleted and commented on like images.
 - `decks/gallery` shows every chart and diagram with sample data: `studio build decks/gallery`.
 
 ## Check

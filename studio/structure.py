@@ -58,7 +58,8 @@ def _place(slides, slide, i, side):
     slides.insert(i + (1 if side == "after" else 0), slide)
 
 
-def apply_to_spec(spec, ops):
+def apply_to_spec(spec, ops, copies=None):
+    """copies, when given, is filled with (original id, new id) for every duplicated slide."""
     slides = spec["slides"]
     for o in ops:
         kind = o.get("op")
@@ -76,6 +77,8 @@ def apply_to_spec(spec, ops):
             c["id"] = _new_id(slides, o["id"] + "-copy")
             c["label"] = c.get("label", c["id"]) + " (copy)"
             slides.insert(i + 1, c)
+            if copies is not None:
+                copies.append((o["id"], c["id"]))
         elif kind == "delete":
             i = _idx(slides, o["id"])
             if slides[i]["id"] == spec["meta"].get("home"):
@@ -111,6 +114,29 @@ def apply_to_spec(spec, ops):
     return spec
 
 
+def follow_edits(deck_dir, new_ids, copies):
+    """Keep edits.json right after slides were added. A new slide that takes the id of one deleted earlier does not get the boxes that were added to that one,
+    and a duplicated slide gets the hand edits, text boxes and pictures of the slide it came from. Returns {slide id: its edits} for the new slides."""
+    path = os.path.join(deck_dir, "edits.json")
+    if not new_ids or not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        edits = json.load(f)
+    before = json.dumps(edits)
+    for sid in new_ids:
+        for k in [k for k, v in edits.items() if k.startswith(sid + ":") and isinstance(v, dict) and v.get("add")]:
+            del edits[k]
+    for old, sid in copies:
+        for k, v in list(edits.items()):
+            if k.startswith(old + ":"):
+                edits[sid + k[len(old):]] = copy.deepcopy(v)
+    if json.dumps(edits) != before:
+        with open(path + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(edits, f, indent=1, ensure_ascii=False)
+        os.replace(path + ".tmp", path)
+    return {sid: {k: v for k, v in edits.items() if k.startswith(sid + ":")} for sid in new_ids}
+
+
 def apply(deck_dir, ops):
     """Apply ops to deck.json. Returns {"slides": [ids]} or raises OpError with a plain-language reason."""
     path = os.path.join(deck_dir, "deck.json")
@@ -119,7 +145,8 @@ def apply(deck_dir, ops):
         before = B.render(deck_dir).pieces
     except Exception:  # noqa: BLE001  an old deck that does not render still gets its change; the page then reloads
         before = {}
-    spec = apply_to_spec(json.loads(raw), ops)
+    copies = []
+    spec = apply_to_spec(json.loads(raw), ops, copies)
     after = None
     try:
         B.Deck(spec, deck_dir)  # sections contiguous and non-empty, ids unique, section names known
@@ -140,8 +167,12 @@ def apply(deck_dir, ops):
         shutil.rmtree(os.path.join(deck_dir, ".validate"), ignore_errors=True)
     open(path + ".bak", "w", encoding="utf-8").write(raw)
     json.dump(spec, open(path, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    old_ids = {s["id"] for s in json.loads(raw)["slides"]}
+    new_edits = follow_edits(deck_dir, [s["id"] for s in spec["slides"] if s["id"] not in old_ids], copies)
     B.build(deck_dir)
     out = {"slides": [s["id"] for s in spec["slides"]]}
+    if new_edits:
+        out["edits"] = new_edits
     if after is not None and before:
         # what an open page needs to update itself without reloading: the markup of only the slides that changed (a new slide, or a page number that moved)
         out["slide_html"] = {k: v for k, v in after.pieces.items() if before.get(k) != v}

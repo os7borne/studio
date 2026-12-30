@@ -180,6 +180,37 @@ def shift_formula(formula, here_tab, target_tab, axis, at, delta):
     return "".join(out)
 
 
+def move_with_row(formula, here_tab, row, new_row, box):
+    """Rewrite a formula whose row is being sorted from `row` to `new_row`. box is (r1, c1, r2, c2), the cells that move.
+    References to its own row follow it; references to cells that stay put, and ranges over every sorted row, are left alone.
+    Anything else (a running total, a part of the list) has no right answer after a sort, so it raises FormulaError."""
+    r1, c1, r2, c2 = box
+    out, i = [], 0
+    while i < len(formula):
+        m = _TOKEN.match(formula, i)
+        if not m:
+            out.append(formula[i:])
+            break
+        tok, i = m.group(0), m.end()
+        p = _REFPART.match(tok) if m.lastgroup == "ref" else None
+        tab = p.group("tab") if p else None
+        name = (tab[1:-1].replace("''", "'") if tab and tab.startswith("'") else tab) or here_tab
+        if not p or str(name).lower() != str(here_tab).lower():
+            out.append(tok)
+            continue
+        rows = [int(x.lstrip("$")) for x in (p.group("r1"), p.group("r2")) if x]
+        cols = [col_number(x.lstrip("$")) for x in (p.group("c1"), p.group("c2")) if x]
+        lo, hi, left, right = min(rows), max(rows), min(cols), max(cols)
+        if hi < r1 or lo > r2 or right < c1 or left > c2 or (lo <= r1 and hi >= r2):
+            out.append(tok)
+        elif lo == hi == row and left >= c1 and right <= c2:
+            at = tok.rindex("!") + 1 if tab else 0
+            out.append(tok[:at] + re.sub(r"(?<=[A-Za-z$])\d+(?=:|$)", str(new_row), tok[at:]))
+        else:
+            raise FormulaError(f"'={formula}' uses other cells of the list")
+    return "".join(out)
+
+
 # ------------------------------------------------------------------ parser (precedence: compare < & < + - < * / < ^ < unary < %)
 class _Parser:
     def __init__(self, toks):
@@ -466,7 +497,17 @@ def fmt_value(v, fmt="General"):
     f = (fmt or "General").strip()
     if f.lower() == "general":
         return fmt_general(v)
-    low = f.lower()
+    f = re.sub(r"\[(?:black|blue|cyan|green|magenta|red|white|yellow|color ?\d+)\]", "", f, flags=re.I)
+    if ";" in f:   # positive;negative;zero, as in #,##0;(#,##0)
+        parts = f.split(";")
+        if v < 0 and parts[1].strip():
+            v, f = -v, parts[1]
+        else:
+            f = parts[2] if v == 0 and len(parts) > 2 and parts[2].strip() else parts[0]
+        f = re.sub(r"_.|\*.", "", f).strip()
+        if f and not re.search(r"[#0ymd]", re.sub(r'"[^"]*"', "", f), re.I):
+            return f.replace('"', "").replace("\\", "")   # a section that is only text, such as "-"
+    low = re.sub(r'"[^"]*"', "", f).lower()
     if re.search(r"y|d|(?<![0#])m", low) and not re.search(r"[#0]", low):
         try:
             d = _BASE + datetime.timedelta(days=int(v))

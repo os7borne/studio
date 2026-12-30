@@ -3,6 +3,7 @@
     sheets/<name>/sheet.json
       {"meta": {"title", "subtitle", "author", "date", "theme", "output": "sheet.html"},
        "tabs": [{"id": "t1", "name": "Budget", "cols": {"A": {"w": 220}}, "freeze": {"rows": 1, "cols": 0},
+                 "filter": {"range": "A1:B9", "hide": {"A": ["Rent"]}},   (optional: rows showing these values are hidden from view)
                  "cells": {"A1": {"v": "Item", "s": {"b": true}},
                            "B2": {"f": "SUM(B3:B9)", "c": 120, "fmt": "#,##0"}}}]}
 
@@ -265,6 +266,7 @@ def shift_axis(spec, tab, axis, at, count):
             continue
         moved[F.ref_name(n, c) if axis == "r" else F.ref_name(r, n)] = cell
     t["cells"] = moved
+    _shift_filter(t, axis, at, count)
     if axis == "c":
         t["cols"] = {F.col_letters(F.shift_point(F.col_number(k), at, count)): v for k, v in t["cols"].items() if F.shift_point(F.col_number(k), at, count) is not None}
     for other in spec["tabs"]:
@@ -273,15 +275,21 @@ def shift_axis(spec, tab, axis, at, count):
                 cell["f"] = F.shift_formula(cell["f"], other["name"], t["name"], axis, at, count)
 
 
-def sort_range(spec, tab, rng, by=None, desc=False, header=False):
-    """Sort the rows of a range by one column (by: a column letter inside the range, default the first). Plain values only: formulas would break."""
-    ensure(spec)
-    t = _tab(spec, tab)
+def _box(rng):
+    """'A1:C5' -> (r1, c1, r2, c2), in order."""
     a, _, z = str(rng).upper().replace("$", "").partition(":")
     p1, p2 = F.parse_ref(a), F.parse_ref(z or a)
     if not p1 or not p2:
         raise SheetError(f"'{rng}' is not a range such as A1:C5")
-    (r1, c1), (r2, c2) = (min(p1[0], p2[0]), min(p1[1], p2[1])), (max(p1[0], p2[0]), max(p1[1], p2[1]))
+    return min(p1[0], p2[0]), min(p1[1], p2[1]), max(p1[0], p2[0]), max(p1[1], p2[1])
+
+
+def sort_range(spec, tab, rng, by=None, desc=False, header=False):
+    """Sort the rows of a range by one column (by: a column letter inside the range, default the first). Formulas are sorted by their result and
+    keep pointing at their own row; a list with formulas that use its other rows (a running total) is refused."""
+    ensure(spec)
+    t = _tab(spec, tab)
+    r1, c1, r2, c2 = _box(rng)
     if header:
         r1 += 1
     if r2 <= r1:
@@ -289,36 +297,94 @@ def sort_range(spec, tab, rng, by=None, desc=False, header=False):
     key = F.col_number(str(by).upper()) if by else c1
     if not c1 <= key <= c2:
         raise SheetError("sort by a column inside the selected range")
-    rows = []
+    b = book(spec)
+    filled, blanks = [], []
     for r in range(r1, r2 + 1):
-        row = []
+        v = b.value(t["name"], F.ref_name(r, key))
+        if v is None or v == "" or isinstance(v, F.Err):
+            blanks.append(r)
+        else:
+            filled.append(((0, v, "") if F.is_num(v) else (1, 0, str(v).lower()), r))
+    filled.sort(key=lambda x: x[0], reverse=bool(desc))
+    order = [r for _, r in filled] + blanks
+    new = {}
+    for to, r in enumerate(order, r1):
         for c in range(c1, c2 + 1):
             cell = t["cells"].get(F.ref_name(r, c))
             if cell and cell.get("f"):
-                raise SheetError("sorting needs plain values: this range has formulas, and moving them would change what they refer to")
-            row.append(cell)
-        rows.append(row)
+                try:
+                    cell = dict(cell, f=F.move_with_row(cell["f"], t["name"], r, to, (r1, c1, r2, c2)))
+                except F.FormulaError as e:
+                    raise SheetError(f"{F.ref_name(r, c)} cannot be sorted: {e}. Select only the rows of the list, without totals, or turn it into plain values")
+            new[F.ref_name(to, c)] = cell
+    for ref, cell in new.items():
+        if cell:
+            t["cells"][ref] = cell
+        else:
+            t["cells"].pop(ref, None)
 
-    def rank(row):
-        cell = row[key - c1]
-        v = None if not cell else cell.get("v")
-        if v is None or v == "":
-            return (2, 0, "")
-        if isinstance(v, bool):
-            return (1, 0, str(v).lower())
-        if isinstance(v, (int, float)):
-            return (0, v, "")
-        return (1, 0, str(v).lower())
-    filled = [r for r in rows if rank(r)[0] != 2]
-    blanks = [r for r in rows if rank(r)[0] == 2]
-    filled.sort(key=rank, reverse=bool(desc))
-    for i, row in enumerate(filled + blanks):
-        for j, cell in enumerate(row):
-            ref = F.ref_name(r1 + i, c1 + j)
-            if cell:
-                t["cells"][ref] = cell
-            else:
-                t["cells"].pop(ref, None)
+
+# ------------------------------------------------------------------ filter: {"range": "A1:D20", "hide": {"B": ["Paid"]}}; the first row is the header
+def set_filter(spec, tab, rng=None, hide=None):
+    """Put a filter on a tab, or take it off (no range). hide lists, per column letter, the shown values whose rows are hidden ("" for blank cells).
+    Rows are only hidden from view: formulas still count them, and nothing is deleted."""
+    ensure(spec)
+    t = _tab(spec, tab)
+    if not rng:
+        t.pop("filter", None)
+        return
+    r1, c1, r2, c2 = _box(rng)
+    if r2 <= r1:
+        raise SheetError("a filter needs a header row and at least one row under it")
+    if hide is not None and not isinstance(hide, dict):
+        raise SheetError("hide is an object of column letters to lists of values, for example {\"B\": [\"Paid\"]}")
+    out = {}
+    for col, vals in (hide or {}).items():
+        k = str(col).upper()
+        if not re.match(r"^[A-Z]{1,2}$", k) or not c1 <= F.col_number(k) <= c2:
+            raise SheetError(f"'{col}' is not a column of the filter's range")
+        if not isinstance(vals, list) or len(vals) > F.MAX_ROWS or not all(isinstance(v, (str, int, float)) for v in vals):
+            raise SheetError("the values to hide are a list of texts, as the cells show them")
+        if vals:
+            out[k] = sorted({str(v) for v in vals})
+    t["filter"] = {"range": f"{F.ref_name(r1, c1)}:{F.ref_name(r2, c2)}", "hide": out}
+
+
+def hidden_rows(b, t):
+    """The rows a tab's filter hides, as a set of row numbers."""
+    f = t.get("filter")
+    if not f or not f.get("hide"):
+        return set()
+    r1, _, r2, _ = _box(f["range"])
+    out = set()
+    for col, vals in f["hide"].items():
+        vals = set(vals)
+        for r in range(r1 + 1, r2 + 1):
+            ref = f"{col}{r}"
+            if F.fmt_value(b.value(t["name"], ref), (t["cells"].get(ref) or {}).get("fmt")) in vals:
+                out.add(r)
+    return out
+
+
+def _shift_filter(t, axis, at, count):
+    f = t.get("filter")
+    if not f:
+        return
+    r1, c1, r2, c2 = _box(f["range"])
+    if axis == "r" and F.shift_point(r1, at, count) is None:   # the header row was deleted
+        t.pop("filter")
+        return
+    span = F._shift_span(*((r1, r2) if axis == "r" else (c1, c2)), at, count)
+    if span is None or (axis == "r" and span[0] == span[1]):
+        t.pop("filter")
+        return
+    if axis == "r":
+        r1, r2 = span
+    else:
+        c1, c2 = span
+        move = {k: F.shift_point(F.col_number(k), at, count) for k in f["hide"]}
+        f["hide"] = {F.col_letters(n): f["hide"][k] for k, n in move.items() if n is not None}
+    f["range"] = f"{F.ref_name(r1, c1)}:{F.ref_name(r2, c2)}"
 
 
 def add_tab(spec, name, after=None):
@@ -633,7 +699,7 @@ def cell_view(b, tab, ref, cell):
 
 def tab_meta(t):
     rows, cols = used_range(t)
-    return {"id": t["id"], "name": t["name"], "cols": {k: v["w"] for k, v in t["cols"].items()}, "freeze": t["freeze"], "rows": rows, "ncols": cols}
+    return {"id": t["id"], "name": t["name"], "cols": {k: v["w"] for k, v in t["cols"].items()}, "freeze": t["freeze"], "filter": t.get("filter"), "rows": rows, "ncols": cols}
 
 
 def tab_view(b, t):
@@ -687,7 +753,7 @@ def apply_ops(folder, ops):
       cells {tab, cells}   format {tab, range, fmt, style, clear_style}   cols {tab, widths}   freeze {tab, rows, cols}
       add_tab {name, after}   remove_tab {name}   rename_tab {name, to}
       insert_rows / delete_rows / insert_cols / delete_cols {tab, at, count}   (formulas follow; deleted cells become #REF!)
-      sort {tab, range, by, desc, header}   (plain values only)   set_tabs {tabs}   (Undo: put every tab back)
+      sort {tab, range, by, desc, header}   filter {tab, range, hide}   (no range takes it off)   set_tabs {tabs}   (Undo: put every tab back)
     Nothing is saved unless every op is valid."""
     if not isinstance(ops, list) or not ops:
         raise SheetError("ops is a list of operations")
@@ -721,6 +787,8 @@ def apply_ops(folder, ops):
                 set_cols(spec, o.get("tab"), o.get("widths"))
             elif kind == "freeze":
                 set_freeze(spec, o.get("tab"), o.get("rows", 0), o.get("cols", 0))
+            elif kind == "filter":
+                set_filter(spec, o.get("tab"), o.get("range"), o.get("hide"))
             elif kind in ("insert_rows", "delete_rows", "insert_cols", "delete_cols"):
                 if prev is None:
                     prev = {"tabs": copy.deepcopy(spec["tabs"])}

@@ -151,6 +151,9 @@ window.StudioPill=(function(){
  const tbSvg=(d,w)=>'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="'+(w||2)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
  const tbIcons={
   more:tbSvg('<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'),
+  paint:tbSvg('<path d="M5 4h13v5H5zM18 6.5h2.5V12H12v3"/><path d="M10.5 15h3v6h-3z"/>'),
+  filter:tbSvg('<path d="M4 5h16l-6.2 7.4V19l-3.6-2v-4.6z"/>'),
+  textbox:tbSvg('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M8.5 9V8h7v1M12 8v8M10.5 16h3"/>'),
   image:tbSvg('<rect x="3" y="4.5" width="18" height="15" rx="2.2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 18 5.5-5 3.5 3 3-2.6 4.5 4"/>'),
   ask:tbSvg('<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M12 7.6l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="currentColor" stroke="none"/>'),
   chev:'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',

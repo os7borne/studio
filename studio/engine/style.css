@@ -445,7 +445,7 @@ body.deck.mode-edit.tbon .ctp{top:62px}
 #tbar .svst:empty{display:none}
 #tbar .svst.saved{color:#1e8e5a}#tbar .svst.dirty{color:#b7791f}#tbar .svst.error{color:#c0392b}#tbar .svst.fade{opacity:0}
 #tbar.idle .svst{display:none}
-#tbar .rg{margin-left:auto;display:flex;align-items:center;gap:6px}#tbar .rg~.svst{margin-left:10px}
+#tbar .rg{margin:0 0 0 auto;display:flex;align-items:center;gap:6px}#tbar .rg~.svst{margin-left:10px}
 #tbar button.txt{padding:0 12px;font:700 13px Calibri,Carlito,Arial,sans-serif}
 #tbar button.pri{background:#2f6fed;color:#fff}#tbar button.pri:hover:not(.dis):not(:disabled){background:#4a82f1;color:#fff}
 #tbar.idle .rg{display:none}
@@ -465,3 +465,9 @@ body.deck.mode-edit.tbon .ctp{top:62px}
 [data-ed] ul,[data-ed] ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.35em}
 [data-ed] li{font-size:inherit;line-height:inherit}
 [data-ed] ol{counter-reset:dk}[data-ed] ol>li{counter-increment:dk}[data-ed] ol>li:before{content:counter(dk)".";font-weight:700}
+
+/* text boxes and pictures people add to a slide; where they sit is an offset from the slide's corner (edits.json) */
+.addb{position:absolute;left:0;top:0;margin:0}
+div.addb{font-size:20px;line-height:1.35;min-height:27px;min-width:40px;overflow-wrap:anywhere}
+img.addb{height:auto;max-width:none}
+body.editing div.addb:empty:before{content:'Type here';opacity:.45}

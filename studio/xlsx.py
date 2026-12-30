@@ -30,7 +30,7 @@ MAX_MEMBER = 60 * 1024 * 1024
 
 BUILTIN_FMT = {"General": 0, "0": 1, "0.00": 2, "#,##0": 3, "#,##0.00": 4, "0%": 9, "0.00%": 10}
 IMPORT_FMT = {0: "General", 1: "0", 2: "0.00", 3: "#,##0", 4: "#,##0.00", 9: "0%", 10: "0.00%", 14: "yyyy-mm-dd", 15: "dd-mmm-yy", 16: "dd-mmm",
-              17: "mmm-yy", 22: "yyyy-mm-dd", 37: "#,##0", 38: "#,##0", 39: "#,##0.00", 40: "#,##0.00", 41: "#,##0", 42: "#,##0", 43: "#,##0.00", 44: "#,##0.00",
+              17: "mmm-yy", 22: "yyyy-mm-dd", 37: "#,##0;(#,##0)", 38: "#,##0;(#,##0)", 39: "#,##0.00;(#,##0.00)", 40: "#,##0.00;(#,##0.00)", 41: "#,##0", 42: "#,##0", 43: "#,##0.00", 44: "#,##0.00",
               45: "General", 46: "General", 47: "General"}
 ERRORS = {"#DIV/0!", "#REF!", "#NAME?", "#VALUE!", "#N/A", "#NUM!", "#NULL!"}
 
@@ -138,8 +138,21 @@ def _num(v):
     return repr(v) if isinstance(v, float) else str(v)
 
 
-def _sheet_xml(tab, styles, strings, legacy_rid=None):
+def _filter_xml(tab, book):
+    """Excel's own filter: it lists the values that stay visible, not the hidden ones."""
+    f = tab["filter"]
+    r1, c1, r2, _ = S._box(f["range"])
+    cols = ""
+    for col, vals in sorted(f["hide"].items(), key=lambda kv: F.col_number(kv[0])):
+        shown = {F.fmt_value(book.value(tab["name"], f"{col}{r}"), (tab["cells"].get(f"{col}{r}") or {}).get("fmt")) for r in range(r1 + 1, r2 + 1)} - set(vals)
+        inner = "".join(_c("filter", {"val": v}) for v in sorted(shown - {""}))
+        cols += _c("filterColumn", {"colId": F.col_number(col) - c1}, _c("filters", {"blank": 1} if "" in shown else None, inner))
+    return _c("autoFilter", {"ref": f["range"]}, cols)
+
+
+def _sheet_xml(tab, styles, strings, legacy_rid=None, book=None):
     rows = {}
+    hidden = S.hidden_rows(book, tab) if book else set()
     for ref, cell in tab["cells"].items():
         p = F.parse_ref(ref)
         if p:
@@ -179,7 +192,7 @@ def _sheet_xml(tab, styles, strings, legacy_rid=None):
                     cs.append(_c("c", attrs, _c("v", None, strings.add(str(v)))))
             else:
                 cs.append(_c("c", attrs))
-        out.append(_c("row", {"r": r}, "".join(cs)))
+        out.append(_c("row", {"r": r, **({"hidden": 1} if r in hidden else {})}, "".join(cs)))
     fr, fc = tab.get("freeze", {}).get("rows", 0), tab.get("freeze", {}).get("cols", 0)
     if fr or fc:
         pane = {"topLeftCell": F.ref_name(fr + 1, fc + 1), "activePane": "bottomRight" if fr and fc else "bottomLeft" if fr else "topRight", "state": "frozen"}
@@ -195,12 +208,13 @@ def _sheet_xml(tab, styles, strings, legacy_rid=None):
         cx = "".join(_c("col", {"min": F.col_number(k), "max": F.col_number(k), "width": round(max(1, (v["w"] - 5) / 7), 2), "customWidth": 1})
                      for k, v in sorted(tab["cols"].items(), key=lambda kv: F.col_number(kv[0])))
         cols = _c("cols", None, cx)
+    flt = _filter_xml(tab, book) if tab.get("filter") and book else ""
     # print setup: landscape, one page wide, and the page's own default row height and column width (24px rows, 100px columns)
     legacy = f'<legacyDrawing r:id="{legacy_rid}"/>' if legacy_rid else ""
     return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
             f'<worksheet xmlns="{NS}" xmlns:r="{RNS}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>{view}'
             '<sheetFormatPr defaultColWidth="13.57" defaultRowHeight="18" customHeight="1"/>'
-            f'{cols}<sheetData>{"".join(out)}</sheetData>'
+            f'{cols}<sheetData>{"".join(out)}</sheetData>{flt}'
             '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
             f'{legacy}</worksheet>')
 
@@ -259,10 +273,10 @@ class _Strings:
 def export_bytes(spec, comments=None):
     """A sheet spec -> the bytes of an .xlsx file. comments: the sheet's comments.json list; open ones become Excel notes on their cells."""
     S.ensure(spec)
-    S.recalc(spec)  # cached values are fresh
+    b = S.recalc(spec)  # cached values are fresh
     styles, strings = _Styles(), _Strings()
     notes = _notes(comments, spec["tabs"])
-    sheets = [_sheet_xml(t, styles, strings, "rId1" if t["name"] in notes else None) for t in spec["tabs"]]
+    sheets = [_sheet_xml(t, styles, strings, "rId1" if t["name"] in notes else None, b) for t in spec["tabs"]]
     n = len(spec["tabs"])
     ct = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
           '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
@@ -371,8 +385,14 @@ def _in_phonetic(si, t):
 
 
 def _clean_code(code):
-    """An Excel number-format code -> one of ours (the first section, without colours or padding)."""
-    code = code.split(";")[0]
+    """An Excel number-format code -> one of ours, without colours or padding. A second section is kept only when it shows negatives in brackets."""
+    parts = code.split(";")
+    first = _clean_section(parts[0])
+    neg = _clean_section(parts[1]) if len(parts) > 1 else ""
+    return f"{first};{neg}" if "(" in neg and "(" not in first and first != "General" and re.search(r"[#0]", neg) else first
+
+
+def _clean_section(code):
     code = re.sub(r"\[\$([^\-\]]*)(?:-[^\]]*)?\]", r"\1", code)
     code = re.sub(r"\[[^\]]*\]", "", code)
     code = re.sub(r"_.|\*.", "", code)
@@ -494,6 +514,7 @@ def _import_xlsx(path):
         if wb.find(_q("definedNames")) is not None and len(list(wb.find(_q("definedNames")))):
             notes.append("named ranges were not imported; formulas that use them show #NAME?")
     spec_tabs = spec["tabs"]
+    _settle_filters(spec)
     if stats["merged"]:
         notes.append(f"{stats['merged']} merged cell area(s) were un-merged")
     if stats["dropped_cells"]:
@@ -627,6 +648,7 @@ def _read_sheet(root, tab, shared, xfs, date1904, stats, notes):
             pane = v
     if pane is not None and pane.get("state") in ("frozen", "frozenSplit"):
         tab["freeze"] = {"rows": min(20, int(float(pane.get("ySplit", "0") or 0))), "cols": min(10, int(float(pane.get("xSplit", "0") or 0)))}
+    _read_filter(root.find(_q("autoFilter")), tab, notes)
     ce = root.find(_q("cols"))
     for col in (list(ce) if ce is not None else []):
         if col.get("customWidth") in ("1", "true") and col.get("width"):
@@ -652,6 +674,40 @@ def _read_sheet(root, tab, shared, xfs, date1904, stats, notes):
             cell = _read_cell(c, shared, xfs, date1904, p, shared_f)
             if cell:
                 tab["cells"][ref] = cell
+
+
+def _read_filter(el, tab, notes):
+    """Keep the filter's range and which columns list values; which values that hides is known once every cell is in (see _settle_filters)."""
+    if el is None or not el.get("ref"):
+        return
+    try:
+        r1, c1, r2, c2 = S._box(el.get("ref"))
+    except S.SheetError:
+        return
+    if r2 <= r1:
+        return
+    show = {}
+    for fc in el.iter(_q("filterColumn")):
+        fs = fc.find(_q("filters"))
+        col = c1 + int(fc.get("colId", "0") or 0)
+        if fs is None or len(fs.findall(_q("filter"))) != len(list(fs)) or col > c2:
+            notes.append("a filter on dates, conditions or colours was not imported; every row is shown for it")
+            continue
+        show[F.col_letters(col)] = {x.get("val", "") for x in fs} | ({""} if fs.get("blank") in ("1", "true") else set())
+    tab["filter"] = {"range": f"{F.ref_name(r1, c1)}:{F.ref_name(r2, c2)}", "hide": {}, "show": show}
+
+
+def _settle_filters(spec):
+    b = S.book(spec) if any(t.get("filter") for t in spec["tabs"]) else None
+    for t in spec["tabs"]:
+        f = t.get("filter")
+        if not f:
+            continue
+        r1, _, r2, _ = S._box(f["range"])
+        for col, vals in f.pop("show", {}).items():
+            texts = {F.fmt_value(b.value(t["name"], f"{col}{r}"), (t["cells"].get(f"{col}{r}") or {}).get("fmt")) for r in range(r1 + 1, r2 + 1)}
+            if texts - vals and texts & vals:   # a list that matches nothing here would hide everything, so it is left off
+                f["hide"][col] = sorted(texts - vals)
 
 
 def _read_cell(c, shared, xfs, date1904, p, shared_f):

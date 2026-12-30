@@ -7,7 +7,7 @@ The server speaks plain JSON-RPC 2.0 and needs no packages. Over HTTP a bearer t
 only on 127.0.0.1 and no token is set. The token comes from --token or the STUDIO_MCP_TOKEN environment variable.
 
 Tools: list_decks, get_open_comments, read_deck, read_slide, update_slide, add_slide, move_slide, delete_slide, build_deck,
-check_deck, resolve_comment, add_source, create_deck, list_templates, list_sheets, create_sheet, read_sheet, set_cells, set_range, format_cells, set_columns, add_tab, remove_tab, check_sheet, build_sheet, import_xlsx, import_csv, export_xlsx, export_csv, export_markdown, export_html, export_docx, export_pptx, export_pdf, export_png, template_from_item, update_template, reset_template, get_template, add_template, delete_template, create_from_template,
+check_deck, resolve_comment, add_source, create_deck, list_templates, list_sheets, create_sheet, read_sheet, set_cells, set_range, format_cells, set_columns, sort_rows, set_filter, add_tab, remove_tab, check_sheet, build_sheet, import_xlsx, import_csv, export_xlsx, export_csv, export_markdown, export_html, export_docx, export_pptx, export_pdf, export_png, template_from_item, update_template, reset_template, get_template, add_template, delete_template, create_from_template,
 delete_item, list_layouts, list_blocks; for A4 docs: list_docs, read_doc, create_doc, set_doc_meta, add_block, update_block, move_block,
 delete_block, build_doc, check_doc.
 Prompts: new-deck, work-comments, and one new-<name> per template. Resources: studio://guide, studio://catalog, studio://template/<name>.
@@ -41,13 +41,14 @@ INSTRUCTIONS = (
 )
 
 
-WRITE_TOOLS = {"export_pptx", "export_pdf", "export_png", "export_docx", "export_html", "create_sheet", "set_cells", "set_range", "format_cells", "set_columns", "add_tab", "remove_tab", "build_sheet", "import_xlsx", "import_csv", "export_xlsx", "template_from_item", "update_template", "reset_template", "update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
+WRITE_TOOLS = {"export_pptx", "export_pdf", "export_png", "export_docx", "export_html", "create_sheet", "set_cells", "set_range", "format_cells", "set_columns", "sort_rows", "set_filter", "add_tab", "remove_tab", "build_sheet", "import_xlsx", "import_csv", "export_xlsx", "template_from_item", "update_template", "reset_template", "update_slide", "add_slide", "move_slide", "delete_slide", "build_deck", "resolve_comment", "add_source", "create_deck", "add_template", "create_from_template",
                "create_doc", "set_doc_meta", "add_block", "update_block", "move_block", "delete_block", "build_doc", "delete_template", "delete_item"}
 
 
 # tool -> (action, what to write in the history). snap: keep a restorable copy of the deck.
 HISTORY = {"create_sheet": ("created", "Created the sheet", True), "set_cells": ("edit", "Changed cells in {tab}", True), "set_range": ("edit", "Wrote a block of cells at {tab}!{start}", True),
            "format_cells": ("edit", "Formatted {range} in {tab}", True), "set_columns": ("edit", "Changed column widths or frozen rows in {tab}", True),
+           "sort_rows": ("edit", "Sorted {range} in {tab}", True), "set_filter": ("edit", "Changed the filter in {tab}", True),
            "add_tab": ("edit", "Added the tab {name}", True), "remove_tab": ("edit", "Removed the tab {name}", True),
            "import_xlsx": ("created", "Imported a spreadsheet", True), "import_csv": ("created", "Imported a CSV file", True),
            "update_slide": ("edit", "Rewrote slide {slide_id}", True), "add_slide": ("slides", "Added a slide after {after}", True),
@@ -419,7 +420,7 @@ class Server:
                     if cell.get("s"):
                         item["style"] = cell["s"]
                     cells.append(item)
-            return {"title": spec["meta"].get("title"), "tabs": [{"name": x["name"], "rows": SH.used_range(x)[0], "cols": SH.used_range(x)[1], "freeze": x["freeze"],
+            return {"title": spec["meta"].get("title"), "tabs": [{"name": x["name"], "rows": SH.used_range(x)[0], "cols": SH.used_range(x)[1], "freeze": x["freeze"], "filter": x.get("filter"),
                                                                    "col_widths": {k: v["w"] for k, v in x["cols"].items()}} for x in spec["tabs"]],
                     "tab": t["name"], "range": rng, "used_range": f"A1:{F.col_letters(max(cols, 1))}{max(rows, 1)}", "cells": cells,
                     "note": "values are computed; formulas start with =. Use set_cells to change, check_sheet to find problems."}
@@ -461,6 +462,18 @@ class Server:
                 if not widths and freeze_rows is None and freeze_cols is None:
                     raise SH.SheetError("give widths, freeze_rows or freeze_cols")
             sheet_call(SH.edit, d, go)
+            return {"ok": True}
+
+        @self.tool("sort_rows", "Sort the rows of a range by one column. header true keeps the first row on top. Formulas are sorted by their result and keep pointing at their own row; leave total rows out of the range (a list whose formulas use its other rows, such as a running total, is refused).",
+                   {"sheet": STR, "tab": STR, "range": STR, "by": STR, "descending": {"type": "boolean"}, "header": {"type": "boolean"}}, ["sheet", "tab", "range", "by"])
+        def sort_rows(sheet, tab, range, by, descending=False, header=False):
+            sheet_call(SH.edit, s.sheet_dir(sheet), lambda spec: SH.sort_range(spec, tab, range, by, bool(descending), bool(header)))
+            return {"ok": True}
+
+        @self.tool("set_filter", "Put a filter on a list so people see only some rows. range includes the header row (A1:D20); hide maps a column letter to the values, as the cells show them, whose rows are hidden (\"\" for blanks), for example {\"C\": [\"Paid\"]}. Leave range out to take the filter off. Hidden rows still count in formulas.",
+                   {"sheet": STR, "tab": STR, "range": STR, "hide": OBJ}, ["sheet", "tab"])
+        def set_filter(sheet, tab, range=None, hide=None):
+            sheet_call(SH.edit, s.sheet_dir(sheet), lambda spec: SH.set_filter(spec, tab, range, hide))
             return {"ok": True}
 
         @self.tool("add_tab", "Add a tab to a sheet (1 to 31 characters, none of [ ] : * ? / \\ '), optionally after another tab.", {"sheet": STR, "name": STR, "after": STR}, ["sheet", "name"])

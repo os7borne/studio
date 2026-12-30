@@ -154,10 +154,10 @@ try:
     time.sleep(.4)
     check("deck: Redo puts the edit back", pg.eval("window.__e.innerHTML.includes('AAA')"))
     check("deck: the way back to viewing is called View, like docs and sheets", pg.eval("document.getElementById('pmbtn').textContent.trim()") == "View")
-    check("deck: Save and Reset edits live in the top bar, not the pill", pg.eval("!!document.querySelector('#tbar #edsave')&&!!document.querySelector('#tbar #edreset')&&!document.querySelector('.edtb #edsave')&&!document.getElementById('edundo')"))
-    check("deck: Save shows up once there is something to save", pg.eval("getComputedStyle(document.getElementById('edsave')).display") != "none")
+    check("deck: Reset edits lives in the top bar, and there is no Save button", pg.eval("!document.querySelector('#edsave')&&!!document.querySelector('#tbar #edreset')&&!document.getElementById('edundo')"))
     check("deck: the edit bar has Export, like sheets", pg.eval("!!document.querySelector('.edtb #exbtn')"))
-    check("deck: an undone change still shows as unsaved", pg.eval("document.querySelector('#tbar .svst').textContent") == "● Unsaved changes")
+    time.sleep(1.5)
+    check("deck: undone and redone changes are saved by themselves", pg.eval("document.querySelector('#tbar .svst').textContent") == "✓ Saved")
 finally:
     c.close()
     shutil.rmtree(pr, ignore_errors=True)

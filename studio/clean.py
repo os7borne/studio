@@ -3,6 +3,7 @@
 clean_html(text)   keeps formatting (bold, links, lists, images, tables, simple SVG icons) and removes scripts, event handlers, frames,
                    forms and links that are not web, mail, phone or page links. Text with nothing to remove is returned exactly as it was.
 clean_block(b)     the same for every text in a doc block or a slide, and keeps settings from breaking out of the attribute they are put in.
+clean_edits(d)     the same for a deck's saved edits (edits.json), including the text boxes and pictures people add to a slide.
 """
 import html
 import re
@@ -108,3 +109,26 @@ def clean_block(v, key=None):
             return {k: clean_block(x, k) if k == "source" or k in SETTINGS else x for k, x in v.items()}
         return {k: clean_block(x, k) for k, x in v.items()}
     return v
+
+
+PICTURE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,119}\.(png|jpe?g|gif)", re.I)   # a file in the deck's own assets folder, never a path or an address
+
+
+def clean_edit(e):
+    """One saved edit. Raises ValueError when it is not something the page could have saved."""
+    if not isinstance(e, dict):
+        raise ValueError("an edit is an object")
+    e = dict(e)
+    if isinstance(e.get("h"), str):
+        e["h"] = clean_html(e["h"])
+    if "add" in e and e["add"] not in ("text", "image"):
+        raise ValueError("an added box is text or image")
+    if "src" in e and not PICTURE.fullmatch(str(e["src"])):
+        raise ValueError("a picture is the name of a file in the assets folder")
+    if e.get("add") == "image" and "src" not in e:
+        raise ValueError("an added picture needs src")
+    return e
+
+
+def clean_edits(data):
+    return {k: clean_edit(e) for k, e in data.items()}

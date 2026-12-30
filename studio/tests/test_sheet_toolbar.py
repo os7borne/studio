@@ -55,7 +55,7 @@ try:
     check("it appears in edit mode, under the title bar", pg.eval("getComputedStyle(document.getElementById('tbar')).display") == "flex" and pg.eval("Math.round(document.getElementById('tbar').getBoundingClientRect().top)") == 60)
     check("the formula bar and grid move down to make room", pg.eval("Math.round(document.querySelector('.fbar').getBoundingClientRect().top)") == 104 and pg.eval("Math.round(document.getElementById('gr').getBoundingClientRect().top)") == 136)
     tools = pg.eval("[...document.querySelectorAll('#tbar button, #tbar select')].map(b=>b.id).join(',')")
-    check("the bar holds undo, redo, B, I, U, colours, Align, wrap, borders, Freeze, Number format and the decimal buttons", [t for t in tools.split(",") if t] == "undo,redo,bb,bi,bu,bgc,tcc,fm,al,bw,bd,rc,so,fz,nof,dm,dp".split(","))
+    check("the bar holds undo, redo, B, I, U, colours, Align, wrap, borders, Freeze, Number format and the decimal buttons", [t for t in tools.split(",") if t] == "undo,redo,pf,bb,bi,bu,bgc,tcc,fm,al,bw,bd,rc,so,fl,fz,nof,dm,dp".split(","))
     check("Undo and Redo are both off before any change", pg.eval("document.getElementById('undo').disabled&&document.getElementById('redo').disabled"))
     pill = pg.eval("[...document.querySelectorAll('.edtb button, .edtb a')].map(b=>b.id||b.className).join(',')")
     check("the bottom pill keeps only Studio, Comment, Export and View", "bb" not in pill and "al" not in pill and "cm" in pill and "vwbtn" in pill)

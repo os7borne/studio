@@ -31,10 +31,9 @@ try:
     check("sheets: Saved appears after Bold",st(pg)=="✓ Saved")
     go("demo-deck/deck.html"); pg.eval(K%'m'); time.sleep(.9); pg.eval("document.body.classList.contains('editing')||"+K%'e'); time.sleep(.5)
     check("decks: nothing shown before an edit",st(pg)=="")
-    pg.eval("""(()=>{const e=document.querySelector('.slide.on [data-ed]');e.focus();e.innerHTML+=' x';e.dispatchEvent(new Event('input',{bubbles:true}));})()"""); time.sleep(.4)
-    check("decks: Unsaved changes shows after an edit",st(pg)=="● Unsaved changes")
-    pg.eval("document.getElementById('edsave').click()"); time.sleep(.8)
-    check("decks: Saved appears after Save",st(pg)=="✓ Saved")
+    pg.eval("""(()=>{const e=document.querySelector('.slide.on [data-ed]');e.focus();e.innerHTML+=' x';e.dispatchEvent(new Event('input',{bubbles:true}));})()"""); time.sleep(.2)
+    check("decks: Saving shows right after an edit",st(pg)=="Saving…")
+    time.sleep(1.3); check("decks: Saved follows by itself",st(pg)=="✓ Saved")
 finally:
     c.close(); shutil.rmtree(pr,ignore_errors=True); srv.shutdown(); shutil.rmtree(lib,ignore_errors=True)
 print(f"all passed ({ok})")

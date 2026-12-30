@@ -310,14 +310,13 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 self.send_error(400)
                 return
             if parts[-1] == "edits.json" and isinstance(data, dict):  # text typed into slides is shown to everyone who opens the deck
-                from .clean import clean_html
-                dirty = False
-                for e in data.values():
-                    if isinstance(e, dict) and isinstance(e.get("h"), str):
-                        h = clean_html(e["h"])
-                        dirty, e["h"] = dirty or h != e["h"], h
-                if dirty:
-                    raw = json.dumps(data, indent=1, ensure_ascii=False).encode("utf-8")
+                from .clean import clean_edits
+                try:
+                    clean = clean_edits(data)
+                except ValueError as e:
+                    return self._deny(400, str(e))
+                if clean != data:
+                    raw = json.dumps(clean, indent=1, ensure_ascii=False).encode("utf-8")
             dest = os.path.join(root, *parts)
             with open(dest + ".tmp", "wb") as f:
                 f.write(raw)
@@ -355,6 +354,8 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 return self._restore(parts[0])
             if (library and len(parts) == 2 and parts[1] == "sheet-ops" and not parts[0].startswith(".")) or (not library and parts == ["sheet-ops"]):
                 return self._sheet_ops(os.path.join(root, parts[0]) if library else root, parts[0] if library else None)
+            if parts[-1] == "save-edits" and len(parts) == (2 if library else 1):
+                return self._save_edits(os.path.join(root, parts[0]) if library else root, parts[0] if library else None)
             if parts[-1] == "upload-image" and len(parts) == (2 if library else 1):
                 return self._upload_image(os.path.join(root, parts[0]) if library else root, parts[0] if library else None)
             if library:
@@ -435,6 +436,46 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 if code != 200:
                     guard._fail(ip)
             self._cors_json(out, code)
+
+        def _save_edits(self, folder, name):
+            """POST save-edits {"changes": {key: edit or null}}: merge what one page changed into edits.json, so two open pages do not undo each other."""
+            if (name or "").startswith(".") or not os.path.isfile(os.path.join(folder, "deck.json")):
+                return self._deny(404, "not a deck")
+            if not same_origin(self.headers):
+                return self._deny(403, "cross-site request refused")
+            if library and not self._allow(name, 3, "save edits.json"):
+                return
+            from .clean import clean_edit
+            try:
+                changes = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))["changes"]
+                changes = {str(k): None if v is None else clean_edit(v) for k, v in changes.items()}
+            except (ValueError, KeyError, TypeError, AttributeError) as e:
+                return self._deny(400, str(e) or "changes is an object of edits")
+            path = os.path.join(folder, "edits.json")
+            with _LOCK:
+                try:
+                    with open(path, encoding="utf-8") as f:
+                        edits = json.load(f)
+                except FileNotFoundError:
+                    edits = {}
+                except ValueError:
+                    return self._deny(409, "edits.json is not valid JSON, so nothing was saved over it")
+                if library:
+                    Hist.ensure_baseline(folder)
+                for k, v in changes.items():
+                    if v is None:
+                        edits.pop(k, None)
+                    else:
+                        edits[k] = v
+                with open(path + ".tmp", "w", encoding="utf-8") as f:
+                    json.dump(edits, f, indent=1, ensure_ascii=False)
+                os.replace(path + ".tmp", path)
+                if library:
+                    who = self._who()
+                    Hist.record(folder, who.actor, who.kind, "edit", "Edited text and layout", merge=True)
+            if guard:
+                guard.audit(self.ident, "save", (name or "") + "/edits.json")
+            return self._json({"ok": True})
 
         def _upload_image(self, folder, name):
             """A picture chosen, dropped or pasted in the page: the raw file is the request body, ?name= is what it was called. Answers {"src": file name in assets/}."""

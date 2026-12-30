@@ -5,6 +5,14 @@
 - **Docs, tables:** click any cell to type in it, Tab and Enter move between cells, and a Table list in the top bar adds and deletes rows and columns.
 - **Docs, paste:** text from Word, Google Docs or a web page keeps its headings, lists, tables, bold, italic and links, and leaves its fonts, sizes and colours behind.
 - **Docs, pictures:** insert one from the top bar or the Add menu, or paste it. The bar above a picture replaces it or changes its size.
+- **Decks, saving:** changes save by themselves a moment after you make them, and the Save button is gone. Only what you changed is sent, so two open tabs no longer overwrite each other, and a save that fails is sent again. Cmd or Ctrl S saves at once.
+- **Decks, text boxes and pictures:** add either from the top bar, or paste a picture. Move, resize, delete and undo work as they do for every other box, and they carry into PowerPoint, PDF, Markdown and the web page. The bar above a picture has a button that replaces it.
+- **Decks, copies:** duplicating a slide now keeps the edits made on it by hand. Before, the copy went back to the slide as it was built.
+- **Decks, web page export:** pictures you moved, resized or deleted stay that way in the exported page. Before, they went back to where they were built.
+- **Sheets, filter:** a Filter button puts a funnel on each heading of a list; tick the values to show. Hidden rows are skipped by the arrow keys, by copy and paste, by formatting and clearing, and by the Sum readout. Formulas still count them. Filters go to Excel and come back from it.
+- **Sheets, sort:** lists with formulas can be sorted. Each formula keeps pointing at its own row; a list whose formulas use its other rows, such as a running total, is refused with the reason. With one cell selected, Sort now takes the list around it and keeps its heading on top.
+- **Sheets, formats:** Paint format copies the look of cells onto others. New number formats: euro, pound, rupee, yen, negatives in brackets and "31 Dec 2026". Formats with a part for negatives are now shown properly, and brackets survive an Excel import.
+- **Agents:** `sort_rows` and `set_filter` for sheets.
 - **Ask agent:** a button in the top bar of docs, decks and sheets that leaves a request for your agent on what you have selected (the words, the text box or the cells). It is an ordinary comment, so the agent finds it with `get_open_comments`.
 - **Top bar:** tools that are rarely needed, or that do not fit the window, sit under More instead of running off the edge.
 - **Safety:** text saved into docs, and text typed into slides, is cleaned on the server: scripts, event handlers, frames and unsafe links are removed. Formatting stays.
