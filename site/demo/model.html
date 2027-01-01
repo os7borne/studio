@@ -445,17 +445,32 @@ body.deck.mode-edit.tbon .ctp{top:62px}
 #tbar .svst:empty{display:none}
 #tbar .svst.saved{color:#1e8e5a}#tbar .svst.dirty{color:#b7791f}#tbar .svst.error{color:#c0392b}#tbar .svst.fade{opacity:0}
 #tbar.idle .svst{display:none}
-#tbar .rg{margin-left:auto;display:flex;align-items:center;gap:6px}#tbar .rg~.svst{margin-left:10px}
+#tbar .rg{margin:0 0 0 auto;display:flex;align-items:center;gap:6px}#tbar .rg~.svst{margin-left:10px}
 #tbar button.txt{padding:0 12px;font:700 13px Calibri,Carlito,Arial,sans-serif}
 #tbar button.pri{background:#2f6fed;color:#fff}#tbar button.pri:hover:not(.dis):not(:disabled){background:#4a82f1;color:#fff}
 #tbar.idle .rg{display:none}
 #tbar select.dis,#tbar select:disabled{opacity:.35;cursor:default;pointer-events:none}
 #tbar .g.sp{font:600 14px Arial,sans-serif}#tbar .g.sp sup,#tbar .g.sp sub{font-size:10px}
-@media (max-width:1320px){#tbar{overflow-x:auto;scrollbar-width:none}}
+/* More: tools that are rarely needed, or that do not fit the window */
+#tbar .mpan{display:none;position:absolute;top:calc(100% + 6px);left:0;max-width:min(380px,calc(100vw - 40px));flex-wrap:wrap;align-items:center;gap:4px;padding:8px;background:#fff;border:1px solid #dbe3ef;border-radius:10px;box-shadow:0 10px 28px rgba(15,32,56,.2)}
+#tbar .mpan.open{display:flex}#tbar .mpan>i{display:none}
+#tbar .mpan button.on{background:#dfe9ff;color:#1f5bd6}
+#tbar button.ask{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;padding:0 12px 0 10px;background:#eef3ff;color:#1f5bd6;font-weight:700;white-space:nowrap}
+#tbar button.ask:hover:not(.dis):not(:disabled){background:#dfe9ff}
+#tbar .rg~.ask,#tbar .svst:not(:empty)~.ask,#tbar.idle .hint~.ask{margin-left:10px}
+#tbar .svst:not(:empty)~.rg{margin-left:10px}
+#tbar button.ask[data-tip]::after{left:auto;right:0;transform:none}#tbar button.ask[data-tip]:hover::after{transform:none}
+#tbar>*{flex-shrink:0}#tbar .hint{flex-shrink:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* lists made with the deck top bar: they take the text box's size; numbers count up (the theme's dash only suits bullets) */
 [data-ed] ul,[data-ed] ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.35em}
 [data-ed] li{font-size:inherit;line-height:inherit}
 [data-ed] ol{counter-reset:dk}[data-ed] ol>li{counter-increment:dk}[data-ed] ol>li:before{content:counter(dk)".";font-weight:700}
+
+/* text boxes and pictures people add to a slide; where they sit is an offset from the slide's corner (edits.json) */
+.addb{position:absolute;left:0;top:0;margin:0}
+div.addb{font-size:20px;line-height:1.35;min-height:27px;min-width:40px;overflow-wrap:anywhere}
+img.addb{height:auto;max-width:none}
+body.editing div.addb:empty:before{content:'Type here';opacity:.45}
 html,body{height:100%;overflow:hidden;background:#fff}
 body.sheetpage{font:14px Calibri,Carlito,Arial,sans-serif;color:#0F2038;--acc:#1A4F9C;-webkit-user-select:none;user-select:none}
 .shhd{position:fixed;left:0;right:0;top:0;height:46px;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid #DCE2EA;background:#fff;z-index:5}
@@ -543,7 +558,27 @@ body.sheetpage #tbar{top:60px;height:44px;border-radius:0;border-top:1px solid #
 body.sheetpage.mode-edit.tbon .fbar{top:104px}
 body.sheetpage.mode-edit.tbon #gr{top:136px}
 }
-</style></head><body class="sheetpage mode-present"><script src="/assets/demo.js"></script><div class="shhd"><h1></h1><span class="st"></span></div><div class="fbar"><input id="nb" readonly><i>fx</i><input id="fx" autocomplete="off" spellcheck="false"></div><div id="gr" tabindex="0"><div id="gw"></div><input id="ed" autocomplete="off" spellcheck="false"></div><div class="tabs"></div><div id="stats" aria-live="polite"></div><div id="toast"></div><script>const SHEETDATA={"title": "Cold-brew subscription model (demo, fictional)", "tabs": [{"id": "t1", "name": "Assumptions", "cols": {"A": 300, "B": 120}, "freeze": {"rows": 1, "cols": 0}, "rows": 9, "ncols": 2, "cells": {"A1": {"t": "Assumption", "v": "Assumption", "s": {"b": true, "bg": "#E3EEE9"}}, "B1": {"t": "Value", "v": "Value", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "A2": {"t": "Price per subscriber per month", "v": "Price per subscriber per month"}, "B2": {"t": "$34.00", "v": 34, "m": "$#,##0.00", "s": {"bg": "#FFF8E1"}, "n": 1}, "A3": {"t": "Subscribers at launch", "v": "Subscribers at launch"}, "B3": {"t": "400", "v": 400, "m": "#,##0", "s": {"bg": "#FFF8E1"}, "n": 1}, "A4": {"t": "Monthly growth in new subscribers", "v": "Monthly growth in new subscribers"}, "B4": {"t": "12.0%", "v": 0.12, "m": "0.0%", "s": {"bg": "#FFF8E1"}, "n": 1}, "A5": {"t": "Monthly churn", "v": "Monthly churn"}, "B5": {"t": "4.0%", "v": 0.04, "m": "0.0%", "s": {"bg": "#FFF8E1"}, "n": 1}, "A6": {"t": "Cost of goods, share of revenue", "v": "Cost of goods, share of revenue"}, "B6": {"t": "38.0%", "v": 0.38, "m": "0.0%", "s": {"bg": "#FFF8E1"}, "n": 1}, "A7": {"t": "Acquisition cost per new subscriber", "v": "Acquisition cost per new subscriber"}, "B7": {"t": "$22.00", "v": 22, "m": "$#,##0.00", "s": {"bg": "#FFF8E1"}, "n": 1}, "A8": {"t": "Fixed costs per month", "v": "Fixed costs per month"}, "B8": {"t": "$9,000", "v": 9000, "m": "$#,##0", "s": {"bg": "#FFF8E1"}, "n": 1}, "A9": {"t": "Opening cash", "v": "Opening cash"}, "B9": {"t": "$150,000", "v": 150000, "m": "$#,##0", "s": {"bg": "#FFF8E1", "b": true}, "n": 1}}}, {"id": "t2", "name": "Projection", "cols": {"A": 160, "B": 84, "C": 84, "D": 84, "E": 84, "F": 84, "G": 84, "H": 84, "I": 84, "J": 84, "K": 84, "L": 84, "M": 84, "N": 84}, "freeze": {"rows": 1, "cols": 1}, "rows": 9, "ncols": 14, "cells": {"A1": {"t": "Month", "v": "Month", "s": {"b": true, "bg": "#E3EEE9"}}, "B1": {"t": "M1", "v": "M1", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "C1": {"t": "M2", "v": "M2", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "D1": {"t": "M3", "v": "M3", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "E1": {"t": "M4", "v": "M4", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "F1": {"t": "M5", "v": "M5", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "G1": {"t": "M6", "v": "M6", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "H1": {"t": "M7", "v": "M7", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "I1": {"t": "M8", "v": "M8", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "J1": {"t": "M9", "v": "M9", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "K1": {"t": "M10", "v": "M10", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "L1": {"t": "M11", "v": "M11", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "M1": {"t": "M12", "v": "M12", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "N1": {"t": "Year", "v": "Year", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "A2": {"t": "Subscribers", "v": "Subscribers"}, "B2": {"t": "400", "f": "Assumptions!$B$3", "m": "#,##0", "n": 1, "x": 400}, "C2": {"t": "432", "f": "B2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 432}, "D2": {"t": "467", "f": "C2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 466.56}, "E2": {"t": "504", "f": "D2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 503.8848}, "F2": {"t": "544", "f": "E2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 544.195584}, "G2": {"t": "588", "f": "F2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 587.73123072}, "H2": {"t": "635", "f": "G2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 634.7497291776}, "I2": {"t": "686", "f": "H2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 685.529707511808}, "J2": {"t": "740", "f": "I2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 740.372084112753}, "K2": {"t": "800", "f": "J2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 799.601850841773}, "L2": {"t": "864", "f": "K2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 863.569998909115}, "M2": {"t": "933", "f": "L2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 932.655598821844}, "A3": {"t": "New subscribers", "v": "New subscribers"}, "B3": {"t": "48", "f": "B2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 48}, "C3": {"t": "52", "f": "C2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 51.84}, "D3": {"t": "56", "f": "D2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 55.9872}, "E3": {"t": "60", "f": "E2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 60.466176}, "F3": {"t": "65", "f": "F2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 65.30347008}, "G3": {"t": "71", "f": "G2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 70.5277476864}, "H3": {"t": "76", "f": "H2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 76.169967501312}, "I3": {"t": "82", "f": "I2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 82.263564901417}, "J3": {"t": "89", "f": "J2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 88.8446500935304}, "K3": {"t": "96", "f": "K2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 95.9522221010128}, "L3": {"t": "104", "f": "L2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 103.628399869094}, "M3": {"t": "112", "f": "M2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 111.918671858621}, "N3": {"t": "911", "f": "SUM(B3:M3)", "m": "#,##0", "n": 1, "x": 910.902070091387}, "A4": {"t": "Revenue", "v": "Revenue"}, "B4": {"t": "$13,600", "f": "B2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 13600}, "C4": {"t": "$14,688", "f": "C2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 14688}, "D4": {"t": "$15,863", "f": "D2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 15863.04}, "E4": {"t": "$17,132", "f": "E2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 17132.0832}, "F4": {"t": "$18,503", "f": "F2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 18502.649856}, "G4": {"t": "$19,983", "f": "G2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 19982.86184448}, "H4": {"t": "$21,581", "f": "H2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 21581.4907920384}, "I4": {"t": "$23,308", "f": "I2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 23308.0100554015}, "J4": {"t": "$25,173", "f": "J2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 25172.6508598336}, "K4": {"t": "$27,186", "f": "K2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 27186.4629286203}, "L4": {"t": "$29,361", "f": "L2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 29361.3799629099}, "M4": {"t": "$31,710", "f": "M2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 31710.2903599427}, "N4": {"t": "$258,089", "f": "SUM(B4:M4)", "m": "$#,##0", "n": 1, "x": 258088.919859226}, "A5": {"t": "Gross profit", "v": "Gross profit"}, "B5": {"t": "$8,432", "f": "B4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 8432}, "C5": {"t": "$9,107", "f": "C4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 9106.56}, "D5": {"t": "$9,835", "f": "D4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 9835.0848}, "E5": {"t": "$10,622", "f": "E4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 10621.891584}, "F5": {"t": "$11,472", "f": "F4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 11471.64291072}, "G5": {"t": "$12,389", "f": "G4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 12389.3743435776}, "H5": {"t": "$13,381", "f": "H4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 13380.5242910638}, "I5": {"t": "$14,451", "f": "I4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 14450.9662343489}, "J5": {"t": "$15,607", "f": "J4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 15607.0435330968}, "K5": {"t": "$16,856", "f": "K4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 16855.6070157446}, "L5": {"t": "$18,204", "f": "L4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 18204.0555770041}, "M5": {"t": "$19,660", "f": "M4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 19660.3800231645}, "N5": {"t": "$160,015", "f": "SUM(B5:M5)", "m": "$#,##0", "n": 1, "x": 160015.13031272}, "A6": {"t": "Acquisition cost", "v": "Acquisition cost"}, "B6": {"t": "$1,056", "f": "B3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1056}, "C6": {"t": "$1,140", "f": "C3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1140.48}, "D6": {"t": "$1,232", "f": "D3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1231.7184}, "E6": {"t": "$1,330", "f": "E3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1330.255872}, "F6": {"t": "$1,437", "f": "F3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1436.67634176}, "G6": {"t": "$1,552", "f": "G3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1551.6104491008}, "H6": {"t": "$1,676", "f": "H3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1675.73928502886}, "I6": {"t": "$1,810", "f": "I3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1809.79842783117}, "J6": {"t": "$1,955", "f": "J3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1954.58230205767}, "K6": {"t": "$2,111", "f": "K3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 2110.94888622228}, "L6": {"t": "$2,280", "f": "L3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 2279.82479712007}, "M6": {"t": "$2,462", "f": "M3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 2462.21078088966}, "N6": {"t": "$20,040", "f": "SUM(B6:M6)", "m": "$#,##0", "n": 1, "x": 20039.8455420105}, "A7": {"t": "Fixed costs", "v": "Fixed costs"}, "B7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "C7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "D7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "E7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "F7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "G7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "H7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "I7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "J7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "K7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "L7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "M7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "N7": {"t": "$108,000", "f": "SUM(B7:M7)", "m": "$#,##0", "n": 1, "x": 108000}, "A8": {"t": "Net profit", "v": "Net profit", "s": {"b": true}}, "B8": {"t": "-$1,624", "f": "B5-B6-B7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": -1624}, "C8": {"t": "-$1,034", "f": "C5-C6-C7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": -1033.92}, "D8": {"t": "-$397", "f": "D5-D6-D7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": -396.633599999999}, "E8": {"t": "$292", "f": "E5-E6-E7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 291.635712000001}, "F8": {"t": "$1,035", "f": "F5-F6-F7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 1034.96656896}, "G8": {"t": "$1,838", "f": "G5-G6-G7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 1837.7638944768}, "H8": {"t": "$2,705", "f": "H5-H6-H7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 2704.78500603494}, "I8": {"t": "$3,641", "f": "I5-I6-I7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 3641.16780651773}, "J8": {"t": "$4,652", "f": "J5-J6-J7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 4652.46123103913}, "K8": {"t": "$5,745", "f": "K5-K6-K7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 5744.65812952232}, "L8": {"t": "$6,924", "f": "L5-L6-L7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 6924.23077988403}, "M8": {"t": "$8,198", "f": "M5-M6-M7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 8198.16924227484}, "N8": {"t": "$31,975", "f": "SUM(B8:M8)", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 31975.2847707098}, "A9": {"t": "Cash balance", "v": "Cash balance"}, "B9": {"t": "$148,376", "f": "Assumptions!$B$9+B8", "m": "$#,##0", "n": 1, "x": 148376}, "C9": {"t": "$147,342", "f": "B9+C8", "m": "$#,##0", "n": 1, "x": 147342.08}, "D9": {"t": "$146,945", "f": "C9+D8", "m": "$#,##0", "n": 1, "x": 146945.4464}, "E9": {"t": "$147,237", "f": "D9+E8", "m": "$#,##0", "n": 1, "x": 147237.082112}, "F9": {"t": "$148,272", "f": "E9+F8", "m": "$#,##0", "n": 1, "x": 148272.04868096}, "G9": {"t": "$150,110", "f": "F9+G8", "m": "$#,##0", "n": 1, "x": 150109.812575437}, "H9": {"t": "$152,815", "f": "G9+H8", "m": "$#,##0", "n": 1, "x": 152814.597581472}, "I9": {"t": "$156,456", "f": "H9+I8", "m": "$#,##0", "n": 1, "x": 156455.76538799}, "J9": {"t": "$161,108", "f": "I9+J8", "m": "$#,##0", "n": 1, "x": 161108.226619029}, "K9": {"t": "$166,853", "f": "J9+K8", "m": "$#,##0", "n": 1, "x": 166852.884748551}, "L9": {"t": "$173,777", "f": "K9+L8", "m": "$#,##0", "n": 1, "x": 173777.115528435}, "M9": {"t": "$181,975", "f": "L9+M8", "m": "$#,##0", "n": 1, "x": 181975.28477071}, "N2": {"t": "", "m": "#,##0"}, "N9": {"t": "", "m": "$#,##0"}}}, {"id": "t3", "name": "Scenarios", "cols": {"A": 120, "B": 130, "C": 190, "D": 170, "E": 190}, "freeze": {"rows": 1, "cols": 0}, "rows": 4, "ncols": 5, "cells": {"A1": {"t": "Scenario", "v": "Scenario", "s": {"b": true, "bg": "#E3EEE9", "al": "left"}}, "B1": {"t": "Monthly growth", "v": "Monthly growth", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "C1": {"t": "Subscribers at month 12", "v": "Subscribers at month 12", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "D1": {"t": "Revenue at month 12", "v": "Revenue at month 12", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "E1": {"t": "Gross profit at month 12", "v": "Gross profit at month 12", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "A2": {"t": "Bear", "v": "Bear"}, "B2": {"t": "6.0%", "v": 0.06, "m": "0.0%", "s": {"bg": "#FFF8E1"}, "n": 1}, "C2": {"t": "497", "f": "Assumptions!$B$3*POWER(1+B2-Assumptions!$B$5,11)", "m": "#,##0", "n": 1, "x": 497.349723357861}, "D2": {"t": "$16,910", "f": "C2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 16909.8905941673}, "E2": {"t": "$10,484", "f": "D2*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 10484.1321683837}, "A3": {"t": "Base", "v": "Base"}, "B3": {"t": "12.0%", "v": 0.12, "m": "0.0%", "s": {"bg": "#FFF8E1"}, "n": 1}, "C3": {"t": "933", "f": "Assumptions!$B$3*POWER(1+B3-Assumptions!$B$5,11)", "m": "#,##0", "n": 1, "x": 932.655598821844}, "D3": {"t": "$31,710", "f": "C3*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 31710.2903599427}, "E3": {"t": "$19,660", "f": "D3*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 19660.3800231645}, "A4": {"t": "Bull", "v": "Bull"}, "B4": {"t": "18.0%", "v": 0.18, "m": "0.0%", "s": {"bg": "#FFF8E1"}, "n": 1}, "C4": {"t": "1,690", "f": "Assumptions!$B$3*POWER(1+B4-Assumptions!$B$5,11)", "m": "#,##0", "n": 1, "x": 1690.49291923806}, "D4": {"t": "$57,477", "f": "C4*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 57476.759254094}, "E4": {"t": "$35,636", "f": "D4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 35635.5907375383}}}], "fns": [["ABS", "number", "Removes the sign"], ["AND", "test1, [test2, ...]", "True when every test is true"], ["AVERAGE", "number1, [number2, ...]", "Mean of the numbers"], ["AVERAGEIF", "range, criteria, [average_range]", "Mean of the cells that meet a condition"], ["CONCAT", "text1, [text2, ...]", "Joins text"], ["CONCATENATE", "text1, [text2, ...]", "Joins text"], ["COUNT", "value1, [value2, ...]", "How many cells hold numbers"], ["COUNTA", "value1, [value2, ...]", "How many cells are not empty"], ["COUNTIF", "range, criteria", "Counts the cells that meet a condition"], ["DATE", "year, month, day", "Builds a date"], ["DAY", "date", "The day of a date"], ["IF", "test, if_true, [if_false]", "One result if the test is true, another if not"], ["IFERROR", "value, if_error", "A fallback when the value is an error"], ["IFNA", "value, if_na", "A fallback when the value is #N/A"], ["INDEX", "range, row, [column]", "The cell at a row and column of a range"], ["INT", "number", "Rounds down to a whole number"], ["ISBLANK", "value", "True for an empty cell"], ["ISERROR", "value", "True for any error"], ["ISNA", "value", "True for #N/A"], ["ISNUMBER", "value", "True for a number"], ["ISTEXT", "value", "True for text"], ["LEFT", "text, [count]", "The first characters"], ["LEN", "text", "How many characters"], ["LOWER", "text", "lower case"], ["MATCH", "key, range, [type]", "The position of a key in a range"], ["MAX", "number1, [number2, ...]", "Largest number"], ["MID", "text, start, count", "Characters from the middle"], ["MIN", "number1, [number2, ...]", "Smallest number"], ["MOD", "number, divisor", "The remainder after dividing"], ["MONTH", "date", "The month of a date"], ["NOT", "test", "Flips true and false"], ["OR", "test1, [test2, ...]", "True when any test is true"], ["POWER", "number, power", "Raises to a power (same as ^)"], ["PRODUCT", "number1, [number2, ...]", "Multiplies numbers"], ["RIGHT", "text, [count]", "The last characters"], ["ROUND", "number, digits", "Rounds to a number of decimals"], ["ROUNDDOWN", "number, digits", "Rounds towards zero"], ["ROUNDUP", "number, digits", "Rounds away from zero"], ["SQRT", "number", "Square root"], ["SUM", "number1, [number2, ...]", "Adds numbers and ranges"], ["SUMIF", "range, criteria, [sum_range]", "Adds the cells that meet a condition"], ["TEXT", "value, format", "A value as text in a number format"], ["TODAY", "", "Today's date"], ["TRIM", "text", "Removes extra spaces"], ["UPPER", "text", "UPPER CASE"], ["VALUE", "text", "Text to a number"], ["VLOOKUP", "key, range, column, [approximate]", "Finds a key in the first column and returns another column"], ["YEAR", "date", "The year of a date"]]};/* The studio's bottom pill bar, shared by every kind of document (decks, docs, and whatever comes next).
+
+#tbar #fm{width:92px}#tbar #rc{width:133px}
+/* filter: hidden rows, the funnel on each heading and its list of values */
+#gr tr.fh{display:none}
+#gr td .fb{position:absolute;right:2px;top:2px;width:20px;height:19px;padding:0;border:0;border-radius:4px;background:rgba(255,255,255,.85);color:#5B6B80;cursor:pointer;display:grid;place-items:center}
+#gr td .fb svg{width:13px;height:13px}
+#gr td .fb:hover{background:#DCE7F7;color:var(--acc)}
+#gr td .fb.on{background:var(--acc);color:#fff}
+body:not(.mode-edit) #gr td .fb:not(.on),body.ro #gr td .fb:not(.on),#pa .fb{display:none}
+body.ro #gr td .fb{pointer-events:none}
+.fpop{position:fixed;z-index:45;width:236px;padding:10px;background:#fff;border:1px solid #dbe3ef;border-radius:10px;box-shadow:0 10px 30px rgba(15,32,56,.18);font:14px Calibri,Carlito,Arial,sans-serif;color:#0F2038}
+.fpop>input{width:100%;box-sizing:border-box;height:32px;padding:0 9px;border:1px solid #dbe3ef;border-radius:7px;font:inherit;-webkit-user-select:text;user-select:text}
+.fpop .fl{max-height:230px;overflow:auto;margin:4px 0 8px}
+.fpop label{display:flex;align-items:center;gap:8px;padding:4px 2px;cursor:pointer;border-radius:5px}.fpop label:hover{background:#eef3ff}
+.fpop label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fpop em,.fpop .fm{color:#7a8aa0}.fpop .fm{padding:6px 2px}
+.fpop button{height:30px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:#1f5bd6;font:700 13px Calibri,Carlito,Arial,sans-serif;cursor:pointer}.fpop button:hover{background:#eef3ff}
+.fpop .fa{display:flex;margin-top:6px}.fpop .fz{display:flex;justify-content:space-between}
+.fpop button.pri{background:#2f6fed;color:#fff}.fpop button.pri:hover{background:#4a82f1}
+body.painting #gr td{cursor:copy}
+@media print{.fb,.fpop{display:none!important}}
+</style></head><body class="sheetpage mode-present"><script src="/assets/demo.js"></script><div class="shhd"><h1></h1><span class="st"></span></div><div class="fbar"><input id="nb" readonly><i>fx</i><input id="fx" autocomplete="off" spellcheck="false"></div><div id="gr" tabindex="0"><div id="gw"></div><input id="ed" autocomplete="off" spellcheck="false"></div><div class="tabs"></div><div id="stats" aria-live="polite"></div><div id="toast"></div><script>const SHEETDATA={"title": "Cold-brew subscription model (demo, fictional)", "tabs": [{"id": "t1", "name": "Assumptions", "cols": {"A": 300, "B": 120}, "freeze": {"rows": 1, "cols": 0}, "filter": null, "rows": 9, "ncols": 2, "cells": {"A1": {"t": "Assumption", "v": "Assumption", "s": {"b": true, "bg": "#E3EEE9"}}, "B1": {"t": "Value", "v": "Value", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "A2": {"t": "Price per subscriber per month", "v": "Price per subscriber per month"}, "B2": {"t": "$34.00", "v": 34, "m": "$#,##0.00", "s": {"bg": "#FFF8E1"}, "n": 1}, "A3": {"t": "Subscribers at launch", "v": "Subscribers at launch"}, "B3": {"t": "400", "v": 400, "m": "#,##0", "s": {"bg": "#FFF8E1"}, "n": 1}, "A4": {"t": "Monthly growth in new subscribers", "v": "Monthly growth in new subscribers"}, "B4": {"t": "12.0%", "v": 0.12, "m": "0.0%", "s": {"bg": "#FFF8E1"}, "n": 1}, "A5": {"t": "Monthly churn", "v": "Monthly churn"}, "B5": {"t": "4.0%", "v": 0.04, "m": "0.0%", "s": {"bg": "#FFF8E1"}, "n": 1}, "A6": {"t": "Cost of goods, share of revenue", "v": "Cost of goods, share of revenue"}, "B6": {"t": "38.0%", "v": 0.38, "m": "0.0%", "s": {"bg": "#FFF8E1"}, "n": 1}, "A7": {"t": "Acquisition cost per new subscriber", "v": "Acquisition cost per new subscriber"}, "B7": {"t": "$22.00", "v": 22, "m": "$#,##0.00", "s": {"bg": "#FFF8E1"}, "n": 1}, "A8": {"t": "Fixed costs per month", "v": "Fixed costs per month"}, "B8": {"t": "$9,000", "v": 9000, "m": "$#,##0", "s": {"bg": "#FFF8E1"}, "n": 1}, "A9": {"t": "Opening cash", "v": "Opening cash"}, "B9": {"t": "$150,000", "v": 150000, "m": "$#,##0", "s": {"bg": "#FFF8E1", "b": true}, "n": 1}}}, {"id": "t2", "name": "Projection", "cols": {"A": 160, "B": 84, "C": 84, "D": 84, "E": 84, "F": 84, "G": 84, "H": 84, "I": 84, "J": 84, "K": 84, "L": 84, "M": 84, "N": 84}, "freeze": {"rows": 1, "cols": 1}, "filter": null, "rows": 9, "ncols": 14, "cells": {"A1": {"t": "Month", "v": "Month", "s": {"b": true, "bg": "#E3EEE9"}}, "B1": {"t": "M1", "v": "M1", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "C1": {"t": "M2", "v": "M2", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "D1": {"t": "M3", "v": "M3", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "E1": {"t": "M4", "v": "M4", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "F1": {"t": "M5", "v": "M5", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "G1": {"t": "M6", "v": "M6", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "H1": {"t": "M7", "v": "M7", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "I1": {"t": "M8", "v": "M8", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "J1": {"t": "M9", "v": "M9", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "K1": {"t": "M10", "v": "M10", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "L1": {"t": "M11", "v": "M11", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "M1": {"t": "M12", "v": "M12", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "N1": {"t": "Year", "v": "Year", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "A2": {"t": "Subscribers", "v": "Subscribers"}, "B2": {"t": "400", "f": "Assumptions!$B$3", "m": "#,##0", "n": 1, "x": 400}, "C2": {"t": "432", "f": "B2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 432}, "D2": {"t": "467", "f": "C2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 466.56}, "E2": {"t": "504", "f": "D2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 503.8848}, "F2": {"t": "544", "f": "E2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 544.195584}, "G2": {"t": "588", "f": "F2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 587.73123072}, "H2": {"t": "635", "f": "G2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 634.7497291776}, "I2": {"t": "686", "f": "H2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 685.529707511808}, "J2": {"t": "740", "f": "I2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 740.372084112753}, "K2": {"t": "800", "f": "J2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 799.601850841773}, "L2": {"t": "864", "f": "K2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 863.569998909115}, "M2": {"t": "933", "f": "L2*(1+Assumptions!$B$4-Assumptions!$B$5)", "m": "#,##0", "n": 1, "x": 932.655598821844}, "A3": {"t": "New subscribers", "v": "New subscribers"}, "B3": {"t": "48", "f": "B2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 48}, "C3": {"t": "52", "f": "C2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 51.84}, "D3": {"t": "56", "f": "D2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 55.9872}, "E3": {"t": "60", "f": "E2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 60.466176}, "F3": {"t": "65", "f": "F2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 65.30347008}, "G3": {"t": "71", "f": "G2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 70.5277476864}, "H3": {"t": "76", "f": "H2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 76.169967501312}, "I3": {"t": "82", "f": "I2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 82.263564901417}, "J3": {"t": "89", "f": "J2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 88.8446500935304}, "K3": {"t": "96", "f": "K2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 95.9522221010128}, "L3": {"t": "104", "f": "L2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 103.628399869094}, "M3": {"t": "112", "f": "M2*Assumptions!$B$4", "m": "#,##0", "n": 1, "x": 111.918671858621}, "N3": {"t": "911", "f": "SUM(B3:M3)", "m": "#,##0", "n": 1, "x": 910.902070091387}, "A4": {"t": "Revenue", "v": "Revenue"}, "B4": {"t": "$13,600", "f": "B2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 13600}, "C4": {"t": "$14,688", "f": "C2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 14688}, "D4": {"t": "$15,863", "f": "D2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 15863.04}, "E4": {"t": "$17,132", "f": "E2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 17132.0832}, "F4": {"t": "$18,503", "f": "F2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 18502.649856}, "G4": {"t": "$19,983", "f": "G2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 19982.86184448}, "H4": {"t": "$21,581", "f": "H2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 21581.4907920384}, "I4": {"t": "$23,308", "f": "I2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 23308.0100554015}, "J4": {"t": "$25,173", "f": "J2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 25172.6508598336}, "K4": {"t": "$27,186", "f": "K2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 27186.4629286203}, "L4": {"t": "$29,361", "f": "L2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 29361.3799629099}, "M4": {"t": "$31,710", "f": "M2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 31710.2903599427}, "N4": {"t": "$258,089", "f": "SUM(B4:M4)", "m": "$#,##0", "n": 1, "x": 258088.919859226}, "A5": {"t": "Gross profit", "v": "Gross profit"}, "B5": {"t": "$8,432", "f": "B4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 8432}, "C5": {"t": "$9,107", "f": "C4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 9106.56}, "D5": {"t": "$9,835", "f": "D4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 9835.0848}, "E5": {"t": "$10,622", "f": "E4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 10621.891584}, "F5": {"t": "$11,472", "f": "F4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 11471.64291072}, "G5": {"t": "$12,389", "f": "G4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 12389.3743435776}, "H5": {"t": "$13,381", "f": "H4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 13380.5242910638}, "I5": {"t": "$14,451", "f": "I4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 14450.9662343489}, "J5": {"t": "$15,607", "f": "J4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 15607.0435330968}, "K5": {"t": "$16,856", "f": "K4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 16855.6070157446}, "L5": {"t": "$18,204", "f": "L4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 18204.0555770041}, "M5": {"t": "$19,660", "f": "M4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 19660.3800231645}, "N5": {"t": "$160,015", "f": "SUM(B5:M5)", "m": "$#,##0", "n": 1, "x": 160015.13031272}, "A6": {"t": "Acquisition cost", "v": "Acquisition cost"}, "B6": {"t": "$1,056", "f": "B3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1056}, "C6": {"t": "$1,140", "f": "C3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1140.48}, "D6": {"t": "$1,232", "f": "D3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1231.7184}, "E6": {"t": "$1,330", "f": "E3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1330.255872}, "F6": {"t": "$1,437", "f": "F3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1436.67634176}, "G6": {"t": "$1,552", "f": "G3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1551.6104491008}, "H6": {"t": "$1,676", "f": "H3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1675.73928502886}, "I6": {"t": "$1,810", "f": "I3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1809.79842783117}, "J6": {"t": "$1,955", "f": "J3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 1954.58230205767}, "K6": {"t": "$2,111", "f": "K3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 2110.94888622228}, "L6": {"t": "$2,280", "f": "L3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 2279.82479712007}, "M6": {"t": "$2,462", "f": "M3*Assumptions!$B$7", "m": "$#,##0", "n": 1, "x": 2462.21078088966}, "N6": {"t": "$20,040", "f": "SUM(B6:M6)", "m": "$#,##0", "n": 1, "x": 20039.8455420105}, "A7": {"t": "Fixed costs", "v": "Fixed costs"}, "B7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "C7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "D7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "E7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "F7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "G7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "H7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "I7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "J7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "K7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "L7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "M7": {"t": "$9,000", "f": "Assumptions!$B$8", "m": "$#,##0", "n": 1, "x": 9000}, "N7": {"t": "$108,000", "f": "SUM(B7:M7)", "m": "$#,##0", "n": 1, "x": 108000}, "A8": {"t": "Net profit", "v": "Net profit", "s": {"b": true}}, "B8": {"t": "-$1,624", "f": "B5-B6-B7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": -1624}, "C8": {"t": "-$1,034", "f": "C5-C6-C7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": -1033.92}, "D8": {"t": "-$397", "f": "D5-D6-D7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": -396.633599999999}, "E8": {"t": "$292", "f": "E5-E6-E7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 291.635712000001}, "F8": {"t": "$1,035", "f": "F5-F6-F7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 1034.96656896}, "G8": {"t": "$1,838", "f": "G5-G6-G7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 1837.7638944768}, "H8": {"t": "$2,705", "f": "H5-H6-H7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 2704.78500603494}, "I8": {"t": "$3,641", "f": "I5-I6-I7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 3641.16780651773}, "J8": {"t": "$4,652", "f": "J5-J6-J7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 4652.46123103913}, "K8": {"t": "$5,745", "f": "K5-K6-K7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 5744.65812952232}, "L8": {"t": "$6,924", "f": "L5-L6-L7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 6924.23077988403}, "M8": {"t": "$8,198", "f": "M5-M6-M7", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 8198.16924227484}, "N8": {"t": "$31,975", "f": "SUM(B8:M8)", "m": "$#,##0", "s": {"b": true}, "n": 1, "x": 31975.2847707098}, "A9": {"t": "Cash balance", "v": "Cash balance"}, "B9": {"t": "$148,376", "f": "Assumptions!$B$9+B8", "m": "$#,##0", "n": 1, "x": 148376}, "C9": {"t": "$147,342", "f": "B9+C8", "m": "$#,##0", "n": 1, "x": 147342.08}, "D9": {"t": "$146,945", "f": "C9+D8", "m": "$#,##0", "n": 1, "x": 146945.4464}, "E9": {"t": "$147,237", "f": "D9+E8", "m": "$#,##0", "n": 1, "x": 147237.082112}, "F9": {"t": "$148,272", "f": "E9+F8", "m": "$#,##0", "n": 1, "x": 148272.04868096}, "G9": {"t": "$150,110", "f": "F9+G8", "m": "$#,##0", "n": 1, "x": 150109.812575437}, "H9": {"t": "$152,815", "f": "G9+H8", "m": "$#,##0", "n": 1, "x": 152814.597581472}, "I9": {"t": "$156,456", "f": "H9+I8", "m": "$#,##0", "n": 1, "x": 156455.76538799}, "J9": {"t": "$161,108", "f": "I9+J8", "m": "$#,##0", "n": 1, "x": 161108.226619029}, "K9": {"t": "$166,853", "f": "J9+K8", "m": "$#,##0", "n": 1, "x": 166852.884748551}, "L9": {"t": "$173,777", "f": "K9+L8", "m": "$#,##0", "n": 1, "x": 173777.115528435}, "M9": {"t": "$181,975", "f": "L9+M8", "m": "$#,##0", "n": 1, "x": 181975.28477071}, "N2": {"t": "", "m": "#,##0"}, "N9": {"t": "", "m": "$#,##0"}}}, {"id": "t3", "name": "Scenarios", "cols": {"A": 120, "B": 130, "C": 190, "D": 170, "E": 190}, "freeze": {"rows": 1, "cols": 0}, "filter": null, "rows": 4, "ncols": 5, "cells": {"A1": {"t": "Scenario", "v": "Scenario", "s": {"b": true, "bg": "#E3EEE9", "al": "left"}}, "B1": {"t": "Monthly growth", "v": "Monthly growth", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "C1": {"t": "Subscribers at month 12", "v": "Subscribers at month 12", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "D1": {"t": "Revenue at month 12", "v": "Revenue at month 12", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "E1": {"t": "Gross profit at month 12", "v": "Gross profit at month 12", "s": {"b": true, "bg": "#E3EEE9", "al": "right"}}, "A2": {"t": "Bear", "v": "Bear"}, "B2": {"t": "6.0%", "v": 0.06, "m": "0.0%", "s": {"bg": "#FFF8E1"}, "n": 1}, "C2": {"t": "497", "f": "Assumptions!$B$3*POWER(1+B2-Assumptions!$B$5,11)", "m": "#,##0", "n": 1, "x": 497.349723357861}, "D2": {"t": "$16,910", "f": "C2*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 16909.8905941673}, "E2": {"t": "$10,484", "f": "D2*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 10484.1321683837}, "A3": {"t": "Base", "v": "Base"}, "B3": {"t": "12.0%", "v": 0.12, "m": "0.0%", "s": {"bg": "#FFF8E1"}, "n": 1}, "C3": {"t": "933", "f": "Assumptions!$B$3*POWER(1+B3-Assumptions!$B$5,11)", "m": "#,##0", "n": 1, "x": 932.655598821844}, "D3": {"t": "$31,710", "f": "C3*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 31710.2903599427}, "E3": {"t": "$19,660", "f": "D3*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 19660.3800231645}, "A4": {"t": "Bull", "v": "Bull"}, "B4": {"t": "18.0%", "v": 0.18, "m": "0.0%", "s": {"bg": "#FFF8E1"}, "n": 1}, "C4": {"t": "1,690", "f": "Assumptions!$B$3*POWER(1+B4-Assumptions!$B$5,11)", "m": "#,##0", "n": 1, "x": 1690.49291923806}, "D4": {"t": "$57,477", "f": "C4*Assumptions!$B$2", "m": "$#,##0", "n": 1, "x": 57476.759254094}, "E4": {"t": "$35,636", "f": "D4*(1-Assumptions!$B$6)", "m": "$#,##0", "n": 1, "x": 35635.5907375383}}}], "fns": [["ABS", "number", "Removes the sign"], ["AND", "test1, [test2, ...]", "True when every test is true"], ["AVERAGE", "number1, [number2, ...]", "Mean of the numbers"], ["AVERAGEIF", "range, criteria, [average_range]", "Mean of the cells that meet a condition"], ["CONCAT", "text1, [text2, ...]", "Joins text"], ["CONCATENATE", "text1, [text2, ...]", "Joins text"], ["COUNT", "value1, [value2, ...]", "How many cells hold numbers"], ["COUNTA", "value1, [value2, ...]", "How many cells are not empty"], ["COUNTIF", "range, criteria", "Counts the cells that meet a condition"], ["DATE", "year, month, day", "Builds a date"], ["DAY", "date", "The day of a date"], ["IF", "test, if_true, [if_false]", "One result if the test is true, another if not"], ["IFERROR", "value, if_error", "A fallback when the value is an error"], ["IFNA", "value, if_na", "A fallback when the value is #N/A"], ["INDEX", "range, row, [column]", "The cell at a row and column of a range"], ["INT", "number", "Rounds down to a whole number"], ["ISBLANK", "value", "True for an empty cell"], ["ISERROR", "value", "True for any error"], ["ISNA", "value", "True for #N/A"], ["ISNUMBER", "value", "True for a number"], ["ISTEXT", "value", "True for text"], ["LEFT", "text, [count]", "The first characters"], ["LEN", "text", "How many characters"], ["LOWER", "text", "lower case"], ["MATCH", "key, range, [type]", "The position of a key in a range"], ["MAX", "number1, [number2, ...]", "Largest number"], ["MID", "text, start, count", "Characters from the middle"], ["MIN", "number1, [number2, ...]", "Smallest number"], ["MOD", "number, divisor", "The remainder after dividing"], ["MONTH", "date", "The month of a date"], ["NOT", "test", "Flips true and false"], ["OR", "test1, [test2, ...]", "True when any test is true"], ["POWER", "number, power", "Raises to a power (same as ^)"], ["PRODUCT", "number1, [number2, ...]", "Multiplies numbers"], ["RIGHT", "text, [count]", "The last characters"], ["ROUND", "number, digits", "Rounds to a number of decimals"], ["ROUNDDOWN", "number, digits", "Rounds towards zero"], ["ROUNDUP", "number, digits", "Rounds away from zero"], ["SQRT", "number", "Square root"], ["SUM", "number1, [number2, ...]", "Adds numbers and ranges"], ["SUMIF", "range, criteria, [sum_range]", "Adds the cells that meet a condition"], ["TEXT", "value, format", "A value as text in a number format"], ["TODAY", "", "Today's date"], ["TRIM", "text", "Removes extra spaces"], ["UPPER", "text", "UPPER CASE"], ["VALUE", "text", "Text to a number"], ["VLOOKUP", "key, range, column, [approximate]", "Finds a key in the first column and returns another column"], ["YEAR", "date", "The year of a date"]]};/* The studio's bottom pill bar, shared by every kind of document (decks, docs, and whatever comes next).
    One place defines the icons, the back link and the button markup, so every document type looks and behaves the same.
    Styling is the .edtb rules in style.css.
 
@@ -684,14 +719,23 @@ window.StudioPill=(function(){
              {id, tip, label, menu: true}         a button with a drop-down arrow and a changing label
              {id, tip, options:[[value,label],...]}  a drop-down list; onTool(id, select, value) when it changes
              {id, tip, color:'#FFF2CC', glyph:'fill'|'text'}  a colour button with a swatch under its icon; open StudioPill.palette from onTool
+             {id:'ask', tip, ask:true}            the Ask agent button: always in view at the right end; the app opens its comment box on what is selected
+             any item may carry more:true to live in the More panel; when the window is narrow, the last tools move there by themselves
              any item may carry dom:'elementId' to give its element a page id (for an app's older handlers)
              {hint: 'text'}                       a quiet note at the right, shown while the bar is idle
     The returned element has: state(id, {on, dis, label, value (drop-down), color (swatch)}), idle(bool), enable(bool) (shows the bar in edit mode).
     StudioPill.toolbar.menu(anchor, [{k, label, cur}], onPick)   a small menu under a button; click the button again to close it
     StudioPill.toolbar.link(anchor, {href, removable, onApply(url or ''), onCancel, onError(msg)})   the link box; refuses unsafe addresses
+    StudioPill.toolbar.pickImage({url, onDone(file name), onError(msg)})   choose a picture and upload it; uploadImage(file, o) does the same for one already in hand
     StudioPill.toolbar.close()  closes any menu or link box */
  const tbSvg=(d,w)=>'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="'+(w||2)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
  const tbIcons={
+  more:tbSvg('<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'),
+  paint:tbSvg('<path d="M5 4h13v5H5zM18 6.5h2.5V12H12v3"/><path d="M10.5 15h3v6h-3z"/>'),
+  filter:tbSvg('<path d="M4 5h16l-6.2 7.4V19l-3.6-2v-4.6z"/>'),
+  textbox:tbSvg('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M8.5 9V8h7v1M12 8v8M10.5 16h3"/>'),
+  image:tbSvg('<rect x="3" y="4.5" width="18" height="15" rx="2.2"/><circle cx="8.5" cy="10" r="1.6"/><path d="m4 18 5.5-5 3.5 3 3-2.6 4.5 4"/>'),
+  ask:tbSvg('<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M12 7.6l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z" fill="currentColor" stroke="none"/>'),
   chev:'<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
   bold:'<span class="g b">B</span>',italic:'<span class="g i">I</span>',underline:'<span class="g u">U</span>',
   link:tbSvg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>'),
@@ -711,20 +755,43 @@ window.StudioPill=(function(){
  let tbPop=null,tbPopKind='';
  function tbClose(){if(tbPop){tbPop.remove();tbPop=null;tbPopKind='';}}
  function tbPlace(p,x){const r=x.getBoundingClientRect();p.style.left=Math.max(8,Math.min(innerWidth-p.offsetWidth-8,r.left))+'px';p.style.top=(r.bottom+8)+'px';}
- document.addEventListener('mousedown',e=>{if(tbPop&&!e.target.closest('.tbpop,#tbar'))tbClose();});
+ document.addEventListener('mousedown',e=>{if(tbPop&&!e.target.closest('.tbpop,#tbar'))tbClose();if(!e.target.closest('#tbar .mpan,#tbar .mbtn,.tbpop,.clrpop'))tbMore(false);});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')tbMore(false);});
+ function tbMore(v){const p=document.querySelector('#tbar .mpan');if(!p)return;p.classList.toggle('open',v);const b=document.querySelector('#tbar .mbtn');b.classList.toggle('on',v);b.setAttribute('aria-expanded',v?'true':'false');
+  if(v){const t=b.parentNode.getBoundingClientRect(),r=b.getBoundingClientRect();p.style.left=Math.max(4,Math.min(r.left-t.left,t.width-p.offsetWidth-8))+'px';}}
  function toolbar(o){
   const tb=document.createElement('div');tb.id='tbar';
-  tb.innerHTML=o.items.map(x=>{
+  const mark=(x,h)=>x&&x.more?h.replace(/^<(\w+)/,'<$1 data-more="1"'):h;
+  tb.innerHTML=o.items.map(x=>mark(x,(()=>{
    if(!x)return '';if(x==='sep')return '<i></i>';if(typeof x==='string')return x;
    if(x.hint)return '<span class="hint">'+esc(x.hint)+'</span>';
    const a=' data-t="'+esc(x.id)+'"'+(x.tip?' data-tip="'+esc(x.tip)+'" aria-label="'+esc(x.tip)+'"':'');
    const d=x.dom?' id="'+esc(x.dom)+'"':'';
+   if(x.ask)return '<button type="button" class="ask"'+d+a+'>'+tbIcons.ask+'<span>Ask agent</span></button>';
    if(x.options)return '<select'+d+' data-t="'+esc(x.id)+'"'+(x.tip?' title="'+esc(x.tip)+'" aria-label="'+esc(x.tip)+'"':'')+'>'+x.options.map(v=>'<option value="'+esc(v[0])+'">'+esc(v[1])+'</option>').join('')+'</select>';
    if(x.color!==undefined)return '<button type="button" class="clr"'+d+a+'>'+(x.glyph==='text'?'<b class="ta">A</b>':x.glyph==='hl'?tbIcons.hilite:tbIcons.fill)+'<i class="cb" style="background:'+esc(x.color)+'"></i></button>';
    if(x.menu)return '<button type="button" class="sel"'+d+a+'><span class="tl">'+esc(x.label||'')+'</span>'+tbIcons.chev+'</button>';
-   return '<button type="button"'+(x.cls?' class="'+x.cls+'"':'')+d+a+'>'+(x.html||'')+'</button>';}).join('');
-  tb.insertAdjacentHTML('beforeend','<span class="svst" role="status" aria-live="polite"></span>');
-  document.body.appendChild(tb);
+   return '<button type="button"'+(x.cls?' class="'+x.cls+'"':'')+d+a+'>'+(x.html||'')+'</button>';})())).join('');
+  // the tools in order, then More, then what stays at the right: save status, the app's own group (.rg), the hint and Ask agent
+  const right=[...tb.querySelectorAll(':scope>.hint,:scope>.rg,:scope>.ask')],tools=[...tb.children].filter(e=>!right.includes(e));
+  const mb=document.createElement('button'),mp=document.createElement('div'),sv=document.createElement('span');
+  mb.type='button';mb.className='mbtn';mb.dataset.tip='More tools';mb.setAttribute('aria-label','More tools');mb.innerHTML=tbIcons.more;mp.className='mpan';sv.className='svst';sv.setAttribute('role','status');sv.setAttribute('aria-live','polite');
+  tb.append(mb,sv);['hint','rg','ask'].forEach(c=>right.filter(e=>e.classList.contains(c)).forEach(e=>tb.append(e)));tb.append(mp);
+  const pinned=tools.filter(e=>e.dataset.more),flow=tools.filter(e=>!e.dataset.more);let shownN=-1,lastW=0;
+  mb.addEventListener('click',()=>tbMore(!mp.classList.contains('open')));
+  // keep as many tools on the bar as fit; the rest go to the front of the More panel, in the same order
+  function fitTools(force){
+   const w=tb.clientWidth;if(!w||(w===lastW&&!force))return;lastW=w;
+   flow.forEach(e=>tb.insertBefore(e,mb));
+   const wide=e=>{const c=getComputedStyle(e);return e.offsetWidth+parseFloat(c.marginLeft)+parseFloat(c.marginRight)+2;};
+   const ask=tb.querySelector(':scope>.ask'),room=w-24-(ask?ask.offsetWidth+10:0)-(tb.querySelector(':scope>.rg')?170:0)-128-36;
+   let used=0,n=0;for(const e of flow){used+=wide(e);if(used>room)break;n++;}
+   while(n&&n<flow.length&&flow[n-1].tagName==='I')n--;
+   flow.slice(0,n).forEach(e=>tb.insertBefore(e,mb));mp.append(...flow.slice(n),...pinned);
+   if(n!==shownN){shownN=n;tbMore(false);}
+   mb.style.display=mp.querySelector('button,select')?'':'none';
+  }
+  document.body.appendChild(tb);fitTools();tb.fit=fitTools;if(window.ResizeObserver)new ResizeObserver(()=>fitTools()).observe(tb);
   tb.addEventListener('mousedown',e=>{if(!e.target.closest('.tbpop,select,input'))e.preventDefault();});   // a tool must not take the text selection away
   tb.addEventListener('change',e=>{const l=e.target.closest('select[data-t]');if(l&&o.onTool)o.onTool(l.dataset.t,l,l.value);});
   tb.addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||b.classList.contains('dis'))return;if(o.onTool)o.onTool(b.dataset.t,b);});
@@ -770,6 +837,25 @@ window.StudioPill=(function(){
    el.dispatchEvent(new Event('input',{bubbles:true}));if(o.onApply)o.onApply(v||(bg?'#FFFF00':base));};
   palette(btn,{title:bg?'Highlight':'Text colour',value:cur,clearLabel:bg?'No highlight':'Default colour',onPick:apply,onClear:()=>apply(null)});
  };
+ // Pictures: send one to the item's assets folder. PNG, JPEG and GIF go as they are; other kinds, and very large ones, are redrawn first so exports can use them.
+ const MAXPX=2400;
+ toolbar.uploadImage=async function(file,o){
+  try{
+   if(!/^image\//.test(file.type)||file.type==='image/svg+xml')throw new Error('Choose a PNG, JPEG, GIF or WebP picture');
+   const u=URL.createObjectURL(file),im=new Image();
+   try{await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(new Error('That picture could not be read'));im.src=u;});}finally{setTimeout(()=>URL.revokeObjectURL(u),1000);}
+   let body=file;const big=Math.max(im.naturalWidth,im.naturalHeight)/MAXPX;
+   if(file.type!=='image/gif'&&(big>1||!/^image\/(png|jpeg)$/.test(file.type))){
+    const c=document.createElement('canvas'),k=Math.max(1,big);c.width=Math.round(im.naturalWidth/k);c.height=Math.round(im.naturalHeight/k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    body=await new Promise(ok=>c.toBlob(ok,file.type==='image/jpeg'?'image/jpeg':'image/png',.9));if(!body)throw new Error('That picture could not be read');}
+   if(body.size>15*1024*1024)throw new Error('Pictures can be up to 15 MB');
+   const r=await fetch(o.url+'?name='+encodeURIComponent(file.name||'image'),{method:'POST',headers:{'Content-Type':body.type||'application/octet-stream'},body:body}),j=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(j.error||'Picture not saved ('+r.status+')');
+   await o.onDone(j.src);return j.src;
+  }catch(e){if(o.onError)o.onError(e.message);return null;}
+ };
+ toolbar.pickImage=function(o){const i=document.createElement('input');i.type='file';i.accept='image/png,image/jpeg,image/gif,image/webp';i.style.display='none';i.className='tbfile';document.querySelectorAll('.tbfile').forEach(x=>x.remove());document.body.appendChild(i);
+  i.onchange=()=>{const f=i.files[0];i.remove();if(f)toolbar.uploadImage(f,o);};i.click();};
  // Pasting a web address over selected text makes that text a link (returns true when it did)
  toolbar.pasteLink=function(e){const s=getSelection();if(!s.rangeCount||s.isCollapsed)return false;const t=((e.clipboardData&&e.clipboardData.getData('text/plain'))||'').trim();if(!/^(https?:\/\/|mailto:|www\.)\S+$/i.test(t))return false;const u=safeUrl(t);if(!u)return false;e.preventDefault();document.execCommand('createLink',false,u);return true;};
  toolbar.link=(anchor,o)=>{
@@ -805,9 +891,14 @@ const shown=ref=>{const c=cell(ref);return c?c.t:'';};
 const editText=ref=>{const c=cell(ref);return !c?'':c.f!=null?'='+c.f:c.v==null?'':String(c.v);};
 const colW=(t,c)=>(t.cols&&t.cols[colL(c)])||DEFW;
 const rect=()=>({r1:Math.min(sel.ar,sel.fr),r2:Math.max(sel.ar,sel.fr),c1:Math.min(sel.ac,sel.fc),c2:Math.max(sel.ac,sel.fc)});
-const cells=()=>{const q=rect(),o=[];for(let r=q.r1;r<=q.r2;r++)for(let c=q.c1;c<=q.c2;c++)o.push(refOf(r,c));return o;};
+// Filter: the rows it hides are left out of everything done to a selection (style, clear, copy, paste, the readout)
+let HID=new Set();
+const boxOf=x=>{const [a,z]=x.split(':').map(parseRef);return {r1:a[0],c1:a[1],r2:(z||a)[0],c2:(z||a)[1]};};
+function calcHid(){HID=new Set();const f=T().filter;if(!f)return;const b=boxOf(f.range);Object.entries(f.hide||{}).forEach(([k,v])=>{const s=new Set(v);for(let r=b.r1+1;r<=b.r2;r++)if(s.has(shown(k+r)))HID.add(r);});}
+const nextRow=(r,d)=>{let n=r+d;while(HID.has(n))n+=d;return n<1||n>MAXR?r:n;};
+const cells=()=>{const q=rect(),o=[];for(let r=q.r1;r<=q.r2;r++)if(!HID.has(r))for(let c=q.c1;c<=q.c2;c++)o.push(refOf(r,c));return o;};
 const gr=$('#gr'),gw=$('#gw'),ed=$('#ed'),fx=$('#fx'),nb=$('#nb');
-let tbl=null;
+let tbl=null,painter=null;
 
 // ---------------------------------------------------------------- talking to the server (one request at a time, in order)
 function send(ops){
@@ -825,7 +916,7 @@ function applyResult(j,keepName){
  if(!j)return;
  if(j.views){const nm=keepName||T().name;S.tabs=j.views;ti=Math.max(0,S.tabs.findIndex(t=>t.name===nm));render();return;}
  let grew=false;
- j.tabs.forEach(m=>{const t=S.tabs.find(x=>x.id===m.id);if(t){if(t===T()&&JSON.stringify(t.freeze||{})!==JSON.stringify(m.freeze||{}))grew=true;t.cols=m.cols;t.freeze=m.freeze;t.rows=m.rows;t.ncols=m.ncols;}else S.tabs.push({...m,cells:{}});});
+ j.tabs.forEach(m=>{const t=S.tabs.find(x=>x.id===m.id);if(t){if(t===T()&&JSON.stringify([t.freeze||{},t.filter||0])!==JSON.stringify([m.freeze||{},m.filter||0]))grew=true;t.filter=m.filter;t.cols=m.cols;t.freeze=m.freeze;t.rows=m.rows;t.ncols=m.ncols;}else S.tabs.push({...m,cells:{}});});
  Object.keys(j.changes||{}).forEach(tn=>{const t=S.tabs.find(x=>x.name===tn);if(!t)return;
   Object.entries(j.changes[tn]).forEach(([ref,cv])=>{if(cv===null)delete t.cells[ref];else t.cells[ref]=cv;
    if(t===T()){const p=parseRef(ref);if(p&&(p[0]>NR-2||p[1]>NC-1))grew=true;}});});
@@ -847,21 +938,22 @@ function doRedo(){const e=redo.pop();if(!e)return;undo.push(e);send(e.f).then(j=
 // ---------------------------------------------------------------- the grid
 function fit(){const t=T();NR=Math.min(MAXR,Math.max(NR,t.rows+25,60));NC=Math.min(MAXC,Math.max(NC,t.ncols+3,14));}
 function render(){
- const t=T(),fz=t.freeze||{rows:0,cols:0};fit();
+ const t=T(),fz=t.freeze||{rows:0,cols:0};fit();calcHid();fpClose();
  let h='<table><colgroup><col style="width:'+RHW+'px">';
  for(let c=1;c<=NC;c++)h+='<col style="width:'+colW(t,c)+'px">';
  h+='</colgroup><thead><tr><th></th>';
  for(let c=1;c<=NC;c++)h+='<th data-c="'+c+'">'+colL(c)+'<div class="rs" data-c="'+c+'"></div></th>';
  h+='</tr></thead><tbody>';
- for(let r=1;r<=NR;r++){h+='<tr><th data-r="'+r+'">'+r+'</th>';for(let c=1;c<=NC;c++)h+='<td data-r="'+r+'" data-c="'+c+'"></td>';h+='</tr>';}
+ for(let r=1;r<=NR;r++){h+='<tr'+(HID.has(r)?' class="fh"':'')+'><th data-r="'+r+'">'+r+'</th>';for(let c=1;c<=NC;c++)h+='<td data-r="'+r+'" data-c="'+c+'"></td>';h+='</tr>';}
  h+='</tbody></table>';
  gw.innerHTML=h;tbl=gw.firstChild;gw.appendChild(ed);
- for(let r=1;r<=Math.min(NR,fz.rows);r++)tbl.rows[r].querySelectorAll('th').forEach(x=>{x.style.top=(RH+(r-1)*RH)+'px';x.style.zIndex=4;});
+ const tops=[];{let y=RH;for(let r=1;r<=fz.rows;r++){tops[r]=y;if(!HID.has(r))y+=RH;}}
+ for(let r=1;r<=Math.min(NR,fz.rows);r++)tbl.rows[r].querySelectorAll('th').forEach(x=>{x.style.top=tops[r]+'px';x.style.zIndex=4;});
  let left=RHW;const lefts=[];for(let c=1;c<=fz.cols;c++){lefts[c]=left;left+=colW(t,c);}
  for(let r=1;r<=NR;r++)for(let c=1;c<=NC;c++){
   const td=tbl.rows[r].cells[c];
   if(c<=fz.cols){td.classList.add('fz');td.style.left=lefts[c]+'px';if(c===fz.cols)td.classList.add('fzc');}
-  if(r<=fz.rows){td.classList.add('fzr');td.style.top=(RH+(r-1)*RH)+'px';if(r===fz.rows)td.classList.add('fzb');}
+  if(r<=fz.rows){td.classList.add('fzr');td.style.top=tops[r]+'px';if(r===fz.rows)td.classList.add('fzb');}
   paint(r,c);}
  renderTabs();paintSel();syncBar();renderPins();
 }
@@ -875,6 +967,7 @@ function paint(r,c){
   if(s.u)td.style.textDecoration='underline';
   if(s.wrap){td.style.whiteSpace='normal';td.style.overflowWrap='anywhere';td.style.height='auto';td.style.lineHeight='18px';td.style.padding='3px 6px';td.style.verticalAlign='top';}
   if(s.bd){const L='1px solid #1B2330';if(s.bd.includes('l'))td.style.borderLeft=L;if(s.bd.includes('r'))td.style.borderRight=L;if(s.bd.includes('t'))td.style.borderTop=L;if(s.bd.includes('b'))td.style.borderBottom=L;}}
+ const f=T().filter;if(f){const b=boxOf(f.range);if(r===b.r1&&c>=b.c1&&c<=b.c2){const x=document.createElement('button');x.type='button';x.className='fb'+((f.hide||{})[colL(c)]?' on':'');x.dataset.fc=c;x.setAttribute('aria-label','Filter column '+colL(c));x.innerHTML=StudioPill.toolbar.icons.filter;td.appendChild(x);}}
  td.classList.toggle('cm',COMMENTS.some(k=>k.status!=='done'&&k.blockId===T().name+'!'+ref));
 }
 let lastSel=[];
@@ -899,7 +992,7 @@ function updStats(){
  const el=$('#stats');if(!el||!tbl)return;const q=rect();
  if(q.r1===q.r2&&q.c1===q.c2||editing){el.textContent='';el.style.display='none';return;}
  let cnt=0,num=0,sum=0,mn=Infinity,mx=-Infinity;
- for(let r=q.r1;r<=q.r2;r++)for(let c=q.c1;c<=q.c2;c++){
+ for(let r=q.r1;r<=q.r2;r++)if(!HID.has(r))for(let c=q.c1;c<=q.c2;c++){
   const cv=cell(refOf(r,c));if(!cv||cv.e||(cv.t===''&&cv.f==null&&(cv.v==null||cv.v==='')))continue;
   cnt++;const x=cv.f!=null?cv.x:cv.v;
   if(cv.n&&typeof x==='number'&&isFinite(x)){num++;sum+=x;if(x<mn)mn=x;if(x>mx)mx=x;}
@@ -910,7 +1003,7 @@ function updStats(){
  el.innerHTML=(num?part('Average',f(sum/num)):'')+part('Count',cnt)+(num&&num!==cnt?part('Numbers',num):'')+(num?part('Sum',f(sum))+part('Min',f(mn))+part('Max',f(mx)):'');
  el.style.display='flex';
 }
-function syncBar(){updStats();
+function syncBar(){updStats();TB.state('filter',{on:!!T().filter});TB.state('paint',{on:!!painter});
  syncFz();
  const q=rect(),single=q.r1===q.r2&&q.c1===q.c2;
  nb.value=single?refOf(sel.ar,sel.ac):refOf(q.r1,q.c1)+':'+refOf(q.r2,q.c2);
@@ -1056,7 +1149,7 @@ acEl.addEventListener('mousedown',e=>{e.preventDefault();const d=e.target.closes
 [ed,fx].forEach(el=>{
  el.addEventListener('keydown',e=>{
   if(!editing)return;
-  if(e.key==='Enter'){e.preventDefault();commitEdit();select(sel.fr+(e.shiftKey?-1:1),sel.fc);gr.focus({preventScroll:true});}
+  if(e.key==='Enter'){e.preventDefault();commitEdit();select(nextRow(sel.fr,e.shiftKey?-1:1),sel.fc);gr.focus({preventScroll:true});}
   else if(e.key==='Tab'){e.preventDefault();commitEdit();select(sel.fr,sel.fc+(e.shiftKey?-1:1));gr.focus({preventScroll:true});}
   else if(e.key==='Escape'){e.preventDefault();cancelEdit();}
   e.stopPropagation();
@@ -1099,6 +1192,7 @@ gw.addEventListener('mousedown',e=>{
  if(rs&&MODE==='edit'&&CAN){const c=+rs.dataset.c;rz={c,x:e.clientX,w:colW(T(),c),col:tbl.querySelector('colgroup').children[c]};e.preventDefault();return;}
  const th=e.target.closest('th'),td=e.target.closest('td');
  if(e.target===ed)return;
+ const fb=e.target.closest('.fb');if(fb&&MODE==='edit'&&CAN&&!COMMENTING&&!editing){e.preventDefault();e.stopPropagation();fpOpen(+fb.dataset.fc,fb);return;}
  if(editing&&td&&!COMMENTING&&ptStart(td,e))return;
  commitEdit();
  if(td){const r=+td.dataset.r,c=+td.dataset.c;
@@ -1115,7 +1209,7 @@ gw.addEventListener('mouseover',e=>{
 });
 addEventListener('mousemove',e=>{if(rz){const w=Math.max(30,Math.min(600,rz.w+e.clientX-rz.x));rz.col.style.width=w+'px';rz.nw=w;}});
 addEventListener('mouseup',()=>{
- drag=false;
+ const picked=drag&&drag!=='pt';drag=false;if(picked&&painter)paintHere();
  if(rz){const r=rz;rz=null;if(r.nw&&r.nw!==r.w){const tab=T().name,k=colL(r.c);run([{op:'cols',tab,widths:{[k]:Math.round(r.nw)}}],[{op:'cols',tab,widths:{[k]:Math.round(r.w)}}]);}}
 });
 gw.addEventListener('dblclick',e=>{const td=e.target.closest('td');if(td&&MODE==='edit'&&CAN&&!COMMENTING){sel={ar:+td.dataset.r,ac:+td.dataset.c,fr:+td.dataset.r,fc:+td.dataset.c};startEdit(null,true);}});
@@ -1130,7 +1224,7 @@ function parseTsv(t){
  row.push(cur);if(row.length>1||row[0]!==''||!rows.length)rows.push(row);
  return rows;
 }
-function copyData(){const q=rect(),rows=[],raw=[];for(let r=q.r1;r<=q.r2;r++){const a=[],b=[];for(let c=q.c1;c<=q.c2;c++){const ref=refOf(r,c);a.push(shown(ref));b.push(rawOf(ref));}rows.push(a);raw.push(b);}
+function copyData(){const q=rect(),rows=[],raw=[];for(let r=q.r1;r<=q.r2;r++){if(HID.has(r))continue;const a=[],b=[];for(let c=q.c1;c<=q.c2;c++){const ref=refOf(r,c);a.push(shown(ref));b.push(rawOf(ref));}rows.push(a);raw.push(b);}
  const text=tsv(rows);clip={text,raw};return text;}
 document.addEventListener('copy',e=>{if(editing||cmPop)return;if(e.target.closest&&e.target.closest('input,textarea'))return;e.clipboardData.setData('text/plain',copyData());e.preventDefault();});
 document.addEventListener('cut',e=>{if(editing||cmPop||!(CAN&&MODE==='edit'))return;if(e.target.closest&&e.target.closest('input,textarea'))return;e.clipboardData.setData('text/plain',copyData());e.preventDefault();clearSel();});
@@ -1143,10 +1237,10 @@ document.addEventListener('paste',e=>{
  const fill=h===1&&w===1&&(q.r1!==q.r2||q.c1!==q.c2);
  const rr=fill?q.r2-q.r1+1:h,cc=fill?q.c2-q.c1+1:w;
  if(rr*cc>MAXR){toast('Paste at most '+MAXR+' cells at a time');return;}
- const m={},inv={};
- for(let i=0;i<rr;i++)for(let j=0;j<cc;j++){const r=q.r1+i,c=q.c1+j;if(r>MAXR||c>MAXC)continue;const ref=refOf(r,c),src=grid[fill?0:i][fill?0:j];if(src===undefined)continue;
+ const m={},inv={},at=[];for(let r=q.r1;at.length<rr&&r<=MAXR;r++)if(!HID.has(r)&&!(fill&&r>q.r2))at.push(r);
+ for(let i=0;i<at.length;i++)for(let j=0;j<cc;j++){const r=at[i],c=q.c1+j;if(r>MAXR||c>MAXC)continue;const ref=refOf(r,c),src=grid[fill?0:i][fill?0:j];if(src===undefined)continue;
   inv[ref]=rawOf(ref);m[ref]=inner?src:valueFor(ref,String(src));}
- if(Object.keys(m).length){setCells(m,inv);sel={ar:q.r1,ac:q.c1,fr:Math.min(MAXR,q.r1+rr-1),fc:Math.min(MAXC,q.c1+cc-1)};paintSel();}
+ if(Object.keys(m).length){setCells(m,inv);sel={ar:q.r1,ac:q.c1,fr:at[at.length-1]||q.r1,fc:Math.min(MAXC,q.c1+cc-1)};paintSel();}
 });
 document.addEventListener('keydown',e=>{
  const t=e.target;if(t===ed||t===fx||(t.closest&&t.closest('.cmpop'))||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||document.querySelector('.modal'))return;
@@ -1157,13 +1251,13 @@ document.addEventListener('keydown',e=>{
  if(mod&&(k==='a')){e.preventDefault();sel={ar:1,ac:1,fr:Math.max(1,T().rows),fc:Math.max(1,T().ncols)};paintSel();return;}
  if(mod||e.altKey)return;
  const lk=k.toLowerCase();
- if(k==='Escape'){if(cmPop)cmClose();else if(COMMENTING)setCommenting(false);return;}
+ if(k==='Escape'){if(painter){painter=null;paintSync();}else if(cmPop)cmClose();else if(COMMENTING)setCommenting(false);return;}
  if(lk==='m'&&!e.shiftKey&&k.length===1){setMode(MODE==='edit'?'present':'edit');e.preventDefault();return;}
  if(lk==='c'&&MODE==='edit'&&CANC&&k.length===1){setCommenting(!COMMENTING);e.preventDefault();return;}
  const d={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1]}[k];
- if(d){e.preventDefault();const big=false;if(e.shiftKey)select(sel.fr+d[0],sel.fc+d[1],true);else select(sel.fr+d[0],sel.fc+d[1]);return;}
+ if(d){e.preventDefault();const big=false;select(d[0]?nextRow(sel.fr,d[0]):sel.fr,sel.fc+d[1],e.shiftKey);return;}
  if(k==='Tab'){e.preventDefault();select(sel.fr,sel.fc+(e.shiftKey?-1:1));return;}
- if(k==='Enter'){e.preventDefault();if(MODE==='edit'&&CAN&&!COMMENTING)startEdit(null,true);else select(sel.fr+(e.shiftKey?-1:1),sel.fc);return;}
+ if(k==='Enter'){e.preventDefault();if(MODE==='edit'&&CAN&&!COMMENTING)startEdit(null,true);else select(nextRow(sel.fr,e.shiftKey?-1:1),sel.fc);return;}
  if(k==='F2'&&MODE==='edit'){e.preventDefault();startEdit(null,true);return;}
  if(k==='Home'){e.preventDefault();select(sel.fr,1);return;}
  if(k==='PageDown'){e.preventDefault();select(sel.fr+20,sel.fc);return;}
@@ -1178,24 +1272,26 @@ function toggle(kind){
 
 // ---------------------------------------------------------------- the bars
 const bar=document.createElement('div');bar.id='bar';document.body.appendChild(bar);
-const FMTS=[['','General'],['#,##0','1,234'],['#,##0.00','1,234.56'],['0%','12%'],['0.0%','12.3%'],['$#,##0','$1,234'],['$#,##0.00','$1,234.56'],['yyyy-mm-dd','2026-12-31']];
+const FMTS=[['','General'],['#,##0','1,234'],['#,##0.00','1,234.56'],['0%','12%'],['0.0%','12.3%'],['#,##0;(#,##0)','(1,234) if negative'],['$#,##0','$1,234'],['$#,##0.00','$1,234.56'],['$#,##0;($#,##0)','($1,234) if negative'],['€#,##0','€1,234'],['€#,##0.00','€1,234.56'],['£#,##0','£1,234'],['£#,##0.00','£1,234.56'],['"₹"#,##0','₹1,234'],['¥#,##0','¥1,234'],['yyyy-mm-dd','2026-12-31'],['d mmm yyyy','31 Dec 2026']];
 StudioPill.build(bar,{back:showBack,items:['<span id="edst"></span>',
  {id:'cm',label:'Comment',icon:'cm',title:'Comment on a cell (C)'},showBack&&{id:'dl',icon:'ex',title:'Export'},'sep',
  {id:'vwbtn',label:'View',icon:'ey',title:'Switch to view mode (M)'}]});
 // The formatting tools live in the shared top tool bar (StudioPill.toolbar). Each keeps a page id (dom) so the handlers below find it.
 const TBI=StudioPill.toolbar.icons;
-const TB=StudioPill.toolbar({items:[{id:'undo',dom:'undo',tip:'Undo (⌘Z)',html:TBI.undo},{id:'redo',dom:'redo',tip:'Redo (⇧⌘Z)',html:TBI.redo},'sep',
+const TB=StudioPill.toolbar({items:[{id:'undo',dom:'undo',tip:'Undo (⌘Z)',html:TBI.undo},{id:'redo',dom:'redo',tip:'Redo (⇧⌘Z)',html:TBI.redo},{id:'paint',dom:'pf',tip:'Paint format: copy how these cells look, then click where to use it',html:TBI.paint},'sep',
  {id:'bold',dom:'bb',tip:'Bold (⌘B)',html:TBI.bold},{id:'italic',dom:'bi',tip:'Italic (⌘I)',html:TBI.italic},{id:'underline',dom:'bu',tip:'Underline (⌘U)',html:TBI.underline},'sep',
- {id:'fill',dom:'bgc',tip:'Fill colour',color:'#FFF2CC',glyph:'fill'},{id:'tcolor',dom:'tcc',tip:'Text colour',color:'#0F2038',glyph:'text'},{id:'nof',dom:'nof',tip:'Remove fill and text colour',html:'∅'},'sep',
+ {id:'fill',dom:'bgc',tip:'Fill colour',color:'#FFF2CC',glyph:'fill'},{id:'tcolor',dom:'tcc',tip:'Text colour',color:'#0F2038',glyph:'text'},{id:'nof',dom:'nof',tip:'Remove fill and text colour',html:'∅',more:true},'sep',
+ {id:'numfmt',dom:'fm',tip:'Number format',options:FMTS},
  {id:'align',dom:'al',tip:'Align',options:[['','Align'],['left','Left'],['center','Centre'],['right','Right']]},
  {id:'wrap',dom:'bw',tip:'Wrap text in the cell',html:TBI.wrap},
  {id:'borders',dom:'bd',tip:'Borders',options:[['','Borders'],['all','All borders'],['outer','Outer border'],['top','Top border'],['bottom','Bottom border'],['none','No borders']]},
  {id:'rows',dom:'rc',tip:'Insert or delete rows and columns at the selection',options:[['','Rows & columns'],['ir','Insert row above'],['ib','Insert row below'],['ic','Insert column left'],['id','Insert column right'],['dr','Delete row'],['dc','Delete column']]},
- {id:'sort',dom:'so',tip:'Sort the rows by the selected column (select a range, or one cell to sort the whole sheet; a frozen first row stays on top)',options:[['','Sort'],['asc','Sort A to Z'],['desc','Sort Z to A']]},
+ {id:'sort',dom:'so',tip:'Sort the rows by the selected column (select a range, or one cell to sort the whole list around it; its heading stays on top)',options:[['','Sort'],['asc','Sort A to Z'],['desc','Sort Z to A']]},
+ {id:'filter',dom:'fl',tip:'Filter: show only the rows you want',html:TBI.filter},
  {id:'freeze',dom:'fz',tip:'Freeze rows and columns so they stay in view while you scroll',options:[['0,0','Freeze: none'],['1,0','Freeze: 1 row'],['2,0','Freeze: 2 rows'],['3,0','Freeze: 3 rows'],['0,1','Freeze: 1 col'],['1,1','Freeze: 1 row, 1 col']]},
- {id:'numfmt',dom:'fm',tip:'Number format',options:FMTS},
- {id:'decm',dom:'dm',tip:'Fewer decimals',html:'<span class="g sp">.0←</span>'},{id:'decp',dom:'dp',tip:'More decimals',html:'<span class="g sp">.00→</span>'}
- ]});
+ {id:'decm',dom:'dm',tip:'Fewer decimals',html:'<span class="g sp">.0←</span>',more:true},{id:'decp',dom:'dp',tip:'More decimals',html:'<span class="g sp">.00→</span>',more:true},
+ {id:'ask',tip:'Leave a request for your agent on these cells',ask:true}
+ ],onTool:id=>{if(id==='ask')askAgent();else if(id==='filter')toggleFilter();else if(id==='paint')paintStart();}});
 $('#cm').insertAdjacentHTML('beforeend','<span class="badge" style="display:none"></span>');
 $$('#bar button').forEach(b=>{if(!b.textContent.trim()&&!b.id.match(/^(bb|bi|nof)$/))b.classList.add('ic');});
 const pb=document.createElement('div');pb.className='pbar';
@@ -1221,7 +1317,7 @@ $('#bd').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;cons
   if(v==='all')sd='lrtb';else{if(r===q.r1&&(v==='outer'||v==='top'))sd+='t';if(r===q.r2&&(v==='outer'||v==='bottom'))sd+='b';if(v==='outer'){if(c===q.c1)sd+='l';if(c===q.c2)sd+='r';}}
   if(sd){const all=new Set((st.bd||'')+sd);st.bd=[...'lrtb'].filter(k=>all.has(k)).join('');}return st;});gr.focus();};
 // decimals: add or remove a decimal place on the number format of the selected cells
-function nextFmt(m,d){m=m||'';const bare=m.replace(/\[[^\]]*\]|"[^"]*"/g,'');if(/[ymdhs]/i.test(bare)&&!/[#0]/.test(bare))return null;
+function nextFmt(m,d){m=m||'';if(m.includes(';')){const p=m.split(';').map(x=>/[#0]/.test(x)?nextFmt(x,d):x);return p.includes(null)?null:p.join(';');}const bare=m.replace(/\[[^\]]*\]|"[^"]*"/g,'');if(/[ymdhs]/i.test(bare)&&!/[#0]/.test(bare))return null;
  if(!m)m='0';const hit=/\.(0+)/.exec(m),cur=hit?hit[1].length:0,n=Math.max(0,Math.min(8,cur+d));if(n===cur)return m;
  if(hit)return m.replace(/\.0+/,n?'.'+'0'.repeat(n):'');const i=m.lastIndexOf('0');return i<0?m:m.slice(0,i+1)+'.'+'0'.repeat(n)+m.slice(i+1);}
 function decimals(d){const f=(cell(refOf(sel.ar,sel.ac))||{}).m||'',n=nextFmt(f,d);if(n===null){toast('Decimals apply to number formats');return;}if(n!==f){styleSel(null,n);}}
@@ -1231,13 +1327,53 @@ function shiftRef(ref,axis,at,delta){const m=/^([A-Z]+)(\d+)$/.exec(ref);if(!m)r
  if(delta>0)k=n>=at?n+delta:n;else{const d=-delta;k=n>=at+d?n+delta:n>=at?at:n;}
  return axis==='r'?refOf(k,c):refOf(r,k);}
 function shiftComments(axis,at,delta){const nm=T().name;COMMENTS.forEach(k=>{const m=/^(.*)!([A-Z]+\d+)$/.exec(k.blockId||'');if(m&&m[1]===nm)k.blockId=nm+'!'+shiftRef(m[2],axis,at,delta);});}
+// the list around a cell: every row and column up to the first empty one
+function region(r,c){const t=T(),full=(r1,r2,c1,c2)=>{for(let i=r1;i<=r2;i++)for(let j=c1;j<=c2;j++)if(shown(refOf(i,j))!=='')return true;return false;},b={r1:r,r2:r,c1:c,c2:c};let go=true;
+ while(go){go=false;if(b.r1>1&&full(b.r1-1,b.r1-1,b.c1,b.c2)){b.r1--;go=true;}if(b.r2<t.rows&&full(b.r2+1,b.r2+1,b.c1,b.c2)){b.r2++;go=true;}
+  if(b.c1>1&&full(b.r1,b.r2,b.c1-1,b.c1-1)){b.c1--;go=true;}if(b.c2<t.ncols&&full(b.r1,b.r2,b.c2+1,b.c2+1)){b.c2++;go=true;}}
+ return b;}
+const headed=b=>{let n=0;for(let c=b.c1;c<=b.c2;c++){const x=cell(refOf(b.r1,c));if(!x||x.t==='')continue;if(x.n||!(x.s&&x.s.b))return false;n++;}return n>0;};
+// ---- filter: a funnel on each heading opens the list of values to show
+function setFilter(f){const t=T(),o=t.filter;return run([{op:'filter',tab:t.name,range:f&&f.range,hide:f&&f.hide}],[{op:'filter',tab:t.name,range:o&&o.range,hide:o&&o.hide}]);}
+function toggleFilter(){commitEdit();if(T().filter){setFilter(null);return;}
+ const q=rect(),b=q.r1===q.r2?region(sel.ar,sel.ac):q;if(b.r2<=b.r1){toast('Click inside a list with headings first, then Filter');return;}
+ setFilter({range:refOf(b.r1,b.c1)+':'+refOf(b.r2,b.c2),hide:{}});}
+let fpop=null;
+function fpClose(){if(fpop){fpop.remove();fpop=null;}}
+function fpOpen(c,btn){
+ const was=fpop&&+fpop.dataset.c===c;fpClose();if(was)return;const f=T().filter,b=boxOf(f.range),k=colL(c),off=new Set((f.hide||{})[k]||[]),vals=new Set();
+ for(let r=b.r1+1;r<=b.r2;r++)vals.add(shown(k+r));const list=[...vals].sort((x,y)=>x===''?1:y===''?-1:x.localeCompare(y,undefined,{numeric:true}));
+ const p=document.createElement('div');p.className='fpop';p.dataset.c=c;fpop=p;
+ p.innerHTML='<input type="text" placeholder="Find a value" aria-label="Find a value" spellcheck="false"><div class="fa"><button type="button" data-a="all">All</button><button type="button" data-a="none">None</button></div><div class="fl"></div><div class="fz"><button type="button" data-a="clear">Show everything</button><button type="button" class="pri" data-a="ok">Apply</button></div>';
+ const q=p.querySelector('input'),box=p.querySelector('.fl'),match=()=>{const s=q.value.trim().toLowerCase();return s?list.filter(v=>v.toLowerCase().includes(s)):list;};
+ const draw=()=>{const m=match();box.innerHTML=m.slice(0,300).map(v=>'<label><input type="checkbox" data-i="'+list.indexOf(v)+'"'+(off.has(v)?'':' checked')+'><span>'+(v===''?'<em>Blank</em>':esc(v))+'</span></label>').join('')+(m.length>300?'<div class="fm">'+(m.length-300)+' more. Type above to find one</div>':m.length?'':'<div class="fm">No such value</div>');};
+ draw();q.oninput=draw;
+ box.onchange=e=>{const v=list[+e.target.dataset.i];if(e.target.checked)off.delete(v);else off.add(v);};
+ const save=h=>{fpClose();const hide={...(f.hide||{})};if(h.length)hide[k]=h;else delete hide[k];setFilter({range:f.range,hide});gr.focus({preventScroll:true});};
+ p.addEventListener('click',e=>{const a=e.target.dataset.a;if(a==='all'||a==='none'){match().forEach(v=>a==='all'?off.delete(v):off.add(v));draw();}
+  else if(a==='clear')save([]);else if(a==='ok'){const h=list.filter(v=>off.has(v));if(h.length===list.length){toast('Leave at least one value ticked');return;}save(h);}});
+ p.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){fpClose();gr.focus({preventScroll:true});}else if(e.key==='Enter')p.querySelector('[data-a="ok"]').click();});
+ document.body.appendChild(p);const r=btn.getBoundingClientRect();p.style.left=Math.max(8,Math.min(r.right-p.offsetWidth,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.min(r.bottom+6,innerHeight-p.offsetHeight-8)+'px';q.focus();
+}
+document.addEventListener('mousedown',e=>{if(fpop&&!e.target.closest('.fpop,.fb'))fpClose();});
+gr.addEventListener('scroll',fpClose);
+// ---- paint format: the look of the selected cells, repeated over the next cells you click or drag across
+function paintSync(){document.body.classList.toggle('painting',!!painter);TB.state('paint',{on:!!painter});}
+function paintStart(){commitEdit();if(painter)painter=null;else{const q=rect();painter=[];for(let r=q.r1;r<=q.r2;r++)if(!HID.has(r)){const a=[];for(let c=q.c1;c<=q.c2;c++){const o=rawOf(refOf(r,c));a.push({fmt:o.fmt,s:o.s});}painter.push(a);}if(!painter.length)painter=null;}paintSync();}
+function paintHere(){
+ const src=painter,q=rect(),one=q.r1===q.r2&&q.c1===q.c2;painter=null;paintSync();if(!(CAN&&MODE==='edit'))return;
+ const m={},inv={},rows=[];for(let r=q.r1;r<=MAXR&&(one?rows.length<src.length:r<=q.r2);r++)if(!HID.has(r))rows.push(r);
+ const c2=Math.min(MAXC,one?q.c1+src[0].length-1:q.c2);if(rows.length*(c2-q.c1+1)>MAXR){toast('Select fewer cells');return;}
+ rows.forEach((r,i)=>{for(let c=q.c1;c<=c2;c++){const ref=refOf(r,c);inv[ref]=rawOf(ref);m[ref]=src[i%src.length][(c-q.c1)%src[0].length];}});setCells(m,inv);
+}
 function structure(op,axis,at,delta){
  const cm0=JSON.parse(JSON.stringify(COMMENTS));
  return send([op]).then(j=>{if(!j)return;
   if(axis){shiftComments(axis,at,delta);cmPersist().catch(()=>{});}
   undo.push({f:[op],i:[{op:'set_tabs',tabs:j.prev.tabs}],cm:cm0,cm1:axis?JSON.parse(JSON.stringify(COMMENTS)):null});if(undo.length>100)undo.shift();redo=[];
   applyResult(j);updUndo();renderPins();});}
-$('#rc').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;const q=rect(),t=T().name,nr=q.r2-q.r1+1,nc=q.c2-q.c1+1;
+$('#rc').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;const q=rect(),t=T().name,hid=[...HID].filter(r=>r>=q.r1&&r<=q.r2).length,nr=q.r2-q.r1+1-(v==='dr'?0:hid),nc=q.c2-q.c1+1;
+ if(v==='dr'&&hid){toast('The filter hides some of these rows. Take the filter off to delete them');return;}
  if(v==='ir')structure({op:'insert_rows',tab:t,at:q.r1,count:nr},'r',q.r1,nr);
  else if(v==='ib')structure({op:'insert_rows',tab:t,at:q.r2+1,count:nr},'r',q.r2+1,nr);
  else if(v==='ic')structure({op:'insert_cols',tab:t,at:q.c1,count:nc},'c',q.c1,nc);
@@ -1247,7 +1383,8 @@ $('#rc').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;cons
  gr.focus();};
 $('#so').onchange=e=>{const v=e.target.value;e.target.value='';if(!v)return;const q=rect(),single=q.r1===q.r2&&q.c1===q.c2,t=T(),fr=(t.freeze||{}).rows||0;
  let rng,header=false;
- if(single){const last=Math.max(1,...Object.keys(t.cells).map(k=>{const p=parseRef(k);return p?p[0]:0;})),lc=Math.max(1,...Object.keys(t.cells).map(k=>{const p=parseRef(k);return p?p[1]:0;}));rng='A1:'+refOf(last,lc);header=fr>0;}
+ const f=t.filter&&boxOf(t.filter.range);
+ if(single){const inF=f&&sel.ar>=f.r1&&sel.ar<=f.r2&&sel.ac>=f.c1&&sel.ac<=f.c2,b=inF?f:region(sel.ar,sel.ac);rng=refOf(b.r1,b.c1)+':'+refOf(b.r2,b.c2);header=!!inF||b.r1<=fr||headed(b);}
  else rng=refOf(q.r1,q.c1)+':'+refOf(q.r2,q.c2);
  structure({op:'sort',tab:t.name,range:rng,by:colL(single?sel.ac:q.c1<=sel.ac&&sel.ac<=q.c2?sel.ac:q.c1),desc:v==='desc',header:header});gr.focus();};
 [['bgc','bg','Fill colour','No fill'],['tcc','color','Text colour','Default text colour']].forEach(([id,key,title,none])=>{const b=$('#'+id);b.onmousedown=e=>e.preventDefault();
@@ -1260,7 +1397,7 @@ $('#fz').onchange=e=>{if(!e.target.value)return;const v=e.target.value.split(','
 function setMode(m){
  if(m==='edit'&&StudioPill.phone.is())m='present';
  if(m==='edit'&&!(CAN||CANC)){toast('You can view this sheet but not edit or comment on it');return;}
- commitEdit();MODE=m;try{if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&innerWidth>700){var b=document.body;b.classList.add('glide');clearTimeout(window.__gl);window.__gl=setTimeout(function(){b.classList.remove('glide')},520);}}catch(e){}document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');document.body.classList.toggle('ro',m!=='edit'||!CAN);
+ commitEdit();fpClose();if(painter){painter=null;paintSync();}MODE=m;try{if(!matchMedia('(prefers-reduced-motion:reduce)').matches&&innerWidth>700){var b=document.body;b.classList.add('glide');clearTimeout(window.__gl);window.__gl=setTimeout(function(){b.classList.remove('glide')},520);}}catch(e){}document.body.classList.toggle('mode-edit',m==='edit');document.body.classList.toggle('mode-present',m==='present');document.body.classList.toggle('ro',m!=='edit'||!CAN);
  try{sessionStorage.setItem('shMode'+location.pathname,m);}catch(e){}
  if(m==='present'&&COMMENTING)setCommenting(false);
  TB.enable(CAN);
@@ -1275,16 +1412,21 @@ function renderPins(){
  const n=COMMENTS.filter(c=>c.status!=='done').length,bd=$('#cm .badge');bd.textContent=n;bd.style.display=n?'':'none';if(PHU)PHU.badge(n);
 }
 function cmClose(){if(cmPop){cmPop.remove();cmPop=null;}document.body.classList.remove('cmsheet');}
-function cmCell(r,c,e){
- const ref=refOf(r,c),id=T().name+'!'+ref,old=COMMENTS.find(k=>k.blockId===id&&k.status!=='done')||COMMENTS.find(k=>k.blockId===id);
- const tg={kind:'cell',tab:T().name,ref:ref,text:(editText(ref)||'(empty)').slice(0,120)};if(cell(ref)&&cell(ref).f!=null)tg.shown=shown(ref);
+function cmCell(r,c,e,range){
+ const ref=refOf(r,c),id=T().name+'!'+ref,old=range?null:COMMENTS.find(k=>k.blockId===id&&k.status!=='done')||COMMENTS.find(k=>k.blockId===id);
+ const tg={kind:'cell',tab:T().name,ref:ref,text:(editText(ref)||'(empty)').slice(0,120)};if(cell(ref)&&cell(ref).f!=null)tg.shown=shown(ref);if(range)tg.range=range;
  cmOpen(old||{id:Date.now().toString(36),blockId:id,title:T().name+' '+ref+(shown(ref)?': '+shown(ref).slice(0,50):''),page:1,type:'Change a value',text:'',target:tg,status:'open',isNew:true},e.clientX,e.clientY);
+}
+// Ask agent: a comment on the selected cells, which the agent finds with get_open_comments
+function askAgent(){
+ commitEdit();const q=rect(),td=tdAt(sel.fr,sel.fc)||gr,b=td.getBoundingClientRect(),one=q.r1===q.r2&&q.c1===q.c2;
+ cmCell(q.r1,q.c1,{clientX:b.right-10,clientY:b.bottom-10},one?'':refOf(q.r1,q.c1)+':'+refOf(q.r2,q.c2));
 }
 function cmOpen(c,cx,cy){
  cmClose();const pop=document.createElement('div');pop.className='cmpop';
  pop.style.cssText='left:'+Math.max(8,Math.min(cx+16,innerWidth-356))+'px;top:'+Math.max(8,Math.min(cy+16,innerHeight-330))+'px';
  const ro=!CANC;
- pop.innerHTML='<div class="hd">Comment <span>'+esc((c.target&&c.target.tab||'')+' '+(c.target&&c.target.ref||''))+'</span></div>'
+ pop.innerHTML='<div class="hd">Comment <span>'+esc((c.target&&c.target.tab||'')+' '+(c.target&&(c.target.range||c.target.ref)||''))+'</span></div>'
   +'<select>'+CTYPES.map(t=>'<option'+(t===c.type?' selected':'')+'>'+t+'</option>').join('')+'</select>'
   +'<textarea rows="4" placeholder="What should change? Be as specific as you like."></textarea>'
   +'<div class="bt"><button data-a="x">'+(ro?'Close':'Cancel')+'</button>'+(ro?'':(c.isNew?'':'<button class="dg" data-a="d">Delete</button><button data-a="m">'+(c.status==='done'?'Reopen':'Mark done')+'</button>')+'<button class="pri" data-a="s">Save</button>')+'</div>';
