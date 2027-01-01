@@ -148,6 +148,9 @@ try:
     ok("library shows an agent created the deck", t1["history"]["created"]["via"] == "agent" and t1["history"]["created"]["actor"].startswith("writer") and lib["me"]["role"] == "viewer")
     libs = json.loads(req("/api/library", headers=P("scoped@example.com"))[1])
     ok("per-deck 'none' hides the deck", all(i["id"] != "t1" for i in libs["items"]) and req("/t1/deck.html", headers=P("scoped@example.com"))[0] == 403)
+    r = req("/gallery/", headers=P("vw@example.com"))
+    ok("a folder address opens the deck, not a file list", r[0] == 200 and b"Directory listing" not in r[1] and b"DECK" in r[1])
+    ok("a hidden deck's folder address is refused", all(req("/t1/", m, headers=P("scoped@example.com"))[0] == 403 for m in ("GET", "HEAD")))
     ok("only admins see the people list", req("/api/users", headers=P("ed@example.com"))[0] == 403 and req("/api/users", headers=P("admin@example.com"))[0] == 200)
     ok("admin can add a person", req("/api/users", "POST", json.dumps({"email": "new@example.com", "role": "viewer"}).encode(), {**P("admin@example.com"), "Content-Type": "application/json"})[0] == 200
        and req("/", headers=P("new@example.com"))[0] == 200)

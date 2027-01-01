@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Folder addresses:** opening a document's folder (such as `/my-deck/`) now opens the document. Before, it showed a plain list of its files. Other folders answer "not found".
+
 ## 0.4.0
 - **Docs, typing:** Enter starts a new paragraph (or bullet) and Shift+Enter a new line, Backspace at the start joins a block to the one above, Enter on an empty bullet leaves the list, and the arrow keys move from block to block. A save that fails is sent again with the next change.
 - **Docs, tables:** click any cell to type in it, Tab and Enter move between cells, and a Table list in the top bar adds and deletes rows and columns.

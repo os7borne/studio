@@ -95,8 +95,14 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
                 self.send_response(200)
                 self.end_headers()
                 return
-            if self._gate():
-                super().do_HEAD()
+            if not self._gate():
+                return
+            segs = [x for x in self.path.split("?")[0].split("/") if x]   # the same limits as GET
+            if any(x.startswith(".") for x in segs):
+                return self._deny(404, "not found")
+            if library and guard and segs and segs[0] not in ("api", "studio.html", "index.html") and not self._allow(segs[0], 1, "view"):
+                return
+            super().do_HEAD()
 
         def _page(self, code, html_text, headers=None):
             body = html_text.encode("utf-8")
@@ -283,6 +289,28 @@ def make_handler(root, overrides=None, quiet=False, library=False, guard=None, m
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+
+        def list_directory(self, folder):
+            """A folder address opens the deck, doc or sheet in it; the files in a folder are never listed."""
+            from urllib.parse import quote
+            for spec, page in (("deck.json", "deck.html"), ("doc.json", "doc.html"), ("sheet.json", "sheet.html")):
+                if not os.path.isfile(os.path.join(folder, spec)):
+                    continue
+                try:
+                    with open(os.path.join(folder, spec), encoding="utf-8") as f:
+                        page = str((json.load(f).get("meta") or {}).get("output") or page)
+                except (OSError, ValueError, AttributeError):
+                    pass   # an unreadable file still opens its usual page
+                if page != os.path.basename(page) or page.startswith(".") or not os.path.isfile(os.path.join(folder, page)):
+                    break
+                q = self.path.split("?", 1)
+                self.send_response(302)
+                self.send_header("Location", quote(page) + ("?" + q[1] if len(q) == 2 else ""))   # relative, so it cannot point at another site
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return None
+            self.send_error(404, "Not found")
+            return None
 
         def log_message(self, *a):
             if not quiet:
